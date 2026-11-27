@@ -1,0 +1,508 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Noto Sans KR', 'Nanum Gothic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #EFF4FA;
+    color: #102340;
+    overflow-x: hidden;
+  }
+}
+
+/* 전 단원(구구단 제외) 공통: 한글·숫자 동일 폰트 적용 */
+.unified-worksheet-sheet,
+.unified-worksheet-sheet .font-sans {
+  font-family: 'Noto Sans KR', 'Nanum Gothic', system-ui, -apple-system, sans-serif !important;
+}
+
+/* Horizontal strip scrollbar hiding */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Preserve exact A4 portrait height on screen & PDF capture so preview matches A4 print 1:1 */
+.worksheet-grid,
+.problems-grid.grid-2x5 {
+  display: flex;
+  flex-direction: column;
+  min-height: 940px;
+}
+
+.worksheet-grid > .worksheet-row,
+.problems-grid.grid-2x5 > .worksheet-row {
+  flex: 1 1 0%;
+}
+
+.worksheet-grid.has-visual-rows > .worksheet-row.compact-prereq-row {
+  flex: 0.78 1 0%;
+}
+
+.worksheet-grid.has-visual-rows > .worksheet-row.visual-row {
+  flex: 1.2 1 0%;
+}
+
+/* 두 자리 × 두 자리 세로 곱셈 칸: 풀이 공간(부분곱 2줄 + 합) 확대, 나머지 칸은 살짝 축소해 A4 1장 균형 유지 */
+.worksheet-grid.has-two-by-two-mul > .worksheet-row.two-by-two-mul-row {
+  flex: 1.48 1 0%;
+}
+.worksheet-grid.has-two-by-two-mul > .worksheet-row.compact-for-mul-row {
+  flex: 0.74 1 0%;
+}
+.worksheet-grid.has-two-by-two-mul > .worksheet-row.compact-for-mul-row-horiz {
+  flex: 0.56 1 0%;
+}
+.worksheet-grid.has-two-by-two-mul .two-by-two-mul-row .calc-space {
+  min-height: 105px;
+}
+.worksheet-grid.has-two-by-two-mul .compact-for-mul-row .calc-space,
+.worksheet-grid.has-two-by-two-mul .compact-for-mul-row-horiz .calc-space {
+  min-height: 8px;
+}
+
+/* 세로 나눗셈 칸(3-2 2, 4-1 3, 6-1 3, 6-2 2): 하단 세로 나눗셈 여백 확보 + 상단 예열행 압축 */
+.worksheet-grid.has-div-rows > .worksheet-row.div-row {
+  flex: 1.55 1 0%;
+}
+.worksheet-grid.has-div-rows > .worksheet-row.compact-for-div-row {
+  flex: 0.62 1 0%;
+}
+.worksheet-grid.has-div-rows .compact-for-div-row .calc-space {
+  min-height: 6px;
+}
+
+/* 나눗셈·두자리곱셈 단원이 아닌 곳에 세로식(세로 나눗셈·곱셈·덧뺄셈)이 등장할 때 풀이 공간 확보 */
+.worksheet-grid.has-vertical-solve > .worksheet-row.vertical-solve-row {
+  flex: 1.2 1 0%;
+}
+.worksheet-grid.has-vertical-solve > .worksheet-row.vertical-solve-row-tall {
+  flex: 1.32 1 0%;
+}
+.worksheet-grid.has-vertical-solve > .worksheet-row.compact-for-vertical-horiz {
+  flex: 0.56 1 0%;
+}
+.worksheet-grid.has-vertical-solve .vertical-solve-row .calc-space {
+  min-height: 52px;
+}
+.worksheet-grid.has-vertical-solve .vertical-solve-row-tall .calc-space {
+  min-height: 76px;
+}
+.worksheet-grid.has-vertical-solve .compact-for-vertical-horiz .calc-space {
+  min-height: 8px;
+}
+
+.vertical-div-workspace {
+  min-height: var(--div-space-h, 16px);
+}
+.problems-grid.grid-3x3 .vertical-div-workspace,
+.vertical-div-workspace-compact {
+  min-height: 48px;
+}
+
+.worksheet-row-responsive {
+  min-height: var(--row-min-h, auto);
+}
+.problem-card-responsive {
+  min-height: var(--row-min-h, auto);
+}
+
+/* 3x3 화면 레이아웃: PC/A4와 동일한 3열 및 A4 풀-높이 유지 */
+.problems-grid.grid-3x3 {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 940px;
+}
+
+.problems-grid.grid-3x3 .problem-card {
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* 2학년 곱셈구구 학습지: 화면/PDF/인쇄 모두 A4 풀-높이 유지 */
+.grade2-sections-grid {
+  min-height: 900px;
+  align-content: stretch;
+}
+
+/* A4 Print Layout Configuration */
+@page {
+  size: A4 portrait;
+  margin: 11mm 10mm;
+}
+
+@media print {
+  /* Hide all non-printable elements */
+  .no-print,
+  nav,
+  header.no-print,
+  button,
+  .screen-only {
+    display: none !important;
+  }
+
+  /* Force clean print canvas and prevent page overflow */
+  html, body {
+    background: #ffffff !important;
+    color: #102340 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #root, #root > div, main {
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    width: 100% !important;
+  }
+
+  .worksheet-scale-outer {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .worksheet-scale-inner {
+    width: 100% !important;
+    transform: none !important;
+  }
+
+  /* Worksheet must fit on exactly ONE A4 page (297mm - 22mm margins = 275mm -> lock to 273mm flex-column) */
+  .worksheet-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-before: avoid !important;
+    break-before: avoid !important;
+  }
+
+  .worksheet-page:not(.consolidated-answer-sheet) {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 273mm !important;
+    max-height: 273mm !important;
+    overflow: hidden !important;
+  }
+
+  .worksheet-page:not(.consolidated-answer-sheet) > header,
+  .worksheet-page:not(.consolidated-answer-sheet) > footer,
+  .worksheet-page:not(.consolidated-answer-sheet) > .teacher-answer-strip {
+    flex-shrink: 0 !important;
+  }
+
+  /* Avoid splitting individual stages or problem boxes across pages */
+  .break-inside-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* 2x5 / 2x4 그리드: 273mm A4 페이지 안에서 header/answer-strip/footer 제외 남은 높이를 정확히 100% 점유 */
+  .worksheet-grid,
+  .problems-grid.grid-2x5 {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+    border: 2px dashed #B6C7DE !important;
+    overflow: hidden !important;
+  }
+
+  .worksheet-grid > .worksheet-row,
+  .problems-grid.grid-2x5 > .worksheet-row,
+  .problems-grid.grid-2x5 > div {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  /* 그림 도식이 포함된 학습지: 1~4번 행 여백을 줄여 그림 행 공간 확보 */
+  .worksheet-grid.has-visual-rows > .worksheet-row.compact-prereq-row {
+    flex: 0.72 1 0% !important;
+  }
+  .worksheet-grid.has-visual-rows > .worksheet-row.visual-row {
+    flex: 1.24 1 0% !important;
+  }
+  .worksheet-grid.has-visual-rows .visual-row .problem-card {
+    padding: 6px 12px !important;
+  }
+  .worksheet-grid.has-visual-rows .compact-prereq-row .calc-space {
+    min-height: 8px !important;
+  }
+
+  /* 두 자리 × 두 자리 · 세 자리 × 두 자리 세로 곱셈 A4 인쇄 */
+  .worksheet-grid.has-two-by-two-mul > .worksheet-row.two-by-two-mul-row {
+    flex: 1.48 1 0% !important;
+  }
+  .worksheet-grid.has-two-by-two-mul > .worksheet-row.compact-for-mul-row {
+    flex: 0.74 1 0% !important;
+  }
+  .worksheet-grid.has-two-by-two-mul > .worksheet-row.compact-for-mul-row-horiz {
+    flex: 0.56 1 0% !important;
+  }
+  .worksheet-grid.has-two-by-two-mul .two-by-two-mul-row .calc-space {
+    min-height: 24mm !important;
+  }
+  .worksheet-grid.has-two-by-two-mul .compact-for-mul-row .calc-space,
+  .worksheet-grid.has-two-by-two-mul .compact-for-mul-row-horiz .calc-space {
+    min-height: 2mm !important;
+  }
+
+  /* 세로 나눗셈 A4 인쇄: 하단 나눗셈 칸 확대 + 상단 가로 예열 칸 압축 */
+  .worksheet-grid.has-div-rows > .worksheet-row.div-row {
+    flex: 1.58 1 0% !important;
+  }
+  .worksheet-grid.has-div-rows > .worksheet-row.compact-for-div-row {
+    flex: 0.6 1 0% !important;
+  }
+  .worksheet-grid.has-div-rows .compact-for-div-row .calc-space {
+    min-height: 2mm !important;
+  }
+
+  /* 나눗셈 단원 외 세로식 등장 시 A4 1장(273mm) 안에서 세로식 풀이 여백 균형 배분 */
+  .worksheet-grid.has-vertical-solve > .worksheet-row.vertical-solve-row {
+    flex: 1.18 1 0% !important;
+  }
+  .worksheet-grid.has-vertical-solve > .worksheet-row.vertical-solve-row-tall {
+    flex: 1.28 1 0% !important;
+  }
+  .worksheet-grid.has-vertical-solve > .worksheet-row.compact-for-vertical-horiz {
+    flex: 0.55 1 0% !important;
+  }
+  .worksheet-grid.has-vertical-solve .vertical-solve-row .calc-space {
+    min-height: 12mm !important;
+  }
+  .worksheet-grid.has-vertical-solve .vertical-solve-row-tall .calc-space {
+    min-height: 18mm !important;
+  }
+  .worksheet-grid.has-vertical-solve .compact-for-vertical-horiz .calc-space {
+    min-height: 2mm !important;
+  }
+
+  /* 세로 나눗셈 내부 여백은 A4 flex 컨테이너 안에서 유동 조절 (절대 페이지 넘침 금지) */
+  .vertical-div-workspace,
+  .vertical-div-workspace-compact {
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  /* 분수 도식은 컬러 인쇄 시 원본 색상을 유지하고 흑백 인쇄 시 프린터가 자연스럽게 명암 변환 */
+
+  .problem-card {
+    min-height: 0 !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    padding: 8px 12px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .calc-space {
+    flex-grow: 1 !important;
+    min-height: 8mm !important;
+  }
+
+  .calc-space.calc-space-compact {
+    min-height: 3mm !important;
+  }
+
+  .calc-space.calc-space-micro {
+    min-height: 1.5mm !important;
+  }
+
+  /* 2학년 곱셈구구 A4 인쇄 시 남은 높이 100% 채우기 */
+  .grade2-sections-grid {
+    flex: 1 1 0% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    align-content: stretch !important;
+  }
+
+  /* 3x3 인쇄용 A4 레이아웃 - 273mm A4 페이지 내 정확히 3등분 */
+  .problems-grid.grid-3x3 {
+    display: grid !important;
+    flex: 1 1 0% !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3.5mm 4.5mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .problems-grid.grid-3x3 .problem-card {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    padding: 7px 6px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .problems-grid.grid-3x3 .equation-row {
+    gap: 3px !important;
+  }
+}
+
+/* ==========================================================================
+   전체 글씨 진하기(Font Weight) 단일 기준 (500)
+   ========================================================================== */
+body, .problem-card {
+  font-weight: 500 !important;
+}
+strong {
+  font-weight: 600 !important;
+}
+
+/* ==========================================================================
+   크기 비교 기호 (○) 전용 스타일
+   ========================================================================== */
+.compare-circle,
+.unified-worksheet-sheet .compare-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1.9px solid #374151;
+  border-radius: 50%;
+  margin: 0 8px;
+  vertical-align: middle;
+  font-size: 1.2rem;
+  line-height: 1;
+  background-color: transparent;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.unified-worksheet-sheet .problems-grid.grid-3x3 .compare-circle {
+  width: 28px;
+  height: 28px;
+  margin: 0 6px;
+  font-size: 1.1rem;
+}
+
+/* ==========================================================================
+   진짜 분수 (위아래 배치: 분자, 가로선, 분모) 및 대분수 마스터 규격
+   ========================================================================== */
+.frac,
+.unified-worksheet-sheet .frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  padding: 0 4px;
+  font-size: 1em;
+  font-weight: 500;
+  line-height: 1.06;
+}
+.frac .num {
+  display: block;
+  padding-bottom: 2px;
+}
+.frac .den,
+.unified-worksheet-sheet .frac .den {
+  display: block;
+  border-top: 1.5px solid currentColor;
+  padding-top: 1px;
+}
+.mixed-frac,
+.unified-worksheet-sheet .mixed-frac {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 5px;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+.mixed-frac .whole,
+.unified-worksheet-sheet .mixed-frac .whole {
+  font-size: 1em;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   수식 한 줄(nowrap) 배치 스타일
+   ========================================================================== */
+.equation-row {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  gap: 8px !important;
+  max-width: 100%;
+}
+
+.equation-expr {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+/* ==========================================================================
+   선생님용 작은 글씨 정답 인쇄 영역 스타일
+   ========================================================================== */
+.teacher-answer-strip .frac {
+  font-size: 0.85em;
+  padding: 0 2px;
+  line-height: 1.02;
+}
+.teacher-answer-strip .frac .num {
+  padding-bottom: 1px;
+}
+.teacher-answer-strip .frac .den {
+  border-top-width: 1px;
+  padding-top: 0.5px;
+}
+.teacher-answer-strip .mixed-frac {
+  gap: 2px;
+  padding: 0 1px;
+}
+.teacher-answer-strip .mixed-frac .whole {
+  font-size: 0.98em;
+  line-height: 1;
+}

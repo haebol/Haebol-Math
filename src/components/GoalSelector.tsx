@@ -1,0 +1,783 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { getGrade2TargetPreset } from '../services/multiplicationGrade2';
+import { SPECIAL_TARGETS } from '../services/specialSteps';
+import { getRelatedConceptCardsForStep } from '../services/conceptSheets';
+import { RecentPrintEntry } from '../services/teacherPrefs';
+import { WorksheetMode } from '../services/generator';
+import { TargetAnalysis } from '../types/math';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
+import {
+  AdminCatalogConfig,
+  DEFAULT_PUBLIC_GRADE_TERM,
+  applyStepOrder,
+  applyUnitOrder,
+  getPublicUnitsForGrade,
+  makeUnitKey,
+} from '../services/adminConfig';
+
+interface GoalSelectorProps {
+  currentTarget: TargetAnalysis;
+  onSelectTarget: (target: TargetAnalysis) => void;
+  gradeTerm?: string | null;
+  worksheetMode: WorksheetMode;
+  onChangeWorksheetMode: (mode: WorksheetMode) => void;
+  isConceptView?: boolean;
+  hasConceptSheet?: boolean;
+  onSelectConceptView?: () => void;
+  showAllAnswers: boolean;
+  setShowAllAnswers: (val: boolean) => void;
+  showFirstTargetExample?: boolean;
+  setShowFirstTargetExample?: (val: boolean) => void;
+  onRegenerate: () => void;
+  recentSteps?: RecentPrintEntry[];
+  onJumpToRecentStep?: (entry: RecentPrintEntry) => void;
+  adminConfig?: AdminCatalogConfig;
+}
+
+const CIRCLED_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳'];
+
+function formatGoalTitle(rawTitle: string | undefined | null, idx: number): string {
+  if (!rawTitle) return `${CIRCLED_NUMS[idx] || idx + 1}`;
+  const clean = rawTitle
+    .replace(/^[①-⑳]\s*(\d+\.\s*)?/, '')
+    .replace(/^\d+\.\s*/, '')
+    .trim();
+  const circle = CIRCLED_NUMS[idx] || `${idx + 1}`;
+  return `${circle} ${clean}`;
+}
+
+/**
+ * Compact 3-Row Control Deck right below Row 1 Deep Navy Banner:
+ * - Row 2: Reference-matched Unit Pill Bar (compact rounded-b-xl tray)
+ * - Row 3: Crisp squared Mode Tabs ([누적연산] [반복연산]) on LEFT + Answer/Refresh Icons on RIGHT
+ * - Row 4: Crisp squared Slim Step Selector Bar ([‹] [Step Title · n/N ▾] [›])
+ */
+export const GoalSelector: React.FC<GoalSelectorProps> = ({
+  currentTarget,
+  onSelectTarget,
+  gradeTerm = '3-2',
+  worksheetMode,
+  onChangeWorksheetMode,
+  isConceptView = false,
+  hasConceptSheet = false,
+  onSelectConceptView,
+  showAllAnswers,
+  setShowAllAnswers,
+  showFirstTargetExample = false,
+  setShowFirstTargetExample,
+  onRegenerate,
+  recentSteps = [],
+  onJumpToRecentStep,
+  adminConfig,
+}) => {
+  const activeGrade = gradeTerm || '3-2';
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isAnswerMenuOpen, setIsAnswerMenuOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const dropdownRowRef = useRef<HTMLDivElement>(null);
+  const unitBarRef = useRef<HTMLDivElement>(null);
+  const mobileAnswerMenuRef = useRef<HTMLDivElement>(null);
+  const desktopAnswerMenuRef = useRef<HTMLDivElement>(null);
+  const refreshTimerRef = useRef<number | null>(null);
+
+  const units = useMemo(() => {
+    const base = getPublicUnitsForGrade(activeGrade, worksheetMode);
+    const resolved =
+      base.length > 0 ? base : getPublicUnitsForGrade(DEFAULT_PUBLIC_GRADE_TERM, worksheetMode);
+    return adminConfig ? applyUnitOrder(activeGrade, resolved, adminConfig) : resolved;
+  }, [activeGrade, worksheetMode, adminConfig]);
+
+  const activeUnit = useMemo(() => {
+    const found = units.find(u => u.steps.some(s => s.id === currentTarget.id));
+    return found || units[0];
+  }, [units, currentTarget.id]);
+
+  const orderedSteps = useMemo(() => {
+    const unitKey = makeUnitKey(activeGrade, activeUnit.id);
+    return adminConfig
+      ? applyStepOrder(unitKey, activeUnit.steps, adminConfig)
+      : activeUnit.steps;
+  }, [activeGrade, activeUnit, adminConfig]);
+
+  const currentStepIdx = useMemo(() => {
+    const idx = orderedSteps.findIndex(s => s.id === currentTarget.id);
+    return idx >= 0 ? idx : 0;
+  }, [orderedSteps, currentTarget.id]);
+
+  const isGrade2_2 = activeGrade === '2-2' && activeUnit.id === 2;
+
+  const currentStepTitle = useMemo(() => {
+    if (isGrade2_2) {
+      if (worksheetMode === 'cumulative') {
+        return formatGoalTitle(currentTarget.shortLabel || currentTarget.title, currentStepIdx);
+      }
+      return currentTarget.shortLabel || currentTarget.title;
+    }
+    return formatGoalTitle(currentTarget.title, currentStepIdx);
+  }, [isGrade2_2, worksheetMode, currentTarget.shortLabel, currentTarget.title, currentStepIdx]);
+
+  const prevStepIdx = currentStepIdx > 0 ? currentStepIdx - 1 : -1;
+  const nextStepIdx = currentStepIdx < orderedSteps.length - 1 ? currentStepIdx + 1 : -1;
+
+  const canGoPrev = prevStepIdx >= 0;
+  const canGoNext = nextStepIdx >= 0;
+
+  // Close step dropdown or answer menu on outside click or Escape
+  useEffect(() => {
+    if (!isDropdownOpen && !isAnswerMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (isDropdownOpen) {
+        const inDropdown = dropdownRowRef.current?.contains(target);
+        const inUnitBar = unitBarRef.current?.contains(target);
+        if (!inDropdown && !inUnitBar) {
+          setIsDropdownOpen(false);
+        }
+      }
+      if (isAnswerMenuOpen) {
+        const inMobile = mobileAnswerMenuRef.current?.contains(target);
+        const inDesktop = desktopAnswerMenuRef.current?.contains(target);
+        if (!inMobile && !inDesktop) {
+          setIsAnswerMenuOpen(false);
+        }
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsDropdownOpen(false);
+        setIsAnswerMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [isDropdownOpen, isAnswerMenuOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleToggleDropdown = () => {
+    setIsDropdownOpen(prev => !prev);
+  };
+
+  const handlePickStep = (step: TargetAnalysis) => {
+    onSelectTarget(step);
+    setIsDropdownOpen(false);
+  };
+
+  const handlePrevStep = () => {
+    if (prevStepIdx < 0) return;
+    onSelectTarget(orderedSteps[prevStepIdx]);
+  };
+
+  const handleNextStep = () => {
+    if (nextStepIdx < 0) return;
+    onSelectTarget(orderedSteps[nextStepIdx]);
+  };
+
+  const handleRegenerateClick = () => {
+    if (isConceptView) return;
+    onRegenerate();
+    setIsRefreshing(true);
+    if (refreshTimerRef.current !== null) {
+      window.clearTimeout(refreshTimerRef.current);
+    }
+    refreshTimerRef.current = window.setTimeout(() => {
+      setIsRefreshing(false);
+      refreshTimerRef.current = null;
+    }, 380);
+  };
+
+  const modeButtons = (
+    <div
+      role="group"
+      aria-label="학습 모드 선택"
+      className="flex items-center gap-1 sm:gap-1.5 shrink-0"
+    >
+      <button
+        type="button"
+        onClick={() => onChangeWorksheetMode('cumulative')}
+        aria-pressed={!isConceptView && worksheetMode === 'cumulative'}
+        className={`h-7 sm:h-8 px-2 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11.5px] sm:text-[12.5px] sm:tracking-[0.06em] inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
+          !isConceptView && worksheetMode === 'cumulative'
+            ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
+            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8]'
+        }`}
+      >
+        <span className="sm:hidden">누적연산</span>
+        <span className="hidden sm:inline">누적 연산</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onChangeWorksheetMode('drill')}
+        aria-pressed={!isConceptView && worksheetMode === 'drill'}
+        className={`h-7 sm:h-8 px-2 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11.5px] sm:text-[12.5px] sm:tracking-[0.06em] inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
+          !isConceptView && worksheetMode === 'drill'
+            ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
+            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8]'
+        }`}
+      >
+        <span className="sm:hidden">반복연산</span>
+        <span className="hidden sm:inline">반복 연산</span>
+      </button>
+
+      <button
+        type="button"
+        disabled={!hasConceptSheet}
+        aria-disabled={!hasConceptSheet}
+        aria-pressed={isConceptView}
+        onClick={() => hasConceptSheet && onSelectConceptView?.()}
+        title={
+          hasConceptSheet
+            ? '단원 핵심 개념 1장 (잉크절약 컬러 6컷 · A4 1장)'
+            : undefined
+        }
+        className={`h-7 sm:h-8 px-2 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11.5px] sm:text-[12.5px] sm:tracking-[0.06em] inline-flex items-center justify-center transition-colors whitespace-nowrap border ${
+          !hasConceptSheet
+            ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
+            : isConceptView
+            ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold cursor-pointer active:scale-95'
+            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8] cursor-pointer active:scale-95'
+        }`}
+      >
+        <span>개념 1장</span>
+      </button>
+    </div>
+  );
+
+  const renderActionButtons = (menuRef: React.RefObject<HTMLDivElement | null>) => {
+    const activeAnswerMode: 'none' | 'example' | 'all' = isConceptView
+      ? 'none'
+      : showAllAnswers
+      ? 'all'
+      : showFirstTargetExample
+      ? 'example'
+      : 'none';
+
+    return (
+      <div className="flex items-center gap-1 shrink-0">
+        {/* Upgraded Answer Button: 3-mode popover (숨김/예시풀이/전체정답) for all units */}
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            disabled={isConceptView}
+            onClick={() => {
+              if (isConceptView) return;
+              setIsAnswerMenuOpen(prev => !prev);
+            }}
+            aria-pressed={activeAnswerMode !== 'none'}
+            aria-haspopup="menu"
+            aria-expanded={isAnswerMenuOpen}
+            aria-label={
+              activeAnswerMode === 'all'
+                ? '정답 숨기기'
+                : activeAnswerMode === 'example'
+                ? '예시풀이 켜짐'
+                : '정답 보기'
+            }
+            title={
+              isConceptView
+                ? '개념 1장에서는 사용하지 않습니다'
+                : '정답 / 첫 문제 예시풀이 선택'
+            }
+            className={`h-7 sm:h-8 px-1.5 sm:px-2.5 rounded-[4px] border flex items-center justify-center gap-0.5 sm:gap-1 transition-colors ${
+              isConceptView
+                ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
+                : activeAnswerMode === 'all'
+                ? 'bg-[#E11D48] border-[#BE123C] text-white font-bold shadow-[0_1px_4px_rgba(225,29,72,0.28)] hover:bg-[#BE123C] cursor-pointer active:scale-95'
+                : activeAnswerMode === 'example'
+                ? 'bg-[#DC2626] border-[#B91C1C] text-white font-bold shadow-[0_1px_4px_rgba(220,38,38,0.26)] hover:bg-[#B91C1C] cursor-pointer active:scale-95'
+                : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 font-semibold cursor-pointer active:scale-95'
+            }`}
+          >
+            {activeAnswerMode === 'all' ? (
+              <EyeOff className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
+            ) : activeAnswerMode === 'example' ? (
+              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#FEF08A] shrink-0" />
+            ) : (
+              <Eye
+                className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${
+                  isConceptView ? 'text-[#A0AAB8]' : 'text-[#2563EB]'
+                }`}
+              />
+            )}
+            <span className="text-[11px] sm:text-[11.5px] leading-none whitespace-nowrap">
+              {activeAnswerMode === 'all'
+                ? '숨김'
+                : activeAnswerMode === 'example'
+                ? '예시'
+                : '정답'}
+            </span>
+            {!isConceptView && (
+              <ChevronDown
+                className={`w-3 h-3 shrink-0 transition-transform ${
+                  isAnswerMenuOpen ? 'rotate-180' : ''
+                } ${activeAnswerMode !== 'none' ? 'text-white/90' : 'text-[#5A708D]'}`}
+              />
+            )}
+          </button>
+
+          {/* 전 단원 공통: 정답·예시풀이 3모드 드롭다운 */}
+          {!isConceptView && isAnswerMenuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-1.5 z-50 w-[238px] bg-white border border-[#132B4F] rounded-[5px] shadow-[0_12px_28px_rgba(19,43,79,0.2)] overflow-hidden py-1"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowAllAnswers(false);
+                  setShowFirstTargetExample?.(false);
+                  setIsAnswerMenuOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-[12px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  activeAnswerMode === 'none'
+                    ? 'bg-[#EEF4FC] text-[#132B4F] font-bold'
+                    : 'text-[#243B5A] hover:bg-[#F4F7FC] font-medium'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <EyeOff className="w-3.5 h-3.5 text-[#5A708D]" />
+                  <span>정답 숨김 (기본 문제지)</span>
+                </span>
+                {activeAnswerMode === 'none' && <Check className="w-3.5 h-3.5 text-[#132B4F]" />}
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowAllAnswers(false);
+                  setShowFirstTargetExample?.(true);
+                  setIsAnswerMenuOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-[12px] flex items-center justify-between gap-2 cursor-pointer transition-colors border-t border-[#EEF3FA] ${
+                  activeAnswerMode === 'example'
+                    ? 'bg-[#FFF5F5] text-[#991B1B] font-bold'
+                    : 'text-[#243B5A] hover:bg-[#FFF8F8] font-medium'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
+                    <span>예시풀이 미리보기</span>
+                  </div>
+                  <p className="text-[10.5px] text-[#DC2626]/85 mt-0.5 pl-5 font-medium">
+                    첫 오늘목표 빨간 풀이 + 파란 답
+                  </p>
+                </div>
+                {activeAnswerMode === 'example' && <Check className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />}
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setShowFirstTargetExample?.(false);
+                  setShowAllAnswers(true);
+                  setIsAnswerMenuOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-[12px] flex items-center justify-between gap-2 cursor-pointer transition-colors border-t border-[#EEF3FA] ${
+                  activeAnswerMode === 'all'
+                    ? 'bg-[#EFF6FF] text-[#1D4ED8] font-bold'
+                    : 'text-[#243B5A] hover:bg-[#F4F7FC] font-medium'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>전체 정답 보기</span>
+                </span>
+                {activeAnswerMode === 'all' && <Check className="w-3.5 h-3.5 text-[#1D4ED8]" />}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={isConceptView}
+          onClick={handleRegenerateClick}
+          aria-label="새 문제로 바꾸기"
+          title={
+            isConceptView
+              ? '개념 1장에서는 사용하지 않습니다'
+              : '새로운 숫자로 문제 바꾸기'
+          }
+          className={`h-7 sm:h-8 px-1.5 sm:px-2.5 rounded-[4px] border font-semibold flex items-center justify-center gap-0.5 sm:gap-1 transition-colors ${
+            isConceptView
+              ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
+              : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8] hover:bg-[#DBEAFE] hover:border-[#93C5FD] cursor-pointer active:scale-95'
+          }`}
+        >
+          <RefreshCw
+            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform duration-300 ${
+              isConceptView ? 'text-[#A0AAB8]' : 'text-[#1D4ED8]'
+            } ${isRefreshing ? 'rotate-180' : ''}`}
+          />
+          <span className="text-[11px] sm:text-[11.5px] leading-none whitespace-nowrap">
+            바꾸기
+          </span>
+        </button>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {/* Row 2: Compact Unit Selection Pill Bar (scrolls naturally so mobile scroll keeps only the step bar pinned) */}
+      <div ref={unitBarRef} className="no-print px-2 sm:px-3">
+        <div className="max-w-[820px] mx-auto">
+        {/* Row 2: Compact Unit Selection Pill Bar (joins Row 1 Deep Navy Banner) */}
+        <div className="bg-white border-x border-b border-[#D6E1EF] rounded-b-[4px] px-1.5 sm:px-2.5 py-1 shadow-[0_4px_12px_rgba(19,43,79,0.06)]">
+          <div
+            role="tablist"
+            aria-label="단원 선택"
+            className={`bg-[#EEF3FA] rounded-full p-0.5 flex items-center gap-0.5 overflow-x-auto no-scrollbar ${
+              units.length <= 4 ? 'justify-around' : 'justify-start sm:justify-between'
+            }`}
+          >
+            {units.map(unit => {
+              const isSelected = activeUnit.id === unit.id;
+              const unitKey = makeUnitKey(activeGrade, unit.id);
+              const unitStepsOrdered = adminConfig
+                ? applyStepOrder(unitKey, unit.steps, adminConfig)
+                : unit.steps;
+              const firstStep = unitStepsOrdered[0] || unit.steps[0];
+
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    if (activeUnit.id !== unit.id) {
+                      onSelectTarget(firstStep);
+                      setIsDropdownOpen(false);
+                    } else {
+                      setIsDropdownOpen(prev => !prev);
+                    }
+                  }}
+                  className={`h-6.5 sm:h-7 px-2.5 sm:px-3 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[12px] sm:text-[13px] ${
+                    isSelected
+                      ? 'bg-[#132B4F] text-white font-bold shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
+                      : 'text-[#2C4261] font-semibold hover:text-[#132B4F] hover:bg-white/70'
+                  }`}
+                >
+                  {unit.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        </div>
+      </div>
+
+      {/* Mobile Row 3: Mode Tabs + Answer/Refresh Buttons (scrolls away on mobile so only Row 4 step bar stays sticky) */}
+      <div className="sm:hidden no-print px-2 pt-1">
+        <div className="max-w-[820px] mx-auto flex items-center justify-between gap-1">
+          {modeButtons}
+          {renderActionButtons(mobileAnswerMenuRef)}
+        </div>
+      </div>
+
+      {/* Sticky Bar: Mobile pins ONLY Row 4 (차시 바); Desktop keeps the single compact row pinned */}
+      <nav
+        aria-label="단원·모드·학습지 선택"
+        className="sticky top-0 z-40 bg-[#EFF4FA]/95 backdrop-blur-xs no-print px-2 sm:px-3 py-1"
+      >
+        <div ref={dropdownRowRef} className="relative max-w-[820px] mx-auto">
+          <div className="flex items-center justify-between gap-1.5">
+            {/* Desktop Left: Mode Toggle Buttons */}
+            <div className="hidden sm:flex items-center shrink-0">
+              {modeButtons}
+            </div>
+
+            {/* Step Selector Bar (Always sticky on mobile & desktop) */}
+            <div
+              className={`flex-1 min-w-0 h-8 bg-[#FFFBF0] rounded-[4px] border flex items-center overflow-hidden shadow-[0_2px_6px_rgba(19,43,79,0.06)] transition-colors ${
+                isDropdownOpen ? 'border-[#132B4F]' : 'border-[#E8DEC4]'
+              }`}
+            >
+              {/* Quick Prev Step */}
+              <button
+                type="button"
+                onClick={handlePrevStep}
+                disabled={!canGoPrev}
+                aria-label="이전 단계"
+                title="이전 단계 학습지"
+                className="w-8 h-full border-r border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Step Dropdown Trigger */}
+              <button
+                type="button"
+                onClick={handleToggleDropdown}
+                aria-haspopup="listbox"
+                aria-expanded={isDropdownOpen}
+                className="flex-1 min-w-0 h-full px-2 sm:px-2.5 flex items-center justify-between gap-2 text-left bg-[#FFFBF0] hover:bg-[#FDF3D7] transition-colors cursor-pointer"
+              >
+                <span className="text-[12.5px] sm:text-[13px] font-bold text-[#102340] truncate">
+                  {currentStepTitle}
+                </span>
+                <span className="flex items-center gap-1 shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-white/90 border border-[#E8DEC4] text-[10px] sm:text-[11px] font-bold font-mono tabular-nums text-[#132B4F]">
+                    {currentStepIdx + 1}/{orderedSteps.length}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[#132B4F] transition-transform ${
+                      isDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </span>
+              </button>
+
+              {/* Quick Next Step */}
+              <button
+                type="button"
+                onClick={handleNextStep}
+                disabled={!canGoNext}
+                aria-label="다음 단계"
+                title="다음 단계 학습지"
+                className="w-8 h-full border-l border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Desktop Right: Answer & Refresh Buttons */}
+            <div className="hidden sm:flex items-center shrink-0">
+              {renderActionButtons(desktopAnswerMenuRef)}
+            </div>
+          </div>
+
+          {/* Full-Width Crisp-Squared Step Dropdown Popover */}
+          {isDropdownOpen && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-[#132B4F] rounded-[4px] shadow-[0_12px_28px_rgba(19,43,79,0.18)] max-h-[62vh] flex flex-col overflow-hidden">
+              {/* Top Quick Shortcut: 개념 1장 바로가기 (not numbered as 0단원 so page count stays exact) */}
+              {hasConceptSheet && onSelectConceptView && (
+                <div className="px-2.5 py-2 bg-[#F4F7FC] border-b border-[#D0DCEB] shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectConceptView();
+                      setIsDropdownOpen(false);
+                    }}
+                    className={`w-full px-2.5 py-1.5 rounded-[4px] border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                      isConceptView
+                        ? 'bg-[#132B4F] border-[#0E213D] text-white'
+                        : 'bg-white border-[#CBD8EA] text-[#132B4F] hover:bg-[#E6EEF8] hover:border-[#132B4F]/40'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <img
+                        src="/assets/zolaman-icon.png"
+                        alt=""
+                        draggable={false}
+                        className="w-5 h-5 object-contain shrink-0 select-none"
+                      />
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs sm:text-[13px] font-bold whitespace-nowrap">
+                          개념 1장 바로가기
+                        </span>
+                        <span
+                          className={`text-[10.5px] sm:text-[11px] truncate ${
+                            isConceptView ? 'text-[#BFD4F0]' : 'text-[#5A708D]'
+                          }`}
+                        >
+                          선생님이 없어도 혼자 풀 수 있어요 (A4 1장)
+                        </span>
+                      </span>
+                    </span>
+                    {isConceptView ? (
+                      <Check className="w-4 h-4 text-white shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-[#1E3F70] shrink-0" />
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {isGrade2_2 ? (
+                <>
+                  <div className="px-3 py-1.5 border-b border-[#D0DCEB] bg-[#F4F7FC] text-[11px] font-bold text-[#3E5573] flex items-center justify-between shrink-0">
+                    <span>
+                      {worksheetMode === 'drill'
+                        ? '반복연산 · 한 단씩 연습 (2~9단 + 특화)'
+                        : '누적연산 · 누적 구구단 (묶음·특화·종합)'}
+                    </span>
+                    <span className="text-[10.5px] font-medium text-[#6B809C]">
+                      총 {orderedSteps.length}차시
+                    </span>
+                  </div>
+
+                  <div className="overflow-y-auto p-2.5">
+                    {worksheetMode === 'drill' ? (
+                      <div className="space-y-2.5">
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[2, 3, 4, 5, 6, 7, 8, 9]
+                            .flatMap(dan => [
+                              { id: `g2_s1_${dan}_1`, label: `${dan}단 앞` },
+                              { id: `g2_s1_${dan}_2`, label: `${dan}단 뒤` },
+                              { id: `g2_s1_${dan}_3`, label: `${dan}단 전체` },
+                            ])
+                            .map(item => {
+                              const isActive = !isConceptView && currentTarget.id === item.id;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => handlePickStep(getGrade2TargetPreset(item.id))}
+                                  className={`h-9 px-2 rounded-[4px] border text-xs sm:text-[13px] flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                                    isActive
+                                      ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
+                                      : 'bg-[#F4F7FC] border-[#D0DCEB] text-[#1E3F70] font-medium hover:bg-[#E6EEF8] hover:text-[#132B4F]'
+                                  }`}
+                                >
+                                  <span className="whitespace-nowrap">{item.label}</span>
+                                  {isActive && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+                                </button>
+                              );
+                            })}
+                        </div>
+
+                        {/* [특화] 곱셈의 원리 — 반복연산에서도 바로 선택 가능 */}
+                        <div className="pt-2 border-t border-[#E5EDF6]">
+                          {(() => {
+                            const specialStep = SPECIAL_TARGETS.unit_2_2_2_special;
+                            const isActive = !isConceptView && currentTarget.id === specialStep.id;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => handlePickStep(specialStep)}
+                                className={`w-full px-3 py-2 rounded-[4px] border text-left text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                                  isActive
+                                    ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
+                                    : 'bg-[#FFFDF5] border-[#E8DEC4] text-[#132B4F] font-semibold hover:bg-[#F7F1DF]'
+                                }`}
+                              >
+                                <span className="leading-snug truncate">{specialStep.title}</span>
+                                {isActive && <Check className="w-4 h-4 text-white shrink-0" />}
+                              </button>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-[#E5EDF6]">
+                        {orderedSteps.map((step, idx) => {
+                          const isActive = !isConceptView && currentTarget.id === step.id;
+                          return (
+                            <button
+                              key={step.id}
+                              type="button"
+                              onClick={() => handlePickStep(step)}
+                              className={`w-full px-3 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                                isActive
+                                  ? 'bg-[#E6EEF8] text-[#132B4F] font-bold'
+                                  : 'text-[#243B5A] hover:bg-[#F4F7FC]'
+                              }`}
+                            >
+                              <span className="leading-snug">
+                                {formatGoalTitle(step.shortLabel || step.title, idx)}
+                              </span>
+                              {isActive && <Check className="w-4 h-4 text-[#132B4F] shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="overflow-y-auto divide-y divide-[#E5EDF6]">
+                  {orderedSteps.map((step, idx) => {
+                    const isActive = !isConceptView && currentTarget.id === step.id;
+                    const relatedCards = getRelatedConceptCardsForStep(
+                      activeGrade,
+                      activeUnit.id,
+                      step.id
+                    );
+                    const hasConceptCard = relatedCards.length > 0;
+                    const cardTooltip = relatedCards.map(c => c.title).join(', ');
+                    return (
+                      <button
+                        key={step.id}
+                        type="button"
+                        onClick={() => handlePickStep(step)}
+                        className={`w-full px-3 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                          isActive
+                            ? 'bg-[#E6EEF8] text-[#132B4F] font-bold'
+                            : 'text-[#243B5A] hover:bg-[#F4F7FC]'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5 leading-snug min-w-0">
+                          <span className="truncate">{formatGoalTitle(step.title, idx)}</span>
+                          {hasConceptCard && (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              title={`개념 1장 포카 수록: ${cardTooltip} (클릭하면 개념 1장으로 이동)`}
+                              onClick={e => {
+                                e.stopPropagation();
+                                onSelectConceptView?.();
+                                setIsDropdownOpen(false);
+                              }}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  onSelectConceptView?.();
+                                  setIsDropdownOpen(false);
+                                }
+                              }}
+                              className="inline-flex items-center justify-center shrink-0 hover:scale-115 transition-transform"
+                            >
+                              <img
+                                src="/assets/zolaman-icon.png"
+                                alt="개념 포카 수록"
+                                draggable={false}
+                                className="w-[18px] h-[18px] sm:w-5 sm:h-5 object-contain block select-none"
+                              />
+                            </span>
+                          )}
+                        </span>
+                        {isActive && <Check className="w-4 h-4 text-[#132B4F] shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </nav>
+    </>
+  );
+};

@@ -1,0 +1,506 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState } from 'react';
+import { Problem, TargetAnalysis } from '../types/math';
+import { Grade2WorksheetData } from '../services/multiplicationGrade2';
+import { findUnitMetaByTargetId, getGrade2StepsForMode } from '../services/unitCatalog';
+import { isSpecial2x4Target } from '../services/specialSteps';
+import { isComprehensive3x3Target } from '../services/generator';
+import { ManduMascot } from './ManduMascot';
+import {
+  DEFAULT_HEADER_CONFIG,
+  formatTodayCompactDate,
+  WorksheetHeaderConfig,
+} from '../services/teacherPrefs';
+import { MasterQuestionCard, analyzeWorksheetCard } from './MasterQuestionCard';
+import { Grade2WorksheetView } from './Grade2WorksheetView';
+import { ScaledA4Sheet } from './ScaledA4Sheet';
+import { renderTextWithFractions } from '../utils/fraction';
+import {
+  buildRedSolvingGuide,
+  getFirstTargetProblemId,
+} from '../services/unit4FractionHelpers';
+
+interface WorksheetViewProps {
+  problems: Problem[];
+  target: TargetAnalysis;
+  showAllAnswers: boolean;
+  showFirstTargetExample?: boolean;
+  setShowAllAnswers: (val: boolean) => void;
+  includeTeacherAnswerPrint: boolean;
+  setIncludeTeacherAnswerPrint: (val: boolean) => void;
+  onRegenerate: () => void;
+  onPrint: () => void;
+  onDownloadPdf: () => void;
+  isExportingPdf?: boolean;
+  isAnswerPrintPage?: boolean;
+  isPrintStaging?: boolean;
+  worksheetMode?: 'cumulative' | 'drill';
+  headerConfig?: WorksheetHeaderConfig;
+  setBadgeLabel?: string;
+  pregeneratedGrade2Worksheet?: Grade2WorksheetData;
+  onRegenerateSingleGrade2Item?: (sectionId: number, itemId: number) => void;
+}
+
+interface ResolvedWorksheetRow {
+  rowClass: string;
+  minHeightPx: number;
+  problems: (Problem | undefined)[];
+}
+
+const CIRCLED_NUMBERS = [
+  '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩',
+  '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳',
+];
+
+function hasRowVisual(pair: (Problem | undefined)[]): boolean {
+  return pair.some(p => Boolean(p?.fractionVisual || p?.mathVisual || p?.customSvg));
+}
+
+function hasRowDivVertical(pair: (Problem | undefined)[]): boolean {
+  return pair.some(p => p?.type === 'division' && p?.format === 'vertical');
+}
+
+function hasRowNaturalDivVertical(pair: (Problem | undefined)[]): boolean {
+  return pair.some(p => p?.type === 'division' && p?.format === 'vertical' && !p?.decimalMath);
+}
+
+/**
+ * Automatic content-driven row height & layout resolver for all 32 units.
+ * Replaces per-unit hardcoded layout tables while preserving exact A4 1-page print fit.
+ */
+function resolveWorksheetRows(
+  problems: Problem[],
+  isSpecial2x4: boolean,
+  worksheetMode: 'cumulative' | 'drill'
+): ResolvedWorksheetRow[] {
+  if (isSpecial2x4) {
+    return [0, 2, 4, 6].map((startIdx, idx) => ({
+      rowClass: `worksheet-row-nl-${idx + 1}`,
+      minHeightPx: 210,
+      problems: [problems[startIdx], problems[startIdx + 1]],
+    }));
+  }
+
+  const pairs = [0, 2, 4, 6, 8].map(startIdx => [problems[startIdx], problems[startIdx + 1]]);
+  const sheetHasDivVert = pairs.some(hasRowDivVertical);
+
+  if (worksheetMode === 'drill') {
+    return pairs.map((pair, rIdx) => {
+      const rowDivVert = hasRowDivVertical(pair);
+      const rowVisual = hasRowVisual(pair);
+      const minHeightPx = rowDivVert
+        ? 195
+        : sheetHasDivVert && !rowVisual
+        ? 92
+        : rowVisual
+        ? 164
+        : 138;
+      return {
+        rowClass: `worksheet-row-drill-${rIdx + 1}`,
+        minHeightPx,
+        problems: pair,
+      };
+    });
+  }
+
+  // Standard 2x5 Cumulative layout (1~4 선수학습, 5~6 누적복습, 7~10 오늘목표)
+  const hasLowerDivVert = pairs.slice(3).some(hasRowDivVertical);
+
+  return pairs.map((pair, rIdx) => {
+    const rowDivVert = hasRowDivVertical(pair);
+    const rowNatDivVert = hasRowNaturalDivVertical(pair);
+    const rowVisual = hasRowVisual(pair);
+    const rowVertical = pair.some(p => p?.format === 'vertical');
+    const rowTwoByTwoMul = pair.some(isMultiDigitVerticalMul);
+
+    let minHeightPx: number;
+    if (rowNatDivVert) {
+      minHeightPx = hasLowerDivVert
+        ? rIdx === 4
+          ? 260
+          : rIdx === 3
+          ? 195
+          : 128
+        : 185;
+    } else if (rowDivVert) {
+      minHeightPx = hasLowerDivVert ? (rIdx >= 3 ? 195 : 128) : 185;
+    } else if (rowTwoByTwoMul && !hasLowerDivVert) {
+      minHeightPx = 185;
+    } else if (rowVisual) {
+      minHeightPx = rIdx >= 3 ? 148 : rIdx === 2 ? 125 : 118;
+    } else if (sheetHasDivVert && hasLowerDivVert) {
+      // Keep top warm-up rows compact when lower rows hold tall vertical long division
+      minHeightPx = rIdx === 0 ? 75 : rIdx === 1 ? 70 : rIdx === 2 ? 88 : 130;
+    } else if (rowVertical) {
+      minHeightPx = rIdx >= 3 ? 145 : 148;
+    } else if (sheetHasDivVert) {
+      // Non-division unit containing vertical division in warm-up/review: compact horizontal warm-ups
+      minHeightPx = rIdx <= 2 ? 74 : 130;
+    } else {
+      minHeightPx = rIdx >= 3 ? 130 : rIdx === 2 ? 95 : 85;
+    }
+
+    return {
+      rowClass: `worksheet-row-${rIdx + 1}`,
+      minHeightPx,
+      problems: pair,
+    };
+  });
+}
+
+function isMultiDigitVerticalMul(p?: Problem): boolean {
+  return Boolean(
+    p &&
+      p.type === 'multiplication' &&
+      p.format === 'vertical' &&
+      !p.mathVisual &&
+      (p.num1 ?? 0) >= 10 &&
+      (p.num2 ?? 0) >= 10
+  );
+}
+
+export const WorksheetView: React.FC<WorksheetViewProps> = ({
+  problems,
+  target,
+  showAllAnswers,
+  showFirstTargetExample = false,
+  setShowAllAnswers,
+  includeTeacherAnswerPrint,
+  setIncludeTeacherAnswerPrint,
+  onRegenerate,
+  onPrint,
+  onDownloadPdf,
+  isExportingPdf = false,
+  isAnswerPrintPage = false,
+  isPrintStaging = false,
+  worksheetMode = 'cumulative',
+  headerConfig = DEFAULT_HEADER_CONFIG,
+  setBadgeLabel,
+  pregeneratedGrade2Worksheet,
+  onRegenerateSingleGrade2Item,
+}) => {
+  // Grade 2 Term 2 곱셈구구 uses its dedicated compact drill/cumulative view
+  if (target.id.startsWith('g2_')) {
+    return (
+      <Grade2WorksheetView
+        target={target}
+        showAllAnswers={showAllAnswers}
+        showFirstTargetExample={showFirstTargetExample}
+        setShowAllAnswers={setShowAllAnswers}
+        includeTeacherAnswerPrint={includeTeacherAnswerPrint}
+        setIncludeTeacherAnswerPrint={setIncludeTeacherAnswerPrint}
+        onRegenerate={onRegenerate}
+        onPrint={onPrint}
+        onDownloadPdf={onDownloadPdf}
+        isExportingPdf={isExportingPdf}
+        isAnswerPrintPage={isAnswerPrintPage}
+        isPrintStaging={isPrintStaging}
+        worksheetMode={worksheetMode}
+        headerConfig={headerConfig}
+        setBadgeLabel={setBadgeLabel}
+        pregeneratedWorksheet={pregeneratedGrade2Worksheet}
+        onRegenerateSingleGrade2Item={onRegenerateSingleGrade2Item}
+      />
+    );
+  }
+
+  const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
+
+  const matchedMeta = findUnitMetaByTargetId(target.id);
+  const matchedUnit = matchedMeta?.unit || null;
+  const unitShortLabel = matchedUnit?.shortName || '';
+  const gradeTermLabel = matchedMeta
+    ? (() => {
+        const [g, t] = matchedMeta.gradeTerm.split('-');
+        return g && t ? `${g}학년 ${t}학기` : matchedMeta.gradeTerm;
+      })()
+    : '';
+  const targetPresetIdx =
+    matchedMeta?.gradeTerm === '2-2' && matchedUnit?.id === 2
+      ? getGrade2StepsForMode(worksheetMode).findIndex(p => p.id === target.id)
+      : matchedUnit
+      ? matchedUnit.steps.findIndex(p => p.id === target.id)
+      : -1;
+  const targetNumberPrefix = targetPresetIdx >= 0 ? CIRCLED_NUMBERS[targetPresetIdx] : '';
+
+  const cleanTargetTitle = target.title
+    .replace(/^[①-⑳]\s*(\d+\.\s*)?/, '')
+    .replace(/^\d+\.\s*/, '')
+    .trim();
+
+  const handleAnswerChange = (problemId: number, val: string) => {
+    setStudentAnswers(prev => ({
+      ...prev,
+      [problemId]: val,
+    }));
+  };
+
+  const isFractionNumberLine = target.id === 'unit4_step_numberline';
+  const isSpecial2x4 = isSpecial2x4Target(target);
+  const is3x3Layout = !isSpecial2x4 && isComprehensive3x3Target(target);
+
+  const rows = resolveWorksheetRows(problems, isSpecial2x4, worksheetMode);
+  const sheetHasDivRows =
+    !isSpecial2x4 &&
+    (worksheetMode === 'drill'
+      ? rows.some(r => hasRowDivVertical(r.problems))
+      : rows.slice(3).some(r => hasRowDivVertical(r.problems)));
+  const sheetHasTwoByTwoMul =
+    !isSpecial2x4 &&
+    !sheetHasDivRows &&
+    (worksheetMode === 'drill'
+      ? rows.some(r => r.problems.some(isMultiDigitVerticalMul))
+      : rows.slice(3).some(r => r.problems.some(isMultiDigitVerticalMul)));
+  const sheetHasNonDivVerticalSolve =
+    !isSpecial2x4 &&
+    !sheetHasDivRows &&
+    !sheetHasTwoByTwoMul &&
+    rows.some(r => r.problems.some(p => p?.format === 'vertical'));
+
+  const sheetCardKinds = problems
+    .filter((p): p is Problem => Boolean(p))
+    .map(p => analyzeWorksheetCard(p).cardKind);
+  const sheetHasWord = sheetCardKinds.includes('word');
+  const sheetHasVertical = sheetCardKinds.includes('vertical');
+
+  // 전 단원 공통: 첫 '오늘목표' 문항에 빨간 풀이과정 + 파란 정답 예시 표시
+  const firstExampleProblemId = showFirstTargetExample
+    ? getFirstTargetProblemId(problems, target, worksheetMode)
+    : null;
+
+  const defaultModeBrand =
+    worksheetMode === 'drill' ? '해볼수학 반복연산' : '해볼수학 누적연산';
+  const brandSheetPrefix = headerConfig.customBrandName.trim() || defaultModeBrand;
+  const autoDateStr = headerConfig.dateMode === 'auto' ? formatTodayCompactDate() : '';
+
+  const sheetContent = (
+    <div
+      id={isPrintStaging ? undefined : 'printable-worksheet'}
+      data-staged-sheet={isPrintStaging ? 'true' : undefined}
+      className={`worksheet-page unified-worksheet-sheet ${includeTeacherAnswerPrint ? 'has-teacher-answers' : ''} bg-white p-6 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] print:p-0 print:border-none print:shadow-none print:rounded-none`}
+    >
+      {/* Printable Header — Single row matching PC & A4 print */}
+      <header className="border-b-2 border-[#132B4F] pt-0.5 pb-2.5 mb-3 print:pt-0 print:pb-1.5 print:mb-1.5 overflow-visible">
+        <div className="flex items-center justify-between gap-3 text-[#102340] overflow-visible">
+          <div className="flex items-center gap-1.5 min-w-0 overflow-visible">
+            <ManduMascot variant="worksheet" isStatic={isPrintStaging} />
+            <div className="text-[15px] print:text-[13.5px] font-bold tracking-tight font-sans leading-snug whitespace-nowrap truncate">
+              <span>
+                {brandSheetPrefix} |{' '}
+                {unitShortLabel ? `${unitShortLabel} ` : ''}
+                {targetNumberPrefix ? `${targetNumberPrefix} ` : ''}
+                {cleanTargetTitle}
+              </span>
+              {setBadgeLabel && (
+                <span className="ml-1.5 text-xs font-extrabold text-[#3E5573]">
+                  ({setBadgeLabel})
+                </span>
+              )}
+              {isAnswerPrintPage && (
+                <span className="ml-1.5 text-[#1D4ED8] font-extrabold">
+                  (정답지)
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
+            {gradeTermLabel && (
+              <span className="font-bold text-[#102340]">
+                {gradeTermLabel}
+              </span>
+            )}
+            <span className="inline-flex items-center">
+              <span>이름 (</span>
+              <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
+              <span>)</span>
+            </span>
+            {autoDateStr && (
+              <span className="text-[11px] font-medium text-[#5A708D]">
+                {autoDateStr}
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Grid Layout: 3x3 (9 problems) or 2x5 / 2x4 */}
+      {is3x3Layout ? (
+        <div id="worksheet-container" className="problems-grid grid-3x3 w-full">
+          {problems.map(prob => {
+            if (!prob) return null;
+            const exampleGuideText =
+              firstExampleProblemId === prob.id
+                ? buildRedSolvingGuide(prob, target)
+                : undefined;
+            return (
+              <MasterQuestionCard
+                key={prob.id}
+                problem={prob}
+                layout="3x3"
+                sheetHasWord={sheetHasWord}
+                sheetHasVertical={sheetHasVertical}
+                showAllAnswers={showAllAnswers}
+                exampleGuideText={exampleGuideText}
+                studentAnswer={studentAnswers[prob.id]}
+                onAnswerChange={val => handleAnswerChange(prob.id, val)}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div
+          id="worksheet-container"
+          className={`problems-grid grid-2x5 worksheet-grid ${
+            !isSpecial2x4 && rows.some(r => hasRowVisual(r.problems)) ? 'has-visual-rows' : ''
+          } ${
+            sheetHasTwoByTwoMul ? 'has-two-by-two-mul' : ''
+          } ${
+            sheetHasDivRows ? 'has-div-rows' : ''
+          } ${
+            sheetHasNonDivVerticalSolve ? 'has-vertical-solve' : ''
+          } border-2 border-dashed border-[#B6C7DE] rounded-[4px] overflow-hidden divide-y-2 divide-dashed divide-[#B6C7DE] bg-white`}
+        >
+          {rows.map((row, rowIdx) => {
+            const rowHasVisual = !isSpecial2x4 && hasRowVisual(row.problems);
+            const rowHasVertical = row.problems.some(p => p?.format === 'vertical');
+            const isCompactPrereq =
+              !isSpecial2x4 &&
+              worksheetMode !== 'drill' &&
+              !rowHasVisual &&
+              !rowHasVertical &&
+              rowIdx <= 1;
+            const rowHasTwoByTwoMul = row.problems.some(isMultiDigitVerticalMul);
+            const rowHasDivVert = hasRowDivVertical(row.problems);
+            const rowIsHorizOnly = row.problems.every(p => !p || p.format === 'horizontal');
+            const mulSpacingClass = sheetHasTwoByTwoMul
+              ? rowHasTwoByTwoMul
+                ? 'two-by-two-mul-row'
+                : !rowHasVisual && rowIsHorizOnly
+                ? 'compact-for-mul-row-horiz'
+                : !rowHasVisual
+                ? 'compact-for-mul-row'
+                : ''
+              : '';
+            const divSpacingClass =
+              sheetHasDivRows && !sheetHasTwoByTwoMul
+                ? rowHasDivVert
+                  ? 'div-row'
+                  : !rowHasVisual
+                  ? 'compact-for-div-row'
+                  : ''
+                : '';
+            const verticalSolveClass = sheetHasNonDivVerticalSolve
+              ? rowHasDivVert || rowHasTwoByTwoMul
+                ? 'vertical-solve-row-tall'
+                : rowHasVertical
+                ? 'vertical-solve-row'
+                : !rowHasVisual && rowIsHorizOnly
+                ? 'compact-for-vertical-horiz'
+                : ''
+              : '';
+            const effectiveMinHeightPx = sheetHasTwoByTwoMul
+              ? rowHasTwoByTwoMul
+                ? 220
+                : rowHasVisual
+                ? row.minHeightPx
+                : rowIsHorizOnly
+                ? 72
+                : 108
+              : sheetHasNonDivVerticalSolve
+              ? rowHasDivVert || rowHasTwoByTwoMul
+                ? 185
+                : rowHasVertical
+                ? 155
+                : !rowHasVisual && rowIsHorizOnly
+                ? 72
+                : row.minHeightPx
+              : row.minHeightPx;
+
+            return (
+              <div
+                key={rowIdx}
+                className={`worksheet-row worksheet-row-responsive grid grid-cols-2 divide-x-2 divide-dashed divide-[#B6C7DE] break-inside-avoid ${row.rowClass} ${
+                  rowHasVisual ? 'visual-row' : isCompactPrereq ? 'compact-prereq-row' : ''
+                } ${mulSpacingClass} ${divSpacingClass} ${verticalSolveClass}`}
+                style={{ '--row-min-h': `${effectiveMinHeightPx}px` } as React.CSSProperties}
+              >
+                {row.problems.map(prob => {
+                  if (!prob) return null;
+                  const roleLabel = isFractionNumberLine
+                    ? prob.id <= 4
+                      ? '분수 읽기'
+                      : '화살표 표시'
+                    : isSpecial2x4
+                    ? prob.stageName || (prob.id <= 4 ? '특화 집중' : '오개념 점검')
+                    : worksheetMode === 'drill'
+                    ? '반복연산'
+                    : prob.id <= 4
+                    ? '선수학습'
+                    : prob.id <= 6
+                    ? '누적복습'
+                    : '오늘목표';
+
+                  const exampleGuideText =
+                    firstExampleProblemId === prob.id
+                      ? buildRedSolvingGuide(prob, target)
+                      : undefined;
+
+                  return (
+                    <MasterQuestionCard
+                      key={prob.id}
+                      problem={prob}
+                      layout="2x5"
+                      roleLabel={roleLabel}
+                      sheetHasWord={sheetHasWord}
+                      sheetHasVertical={sheetHasVertical}
+                      showAllAnswers={showAllAnswers}
+                      exampleGuideText={exampleGuideText}
+                      minHeightPx={effectiveMinHeightPx}
+                      studentAnswer={studentAnswers[prob.id]}
+                      onAnswerChange={val => handleAnswerChange(prob.id, val)}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Teacher Compact 1-Line Answer Strip */}
+      {includeTeacherAnswerPrint && (
+        <div className="teacher-answer-strip mt-2 pt-1.5 print:mt-1 print:pt-1 border-t border-dotted border-[#B6C7DE] text-[9.5px] print:text-[8px] leading-tight text-[#3E5573]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-semibold text-[#132B4F] shrink-0">[정답]</span>
+            {problems.map(prob => (
+              <span key={prob.id} className="inline-flex items-center gap-0.5 whitespace-nowrap">
+                <span className="font-semibold text-[#132B4F]">{prob.id})</span>
+                <span className="text-[#1D4ED8] font-medium">{renderTextWithFractions(prob.answerStr)}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Worksheet Footer Note */}
+      <footer className="mt-2 pt-1.5 border-t border-[#E5EDF6] flex items-center justify-start text-[11px] font-medium text-[#5A708D] print:text-[8.5px] print:mt-1 print:pt-1">
+        <span>해볼수학 haebol.com</span>
+      </footer>
+    </div>
+  );
+
+  if (isPrintStaging) {
+    return sheetContent;
+  }
+
+  return (
+    <div className="pt-1 pb-2 px-2 sm:pt-1.5 sm:pb-3 sm:px-3 max-w-[840px] mx-auto print:p-0 print:m-0 print:max-w-none">
+      <ScaledA4Sheet baseWidth={794}>{sheetContent}</ScaledA4Sheet>
+    </div>
+  );
+};

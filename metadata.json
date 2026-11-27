@@ -1,0 +1,6 @@
+{
+  "name": "해볼 누적연산",
+  "description": "기초학력 보충을 위한 매일 10문제 누적연산 학습지 웹앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
