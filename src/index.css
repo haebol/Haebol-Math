@@ -2,11 +2,15 @@
 
 @layer base {
   body {
-    font-family: 'Noto Sans KR', 'Nanum Gothic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Noto Sans KR', 'Noto Sans Bengali', 'Nanum Gothic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #EFF4FA;
     color: #102340;
     overflow-x: hidden;
   }
+}
+
+.font-body {
+  font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* 전 단원(구구단 제외) 공통: 한글·숫자 동일 폰트 적용 */

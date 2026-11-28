@@ -326,6 +326,7 @@ export interface UiMessages {
   g2CumulativeHeader: string;
   totalStepsCount: (n: number) => string;
   conceptCardTooltip: (titles: string) => string;
+  jmanMathLinkTitle: string;
 
   // PrintOptionsModal
   printModalTitle: string;
@@ -422,6 +423,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2CumulativeHeader: '누적연산 · 누적 구구단 (묶음·특화·종합)',
     totalStepsCount: n => `총 ${n}차시`,
     conceptCardTooltip: titles => `개념 1장 포카 수록: ${titles} (클릭하면 개념 1장으로 이동)`,
+    jmanMathLinkTitle: 'J-man수학 바로가기',
 
     printModalTitle: '학습지 인쇄',
     closeAria: '닫기',
@@ -444,8 +446,8 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     printFullBtn: n => `전체 인쇄 (${n}장)`,
 
     zoomCardTitle: title => `${title} 크게 보기`,
-    footerTagline: '잊어도 괜찮아, 매일 다시 만나니까',
-    footerText: '해볼수학 haebol.com | 잊어도 괜찮아, 매일 다시 만나니까',
+    footerTagline: '잊을 틈 없는 누적연산',
+    footerText: '해볼수학 haebol.com | 잊을 틈 없는 누적연산',
   },
 
   en: {
@@ -503,6 +505,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2CumulativeHeader: 'Cumulative · Times Tables (Grouped + Review)',
     totalStepsCount: n => `${n} lessons`,
     conceptCardTooltip: titles => `Included in Concept Sheet: ${titles} (Click to open)`,
+    jmanMathLinkTitle: 'Go to J-man Math',
 
     printModalTitle: 'Print Worksheet',
     closeAria: 'Close',
@@ -525,8 +528,8 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     printFullBtn: n => `Print Unit (${n}p)`,
 
     zoomCardTitle: title => `Zoom in: ${title}`,
-    footerTagline: 'It’s okay to forget—you’ll meet it again every day',
-    footerText: 'Haebol Math haebol.com | It’s okay to forget—you’ll meet it again every day',
+    footerTagline: 'Cumulative math, before you forget',
+    footerText: 'Haebol Math haebol.com | Cumulative math, before you forget',
   },
 
   vi: {
@@ -584,6 +587,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2CumulativeHeader: 'Tích lũy · Bảng cửu chương (Nhóm · Tổng hợp)',
     totalStepsCount: n => `Tổng ${n} bài`,
     conceptCardTooltip: titles => `Có trong Khái niệm 1 trang: ${titles} (Nhấn để mở)`,
+    jmanMathLinkTitle: 'Mở J-man Math',
 
     printModalTitle: 'In phiếu bài tập',
     closeAria: 'Đóng',
@@ -606,8 +610,8 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     printFullBtn: n => `In cả chương (${n} tr.)`,
 
     zoomCardTitle: title => `Phóng to: ${title}`,
-    footerTagline: 'Quên cũng không sao, vì ngày nào cũng gặp lại',
-    footerText: 'Haebol Math haebol.com | Quên cũng không sao, vì ngày nào cũng gặp lại',
+    footerTagline: 'Toán tích lũy, không kịp quên',
+    footerText: 'Haebol Math haebol.com | Toán tích lũy, không kịp quên',
   },
 
   bn: {
@@ -665,6 +669,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2CumulativeHeader: 'ক্রমান্বয় · নামতা অনুশীলন (গুচ্ছ · সামগ্রিক)',
     totalStepsCount: n => `মোট ${toBnNum(n)}টি ধাপ`,
     conceptCardTooltip: titles => `ধারণা শিটে অন্তর্ভুক্ত: ${titles} (খুলতে ক্লিক করুন)`,
+    jmanMathLinkTitle: 'J-man Math খুলুন',
 
     printModalTitle: 'ওয়ার্কশিট প্রিন্ট',
     closeAria: 'বন্ধ করুন',
@@ -687,8 +692,8 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     printFullBtn: n => `সম্পূর্ণ অধ্যায় (${toBnNum(n)} পাতা)`,
 
     zoomCardTitle: title => `বড় করে দেখুন: ${title}`,
-    footerTagline: 'ভুলে গেলেও সমস্যা নেই, প্রতিদিন আবার দেখা হবে',
-    footerText: 'হাইবোল গণিত haebol.com | ভুলে গেলেও সমস্যা নেই, প্রতিদিন আবার দেখা হবে',
+    footerTagline: 'ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
+    footerText: 'হাইবোল গণিত haebol.com | ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
   },
 };
 

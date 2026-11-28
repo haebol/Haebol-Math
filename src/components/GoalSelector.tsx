@@ -6,7 +6,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { getGrade2TargetPreset } from '../services/multiplicationGrade2';
 import { SPECIAL_TARGETS } from '../services/specialSteps';
-import { getRelatedConceptCardsForStep } from '../services/conceptSheets';
 import { RecentPrintEntry } from '../services/teacherPrefs';
 import { WorksheetMode } from '../services/generator';
 import { TargetAnalysis } from '../types/math';
@@ -60,6 +59,49 @@ function formatGoalTitle(rawTitle: string | undefined | null, idx: number): stri
   const circle = CIRCLED_NUMS[idx] || `${idx + 1}`;
   return `${circle} ${clean}`;
 }
+
+/** High-contrast pure-white J-man character SVG for dark navy banner legibility */
+const WhiteJmanIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+    className={`shrink-0 select-none ${className}`}
+  >
+    {/* Hair curl */}
+    <path
+      d="M12.1 2.2 C13.3 1.8, 13.8 3.0, 12.6 3.7"
+      stroke="#FFFFFF"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+    {/* Head outline */}
+    <circle cx="12" cy="7.5" r="3.7" stroke="#FFFFFF" strokeWidth="1.65" />
+    {/* Eyes & smile */}
+    <circle cx="10.7" cy="7.0" r="0.65" fill="#FFFFFF" />
+    <circle cx="13.3" cy="7.0" r="0.65" fill="#FFFFFF" />
+    <path
+      d="M10.4 8.7 Q12 10.0 13.6 8.7"
+      stroke="#FFFFFF"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
+    {/* Body & waving arms */}
+    <path
+      d="M12 11.2 L12 16.9 M12 13.1 L7.6 15.0 M12 13.1 L16.2 11.0 M12 16.9 L8.5 20.8 M12 16.9 L15.5 20.8"
+      stroke="#FFFFFF"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* Hands */}
+    <circle cx="6.8" cy="15.3" r="0.95" stroke="#FFFFFF" strokeWidth="1.35" />
+    <circle cx="17.0" cy="10.6" r="0.95" stroke="#FFFFFF" strokeWidth="1.35" />
+    {/* Shoes */}
+    <ellipse cx="7.5" cy="21.2" rx="1.85" ry="0.95" fill="#FFFFFF" />
+    <ellipse cx="16.5" cy="21.2" rx="1.85" ry="0.95" fill="#FFFFFF" />
+  </svg>
+);
 
 /**
  * Compact 3-Row Control Deck right below Row 1 Deep Navy Banner:
@@ -441,51 +483,69 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
         <div className="max-w-[820px] mx-auto">
         {/* Row 2: Compact Unit Selection Pill Bar (joins Row 1 Deep Navy Banner) */}
         <div className="bg-white border-x border-b border-[#D6E1EF] rounded-b-[4px] px-1.5 sm:px-2.5 py-1 shadow-[0_4px_12px_rgba(19,43,79,0.06)]">
-          <div
-            role="tablist"
-            aria-label={t.unitTabsAria}
-            className={`bg-[#EEF3FA] rounded-full p-0.5 flex items-center gap-0.5 overflow-x-auto no-scrollbar ${
-              units.length <= 4 ? 'justify-around' : 'justify-start sm:justify-between'
-            }`}
-          >
-            {units.map(unit => {
-              const isSelected = activeUnit.id === unit.id;
-              const unitKey = makeUnitKey(activeGrade, unit.id);
-              const unitStepsOrdered = adminConfig
-                ? applyStepOrder(unitKey, unit.steps, adminConfig)
-                : unit.steps;
-              const firstStep = unitStepsOrdered[0] || unit.steps[0];
-              const displayUnitName = getLocalizedUnitShortName(
-                activeGrade,
-                unit.id,
-                unit.shortName,
-                lang
-              );
+          <div className="bg-[#EEF3FA] rounded-full p-0.5 flex items-center gap-1">
+            {units.length <= 4 && (
+              <span aria-hidden="true" className="w-6.5 sm:w-7 shrink-0" />
+            )}
+            <div
+              role="tablist"
+              aria-label={t.unitTabsAria}
+              className={`flex-1 min-w-0 flex items-center gap-0.5 overflow-x-auto no-scrollbar ${
+                units.length <= 4 ? 'justify-around' : 'justify-start sm:justify-between'
+              }`}
+            >
+              {units.map(unit => {
+                const isSelected = activeUnit.id === unit.id;
+                const unitKey = makeUnitKey(activeGrade, unit.id);
+                const unitStepsOrdered = adminConfig
+                  ? applyStepOrder(unitKey, unit.steps, adminConfig)
+                  : unit.steps;
+                const firstStep = unitStepsOrdered[0] || unit.steps[0];
+                const displayUnitName = getLocalizedUnitShortName(
+                  activeGrade,
+                  unit.id,
+                  unit.shortName,
+                  lang
+                );
 
-              return (
-                <button
-                  key={unit.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    if (activeUnit.id !== unit.id) {
-                      onSelectTarget(firstStep);
-                      setIsDropdownOpen(false);
-                    } else {
-                      setIsDropdownOpen(prev => !prev);
-                    }
-                  }}
-                  className={`h-6.5 sm:h-7 px-2.5 sm:px-3 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[12px] sm:text-[13px] ${
-                    isSelected
-                      ? 'bg-[#132B4F] text-white font-bold shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
-                      : 'text-[#2C4261] font-semibold hover:text-[#132B4F] hover:bg-white/70'
-                  }`}
-                >
-                  {displayUnitName}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={unit.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      if (activeUnit.id !== unit.id) {
+                        onSelectTarget(firstStep);
+                        setIsDropdownOpen(false);
+                      } else {
+                        setIsDropdownOpen(prev => !prev);
+                      }
+                    }}
+                    className={`h-6.5 sm:h-7 px-2.5 sm:px-3 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[12px] sm:text-[13px] ${
+                      isSelected
+                        ? 'bg-[#132B4F] text-white font-bold shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
+                        : 'text-[#2C4261] font-semibold hover:text-[#132B4F] hover:bg-white/70'
+                    }`}
+                  >
+                    {displayUnitName}
+                  </button>
+                );
+              })}
+            </div>
+            <a
+              href={`https://jm.haebol.com?lang=${encodeURIComponent(lang)}`}
+              aria-label={t.jmanMathLinkTitle}
+              title={t.jmanMathLinkTitle}
+              className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full bg-white hover:bg-[#F5F3FF] border border-[#D4E0F0] hover:border-[#7C3AED]/50 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(19,43,79,0.08)] transition-all hover:scale-105 active:scale-95"
+            >
+              <img
+                src="/assets/zolaman-icon.png"
+                alt="J-man수학"
+                draggable={false}
+                className="w-5 h-5 sm:w-[22px] sm:h-[22px] object-contain block select-none"
+              />
+            </a>
           </div>
         </div>
         </div>
@@ -590,12 +650,13 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                     }`}
                   >
                     <span className="inline-flex items-center gap-2 min-w-0">
-                      <img
-                        src="/assets/zolaman-icon.png"
-                        alt=""
-                        draggable={false}
-                        className="w-5 h-5 object-contain shrink-0 select-none"
-                      />
+                      <span
+                        className={`inline-flex items-center justify-center w-6 h-6 rounded-[4px] shrink-0 ${
+                          isConceptView ? 'bg-transparent' : 'bg-[#132B4F]'
+                        }`}
+                      >
+                        <WhiteJmanIcon className="w-5 h-5" />
+                      </span>
                       <span className="inline-flex items-center gap-1.5 min-w-0">
                         <span className="text-xs sm:text-[13px] font-bold whitespace-nowrap">
                           {t.conceptShortcutTitle}
@@ -716,13 +777,6 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 <div className="overflow-y-auto divide-y divide-[#E5EDF6]">
                   {orderedSteps.map((step, idx) => {
                     const isActive = !isConceptView && currentTarget.id === step.id;
-                    const relatedCards = getRelatedConceptCardsForStep(
-                      activeGrade,
-                      activeUnit.id,
-                      step.id
-                    );
-                    const hasConceptCard = relatedCards.length > 0;
-                    const cardTooltip = relatedCards.map(c => c.title).join(', ');
                     return (
                       <button
                         key={step.id}
@@ -734,38 +788,8 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                             : 'text-[#243B5A] hover:bg-[#F4F7FC]'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1.5 leading-snug min-w-0">
-                          <span className="truncate">
-                            {formatGoalTitle(getLocalizedStepTitle(step.id, step.title, lang), idx)}
-                          </span>
-                          {hasConceptCard && (
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              title={t.conceptCardTooltip(cardTooltip)}
-                              onClick={e => {
-                                e.stopPropagation();
-                                onSelectConceptView?.();
-                                setIsDropdownOpen(false);
-                              }}
-                              onKeyDown={e => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  onSelectConceptView?.();
-                                  setIsDropdownOpen(false);
-                                }
-                              }}
-                              className="inline-flex items-center justify-center shrink-0 hover:scale-115 transition-transform"
-                            >
-                              <img
-                                src="/assets/zolaman-icon.png"
-                                alt="개념 포카 수록"
-                                draggable={false}
-                                className="w-[18px] h-[18px] sm:w-5 sm:h-5 object-contain block select-none"
-                              />
-                            </span>
-                          )}
+                        <span className="leading-snug truncate">
+                          {formatGoalTitle(getLocalizedStepTitle(step.id, step.title, lang), idx)}
                         </span>
                         {isActive && <Check className="w-4 h-4 text-[#132B4F] shrink-0" />}
                       </button>

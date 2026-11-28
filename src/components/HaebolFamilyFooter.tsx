@@ -83,7 +83,7 @@ export const HaebolFamilyFooter: React.FC<HaebolFamilyFooterProps> = ({
   mobileContent,
 }) => {
   return (
-    <footer className="no-print mt-auto bg-white border-t border-slate-200">
+    <footer className="no-print mt-auto bg-white border-t border-slate-200 font-body">
       {mobileContent && (
         <div className="md:hidden max-w-[1200px] mx-auto px-3 sm:px-6 py-3.5 text-center text-[11.5px] text-slate-500">
           {mobileContent}

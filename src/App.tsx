@@ -117,11 +117,11 @@ interface InitialRouteState {
 /**
  * URL 쿼리 파라미터 딥링크 파서
  * 지원 예시:
- * - ?grade=3-2&unit=4                  (3학년 2학기 4단원 누적연산 1차시)
- * - ?grade=3-2&unit=4&mode=drill       (3학년 2학기 4단원 반복연산 1차시)
- * - ?grade=3-2&unit=4&step=3           (3학년 2학기 4단원 3차시)
- * - ?grade=3-2&unit=4&step=concept     (3학년 2학기 4단원 개념 1장)
- * - ?grade=2-2&unit=2&mode=drill       (2학년 2학기 2단원 곱셈구구 반복연산)
+ * - ?unit=3-2-4&mode=cumulative&lesson=7         (복합 단원코드 + 차시)
+ * - ?unit=2-2-2&mode=repeat&dan=6&part=front     (구구단 반복연산 단·앞/뒤/전체)
+ * - ?grade=3-2&unit=4                            (기존 형식 호환: 3-2 4단원 누적 1차시)
+ * - ?grade=3-2&unit=4&mode=drill&step=3          (기존 형식 호환: 반복연산 3차시)
+ * - ?grade=3-2&unit=4&step=concept               (개념 1장 바로 열기)
  */
 function resolveInitialRouteState(): InitialRouteState {
   const fallback: InitialRouteState = {
@@ -137,28 +137,47 @@ function resolveInitialRouteState(): InitialRouteState {
     const params = new URLSearchParams(window.location.search);
     const gradeParam = (params.get('grade') || '').trim();
     const unitParam = (params.get('unit') || '').trim();
-    const stepParam = (params.get('step') || '').trim();
+    const stepParam = (params.get('lesson') || params.get('step') || '').trim();
     const modeParam = (params.get('mode') || '').trim().toLowerCase();
+    const danParam = (params.get('dan') || '').trim();
+    const partParam = (params.get('part') || '').trim().toLowerCase();
 
-    if (!gradeParam && !unitParam && !stepParam && !modeParam) {
+    if (!gradeParam && !unitParam && !stepParam && !modeParam && !danParam && !partParam) {
       return fallback;
     }
 
+    // Parse compound unit format (e.g. unit=3-2-4 or unit=2-2-2) as well as legacy grade=3-2&unit=4
+    let resolvedGradeParam = gradeParam;
+    let resolvedUnitNum = NaN;
+    const compoundUnitMatch = /^(\d+-\d+)-(\d+)$/.exec(unitParam);
+    if (compoundUnitMatch) {
+      resolvedGradeParam = compoundUnitMatch[1];
+      resolvedUnitNum = parseInt(compoundUnitMatch[2], 10);
+    } else if (unitParam) {
+      resolvedUnitNum = parseInt(unitParam, 10);
+    }
+
+    const isConceptMode = modeParam === 'concept' || modeParam === '개념';
     const mode: WorksheetMode =
-      modeParam === 'drill' || modeParam === '반복' || modeParam === '반복연산'
+      modeParam === 'drill' ||
+      modeParam === 'repeat' ||
+      modeParam === '반복' ||
+      modeParam === '반복연산' ||
+      (!modeParam && Boolean(danParam))
         ? 'drill'
         : 'cumulative';
 
-    const validGrade = GRADE_TERM_TABS.some(t => t.id === gradeParam) ? gradeParam : '3-2';
+    const validGrade = GRADE_TERM_TABS.some(t => t.id === resolvedGradeParam)
+      ? resolvedGradeParam
+      : '3-2';
     if (!isPublicGradeTermOpen(validGrade)) return fallback;
 
     const units = getPublicUnitsForGrade(validGrade, mode);
     if (!units.length) return fallback;
 
-    const unitNum = unitParam ? parseInt(unitParam, 10) : NaN;
     let chosenUnit: QuickUnitConfig | undefined;
-    if (!Number.isNaN(unitNum)) {
-      chosenUnit = units.find(u => u.id === unitNum);
+    if (!Number.isNaN(resolvedUnitNum)) {
+      chosenUnit = units.find(u => u.id === resolvedUnitNum);
       if (!chosenUnit) return fallback;
     } else {
       chosenUnit =
@@ -172,9 +191,32 @@ function resolveInitialRouteState(): InitialRouteState {
     }
 
     let chosenTarget: TargetAnalysis = chosenUnit.steps[0] || UNIT4_STEPS[0];
-    let openConcept = false;
+    let openConcept = isConceptMode
+      ? Boolean(getUnitConceptSheet(validGrade, chosenUnit.id))
+      : false;
 
-    if (stepParam) {
+    if (!openConcept && validGrade === '2-2' && chosenUnit.id === 2 && (danParam || partParam)) {
+      if (partParam === 'special' || partParam === '특화') {
+        const specialMatch = chosenUnit.steps.find(s => s.id === 'unit_2_2_2_special');
+        if (specialMatch) chosenTarget = specialMatch;
+      } else {
+        const danNum = parseInt(danParam, 10);
+        if (!Number.isNaN(danNum) && danNum >= 2 && danNum <= 9) {
+          const subStep =
+            partParam === 'front' || partParam === '1' || partParam === '앞'
+              ? 1
+              : partParam === 'back' ||
+                partParam === 'rear' ||
+                partParam === '2' ||
+                partParam === '뒤'
+              ? 2
+              : 3;
+          const danId = `g2_s1_${danNum}_${subStep}`;
+          const matchedDan = chosenUnit.steps.find(s => s.id === danId);
+          if (matchedDan) chosenTarget = matchedDan;
+        }
+      }
+    } else if (!openConcept && stepParam) {
       const lowerStep = stepParam.toLowerCase();
       if (lowerStep === 'concept' || lowerStep === '개념') {
         openConcept = Boolean(getUnitConceptSheet(validGrade, chosenUnit.id));

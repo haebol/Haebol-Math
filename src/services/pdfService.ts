@@ -289,7 +289,7 @@ async function fetchExternalStylesheetText(href: string): Promise<string | null>
 }
 
 /**
- * Cached image fetcher so shared assets (mascot, zolaman icon, concept card PNGs)
+ * Cached image fetcher so shared assets (mascot, J-man icon, concept card PNGs)
  * are fetched and base64-encoded ONCE across a multi-page export.
  */
 async function cachedImageFetchFn(url: string): Promise<string | false> {
