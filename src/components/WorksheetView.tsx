@@ -23,6 +23,12 @@ import {
   buildRedSolvingGuide,
   getFirstTargetProblemId,
 } from '../services/unit4FractionHelpers';
+import {
+  getLocalizedRoleLabel,
+  getLocalizedStepTitle,
+  getLocalizedUnitShortName,
+  useI18n,
+} from '../services/i18n';
 
 interface WorksheetViewProps {
   problems: Problem[];
@@ -183,6 +189,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   pregeneratedGrade2Worksheet,
   onRegenerateSingleGrade2Item,
 }) => {
+  const { lang } = useI18n();
+  const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
+
   // Grade 2 Term 2 곱셈구구 uses its dedicated compact drill/cumulative view
   if (target.id.startsWith('g2_')) {
     return (
@@ -208,15 +217,19 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
     );
   }
 
-  const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
-
   const matchedMeta = findUnitMetaByTargetId(target.id);
   const matchedUnit = matchedMeta?.unit || null;
-  const unitShortLabel = matchedUnit?.shortName || '';
+  const unitShortLabel =
+    matchedUnit && matchedMeta
+      ? lang === 'ko'
+        ? matchedUnit.shortName
+        : getLocalizedUnitShortName(matchedMeta.gradeTerm, matchedUnit.id, matchedUnit.shortName, 'en')
+      : '';
   const gradeTermLabel = matchedMeta
     ? (() => {
         const [g, t] = matchedMeta.gradeTerm.split('-');
-        return g && t ? `${g}학년 ${t}학기` : matchedMeta.gradeTerm;
+        if (!g || !t) return matchedMeta.gradeTerm;
+        return lang === 'ko' ? `${g}학년 ${t}학기` : `G${g}·T${t}`;
       })()
     : '';
   const targetPresetIdx =
@@ -227,10 +240,11 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
       : -1;
   const targetNumberPrefix = targetPresetIdx >= 0 ? CIRCLED_NUMBERS[targetPresetIdx] : '';
 
-  const cleanTargetTitle = target.title
+  const cleanTargetTitleKo = target.title
     .replace(/^[①-⑳]\s*(\d+\.\s*)?/, '')
     .replace(/^\d+\.\s*/, '')
     .trim();
+  const cleanTargetTitle = getLocalizedStepTitle(target.id, cleanTargetTitleKo, lang);
 
   const handleAnswerChange = (problemId: number, val: string) => {
     setStudentAnswers(prev => ({
@@ -273,7 +287,13 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
     : null;
 
   const defaultModeBrand =
-    worksheetMode === 'drill' ? '해볼수학 반복연산' : '해볼수학 누적연산';
+    lang === 'ko'
+      ? worksheetMode === 'drill'
+        ? '해볼수학 반복연산'
+        : '해볼수학 누적연산'
+      : worksheetMode === 'drill'
+      ? 'Haebol Drill'
+      : 'Haebol Cumulative';
   const brandSheetPrefix = headerConfig.customBrandName.trim() || defaultModeBrand;
   const autoDateStr = headerConfig.dateMode === 'auto' ? formatTodayCompactDate() : '';
 
@@ -288,7 +308,13 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
         <div className="flex items-center justify-between gap-3 text-[#102340] overflow-visible">
           <div className="flex items-center gap-1.5 min-w-0 overflow-visible">
             <ManduMascot variant="worksheet" isStatic={isPrintStaging} />
-            <div className="text-[15px] print:text-[13.5px] font-bold tracking-tight font-sans leading-snug whitespace-nowrap truncate">
+            <div
+              className={`${
+                lang === 'ko'
+                  ? 'text-[15px] print:text-[13.5px]'
+                  : 'text-[13.5px] print:text-[12.5px]'
+              } font-bold tracking-tight font-sans leading-snug whitespace-nowrap truncate`}
+            >
               <span>
                 {brandSheetPrefix} |{' '}
                 {unitShortLabel ? `${unitShortLabel} ` : ''}
@@ -302,7 +328,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               )}
               {isAnswerPrintPage && (
                 <span className="ml-1.5 text-[#1D4ED8] font-extrabold">
-                  (정답지)
+                  {lang === 'ko' ? '(정답지)' : '(Answer Key)'}
                 </span>
               )}
             </div>
@@ -315,7 +341,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               </span>
             )}
             <span className="inline-flex items-center">
-              <span>이름 (</span>
+              <span>{lang === 'ko' ? '이름 (' : 'Name ('}</span>
               <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
               <span>)</span>
             </span>
@@ -431,7 +457,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               >
                 {row.problems.map(prob => {
                   if (!prob) return null;
-                  const roleLabel = isFractionNumberLine
+                  const rawRoleLabel = isFractionNumberLine
                     ? prob.id <= 4
                       ? '분수 읽기'
                       : '화살표 표시'
@@ -444,6 +470,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                     : prob.id <= 6
                     ? '누적복습'
                     : '오늘목표';
+                  const roleLabel = getLocalizedRoleLabel(rawRoleLabel, lang);
 
                   const exampleGuideText =
                     firstExampleProblemId === prob.id
@@ -476,7 +503,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
       {includeTeacherAnswerPrint && (
         <div className="teacher-answer-strip mt-2 pt-1.5 print:mt-1 print:pt-1 border-t border-dotted border-[#B6C7DE] text-[9.5px] print:text-[8px] leading-tight text-[#3E5573]">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-semibold text-[#132B4F] shrink-0">[정답]</span>
+            <span className="font-semibold text-[#132B4F] shrink-0">
+              {lang === 'ko' ? '[정답]' : '[Answers]'}
+            </span>
             {problems.map(prob => (
               <span key={prob.id} className="inline-flex items-center gap-0.5 whitespace-nowrap">
                 <span className="font-semibold text-[#132B4F]">{prob.id})</span>
@@ -499,7 +528,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   }
 
   return (
-    <div className="pt-1 pb-2 px-2 sm:pt-1.5 sm:pb-3 sm:px-3 max-w-[840px] mx-auto print:p-0 print:m-0 print:max-w-none">
+    <div className="pt-1 pb-2 px-2 sm:pt-1.5 sm:pb-3 sm:px-3 max-w-[844px] mx-auto print:p-0 print:m-0 print:max-w-none">
       <ScaledA4Sheet baseWidth={794}>{sheetContent}</ScaledA4Sheet>
     </div>
   );

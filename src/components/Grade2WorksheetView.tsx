@@ -363,7 +363,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
   }
 
   return (
-    <div className="pt-1 pb-2 px-2 sm:pt-1.5 sm:pb-3 sm:px-3 max-w-[840px] mx-auto print:p-0 print:m-0 print:max-w-none">
+    <div className="pt-1 pb-2 px-2 sm:pt-1.5 sm:pb-3 sm:px-3 max-w-[844px] mx-auto print:p-0 print:m-0 print:max-w-none">
       <ScaledA4Sheet baseWidth={794}>{sheetContent}</ScaledA4Sheet>
     </div>
   );

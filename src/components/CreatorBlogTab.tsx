@@ -47,7 +47,12 @@ interface CreatorBlogTabProps {
   defaultGradeTerm: string;
   defaultUnitId: number;
   onSelectUnit?: (gradeTerm: string, unitId: number) => void;
-  onExportUnitPdf: (gradeTerm: string, unit: QuickUnitConfig, mode: WorksheetMode) => void;
+  onExportUnitPdf: (
+    gradeTerm: string,
+    unit: QuickUnitConfig,
+    mode: WorksheetMode,
+    includeAnswers: boolean
+  ) => void;
   isExportingUnitPdf: boolean;
   unitPdfProgress: UnitPdfProgress | null;
 }
@@ -89,6 +94,7 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
   const [copiedField, setCopiedField] = useState<'title' | 'body' | 'tags' | 'deeplink' | null>(null);
   const [isSavingImage, setIsSavingImage] = useState(false);
   const [selectedThemeId, setSelectedThemeId] = useState<BlogThumbnailThemeId>('sky');
+  const [includeAnswersInPdf, setIncludeAnswersInPdf] = useState<boolean>(false);
 
   const exportThumbRef = useRef<HTMLDivElement>(null);
 
@@ -357,18 +363,32 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
           </div>
 
           {/* Full-Unit PDF Download Action */}
-          <div className="pt-2 border-t border-[#D0DCEB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="text-xs text-[#3E5573]">
-              <strong className="text-[#132B4F]">
-                {getGradeTermKorean(selectedGradeTerm)} {activeUnit.shortName}
-              </strong>{' '}
-              ({activeUnit.steps.length}차시+정답{activeConceptSheet ? '+개념1장' : ''})
+          <div className="pt-2 border-t border-[#D0DCEB] space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-[#3E5573]">
+                <strong className="text-[#132B4F]">
+                  {getGradeTermKorean(selectedGradeTerm)} {activeUnit.shortName}
+                </strong>{' '}
+                ({activeUnit.steps.length}차시{includeAnswersInPdf ? '+정답' : ''}
+                {activeConceptSheet ? '+개념1장' : ''})
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#3E5573] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includeAnswersInPdf}
+                  onChange={e => setIncludeAnswersInPdf(e.target.checked)}
+                  className="w-3.5 h-3.5 rounded border-[#9EB5D4] text-[#132B4F] cursor-pointer"
+                />
+                <span>통합 정답지 포함</span>
+              </label>
             </div>
             <button
               type="button"
               disabled={isExportingUnitPdf}
-              onClick={() => onExportUnitPdf(selectedGradeTerm, activeUnit, postVersion)}
-              className="h-8.5 px-3 rounded-[3px] border border-[#0E213D] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60 shrink-0"
+              onClick={() =>
+                onExportUnitPdf(selectedGradeTerm, activeUnit, postVersion, includeAnswersInPdf)
+              }
+              className="w-full h-9 px-3 rounded-[3px] border border-[#0E213D] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
             >
               <FileDown className="w-3.5 h-3.5" />
               <span>
@@ -376,7 +396,9 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
                   ? `${unitPdfProgress.current}/${unitPdfProgress.total}장 생성 중`
                   : isExportingUnitPdf
                   ? 'PDF 준비 중...'
-                  : `전단원${activeConceptSheet ? '+개념' : ''} PDF`}
+                  : includeAnswersInPdf
+                  ? `전단원+정답${activeConceptSheet ? '+개념' : ''} PDF`
+                  : `문제${activeConceptSheet ? '+개념1장' : ' 전단원'} PDF`}
               </span>
             </button>
           </div>

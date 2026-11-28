@@ -57,6 +57,8 @@ import {
 } from './services/teacherPrefs';
 import { Header } from './components/Header';
 import { GoalSelector } from './components/GoalSelector';
+import { HaebolFamilyFooter } from './components/HaebolFamilyFooter';
+import { useI18n } from './services/i18n';
 import { WorksheetView } from './components/WorksheetView';
 import { ConceptSheetView } from './components/ConceptSheetView';
 import { PrintOptionsModal, PrintJobOptions } from './components/PrintOptionsModal';
@@ -199,6 +201,7 @@ function resolveInitialRouteState(): InitialRouteState {
 }
 
 export default function App() {
+  const { lang, t } = useI18n();
   const initialRoute = useMemo(() => resolveInitialRouteState(), []);
 
   // Start directly on Grade 3 Term 2, Unit 4 (분수) or URL query deep-link target
@@ -631,11 +634,12 @@ export default function App() {
     };
   }, [activePdfJob, currentTarget.shortLabel, worksheetMode]);
 
-  // Creator Blog full-unit multi-page PDF bundle handler (all steps + consolidated answers)
+  // Creator Blog full-unit multi-page PDF bundle handler (all steps + optional consolidated answers + concept 1-page)
   const handleCreatorExportUnitPdf = (
     gradeTerm: string,
     unit: QuickUnitConfig,
-    mode: WorksheetMode
+    mode: WorksheetMode,
+    includeAnswers = true
   ) => {
     if (isExportingUnitPdf) return;
     setIsExportingUnitPdf(true);
@@ -658,24 +662,28 @@ export default function App() {
         isAnswerPrintPage: false,
       });
 
-      consolidatedSections.push({
-        label: `${idx + 1}. ${step.shortLabel || step.title}`,
-        subLabel: unit.shortName,
-        answers: stepG2
-          ? buildGrade2AnswerItems(stepG2)
-          : stepProblems.map(p => ({ num: p.id, answerStr: p.answerStr })),
-      });
+      if (includeAnswers) {
+        consolidatedSections.push({
+          label: `${idx + 1}. ${step.shortLabel || step.title}`,
+          subLabel: unit.shortName,
+          answers: stepG2
+            ? buildGrade2AnswerItems(stepG2)
+            : stepProblems.map(p => ({ num: p.id, answerStr: p.answerStr })),
+        });
+      }
     });
 
     const modeKorean = mode === 'drill' ? '반복연산' : '누적연산';
     const brandLabel = mode === 'drill' ? '해볼수학 반복연산' : '해볼수학 누적연산';
     const cleanUnit = unit.shortName.replace(/[\s./]+/g, '_');
     const conceptSheet = getUnitConceptSheet(gradeTerm, unit.id);
-    const fileName = `해볼수학_${gradeTerm}_${cleanUnit}_${modeKorean}_전단원(${unit.steps.length}차시+정답지${conceptSheet ? '+개념1장' : ''}).pdf`;
+    const answerTag = includeAnswers ? '+정답지' : '';
+    const conceptTag = conceptSheet ? '+개념1장' : '';
+    const fileName = `해볼수학_${gradeTerm}_${cleanUnit}_${modeKorean}_전단원(${unit.steps.length}차시${answerTag}${conceptTag}).pdf`;
 
     setUnitPdfProgress({
       current: 0,
-      total: sheets.length + 1 + (conceptSheet ? 1 : 0),
+      total: sheets.length + (includeAnswers ? 1 : 0) + (conceptSheet ? 1 : 0),
       label: `${gradeTerm} ${unit.shortName} (${modeKorean})`,
     });
 
@@ -831,10 +839,14 @@ export default function App() {
             )}
           </main>
 
-          {/* Quiet Footer */}
-          <footer className="no-print mt-auto border-t border-[#D0DCEB] bg-[#F5F8FC] py-2.5 px-4 text-center text-[11px] text-[#6B809C]">
-            해볼수학 haebol.com | 잊어도 괜찮아, 매일 다시 만나니까
-          </footer>
+          {/* Haebol Family Footer (PC family links + compact mobile footer) */}
+          <HaebolFamilyFooter
+            currentSiteId="math"
+            lang={lang}
+            tagline={t.footerTagline}
+            homeLabel={t.familyHomeLabel}
+            mobileContent={t.footerText}
+          />
 
           {/* Custom / Full Print Options Modal */}
           <PrintOptionsModal

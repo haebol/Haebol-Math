@@ -28,6 +28,7 @@ import {
   getPublicUnitsForGrade,
   makeUnitKey,
 } from '../services/adminConfig';
+import { getLocalizedStepTitle, getLocalizedUnitShortName, useI18n } from '../services/i18n';
 
 interface GoalSelectorProps {
   currentTarget: TargetAnalysis;
@@ -84,6 +85,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
   onJumpToRecentStep,
   adminConfig,
 }) => {
+  const { lang, t } = useI18n();
   const activeGrade = gradeTerm || '3-2';
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isAnswerMenuOpen, setIsAnswerMenuOpen] = useState(false);
@@ -122,13 +124,19 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
 
   const currentStepTitle = useMemo(() => {
     if (isGrade2_2) {
+      const baseTitle = getLocalizedStepTitle(
+        currentTarget.id,
+        currentTarget.shortLabel || currentTarget.title,
+        lang
+      );
       if (worksheetMode === 'cumulative') {
-        return formatGoalTitle(currentTarget.shortLabel || currentTarget.title, currentStepIdx);
+        return formatGoalTitle(baseTitle, currentStepIdx);
       }
-      return currentTarget.shortLabel || currentTarget.title;
+      return baseTitle;
     }
-    return formatGoalTitle(currentTarget.title, currentStepIdx);
-  }, [isGrade2_2, worksheetMode, currentTarget.shortLabel, currentTarget.title, currentStepIdx]);
+    const baseTitle = getLocalizedStepTitle(currentTarget.id, currentTarget.title, lang);
+    return formatGoalTitle(baseTitle, currentStepIdx);
+  }, [isGrade2_2, worksheetMode, currentTarget.id, currentTarget.shortLabel, currentTarget.title, currentStepIdx, lang]);
 
   const prevStepIdx = currentStepIdx > 0 ? currentStepIdx - 1 : -1;
   const nextStepIdx = currentStepIdx < orderedSteps.length - 1 ? currentStepIdx + 1 : -1;
@@ -210,38 +218,40 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
     }, 380);
   };
 
+  const pcTrackingClass = lang === 'ko' ? 'sm:tracking-[0.06em]' : '';
+
   const modeButtons = (
     <div
       role="group"
-      aria-label="학습 모드 선택"
+      aria-label={t.modeGroupAria}
       className="flex items-center gap-1 sm:gap-1.5 shrink-0"
     >
       <button
         type="button"
         onClick={() => onChangeWorksheetMode('cumulative')}
         aria-pressed={!isConceptView && worksheetMode === 'cumulative'}
-        className={`h-7 sm:h-8 px-2 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11.5px] sm:text-[12.5px] sm:tracking-[0.06em] inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
+        className={`h-7 sm:h-8 px-1.5 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11px] sm:text-[12.5px] ${pcTrackingClass} inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
           !isConceptView && worksheetMode === 'cumulative'
             ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
             : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8]'
         }`}
       >
-        <span className="sm:hidden">누적연산</span>
-        <span className="hidden sm:inline">누적 연산</span>
+        <span className="sm:hidden">{t.modeCumulativeMobile}</span>
+        <span className="hidden sm:inline">{t.modeCumulativeDesktop}</span>
       </button>
 
       <button
         type="button"
         onClick={() => onChangeWorksheetMode('drill')}
         aria-pressed={!isConceptView && worksheetMode === 'drill'}
-        className={`h-7 sm:h-8 px-2 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11.5px] sm:text-[12.5px] sm:tracking-[0.06em] inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
+        className={`h-7 sm:h-8 px-1.5 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11px] sm:text-[12.5px] ${pcTrackingClass} inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
           !isConceptView && worksheetMode === 'drill'
             ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
             : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8]'
         }`}
       >
-        <span className="sm:hidden">반복연산</span>
-        <span className="hidden sm:inline">반복 연산</span>
+        <span className="sm:hidden">{t.modeDrillMobile}</span>
+        <span className="hidden sm:inline">{t.modeDrillDesktop}</span>
       </button>
 
       <button
@@ -250,12 +260,8 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
         aria-disabled={!hasConceptSheet}
         aria-pressed={isConceptView}
         onClick={() => hasConceptSheet && onSelectConceptView?.()}
-        title={
-          hasConceptSheet
-            ? '단원 핵심 개념 1장 (잉크절약 컬러 6컷 · A4 1장)'
-            : undefined
-        }
-        className={`h-7 sm:h-8 px-2 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11.5px] sm:text-[12.5px] sm:tracking-[0.06em] inline-flex items-center justify-center transition-colors whitespace-nowrap border ${
+        title={hasConceptSheet ? t.modeConceptTitle : undefined}
+        className={`h-7 sm:h-8 px-1.5 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11px] sm:text-[12.5px] ${pcTrackingClass} inline-flex items-center justify-center transition-colors whitespace-nowrap border ${
           !hasConceptSheet
             ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
             : isConceptView
@@ -263,7 +269,8 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
             : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8] cursor-pointer active:scale-95'
         }`}
       >
-        <span>개념 1장</span>
+        <span className="sm:hidden">{t.modeConceptMobile}</span>
+        <span className="hidden sm:inline">{t.modeConceptDesktop}</span>
       </button>
     </div>
   );
@@ -293,17 +300,13 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
             aria-expanded={isAnswerMenuOpen}
             aria-label={
               activeAnswerMode === 'all'
-                ? '정답 숨기기'
+                ? t.answerAriaHide
                 : activeAnswerMode === 'example'
-                ? '예시풀이 켜짐'
-                : '정답 보기'
+                ? t.answerAriaExample
+                : t.answerAriaShow
             }
-            title={
-              isConceptView
-                ? '개념 1장에서는 사용하지 않습니다'
-                : '정답 / 첫 문제 예시풀이 선택'
-            }
-            className={`h-7 sm:h-8 px-1.5 sm:px-2.5 rounded-[4px] border flex items-center justify-center gap-0.5 sm:gap-1 transition-colors ${
+            title={isConceptView ? t.notUsedInConcept : t.answerTooltipNormal}
+            className={`h-7 sm:h-8 px-2 sm:px-2.5 rounded-[4px] border flex items-center justify-center gap-0.5 sm:gap-1 transition-colors ${
               isConceptView
                 ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
                 : activeAnswerMode === 'all'
@@ -313,23 +316,12 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 font-semibold cursor-pointer active:scale-95'
             }`}
           >
-            {activeAnswerMode === 'all' ? (
-              <EyeOff className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
-            ) : activeAnswerMode === 'example' ? (
-              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#FEF08A] shrink-0" />
-            ) : (
-              <Eye
-                className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 ${
-                  isConceptView ? 'text-[#A0AAB8]' : 'text-[#2563EB]'
-                }`}
-              />
-            )}
             <span className="text-[11px] sm:text-[11.5px] leading-none whitespace-nowrap">
               {activeAnswerMode === 'all'
-                ? '숨김'
+                ? t.answerHide
                 : activeAnswerMode === 'example'
-                ? '예시'
-                : '정답'}
+                ? t.answerExampleShort
+                : t.answerShow}
             </span>
             {!isConceptView && (
               <ChevronDown
@@ -344,7 +336,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
           {!isConceptView && isAnswerMenuOpen && (
             <div
               role="menu"
-              className="absolute right-0 top-full mt-1.5 z-50 w-[238px] bg-white border border-[#132B4F] rounded-[5px] shadow-[0_12px_28px_rgba(19,43,79,0.2)] overflow-hidden py-1"
+              className="absolute right-0 top-full mt-1.5 z-50 w-[252px] bg-white border border-[#132B4F] rounded-[5px] shadow-[0_12px_28px_rgba(19,43,79,0.2)] overflow-hidden py-1"
             >
               <button
                 type="button"
@@ -361,10 +353,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <EyeOff className="w-3.5 h-3.5 text-[#5A708D]" />
-                  <span>정답 숨김 (기본 문제지)</span>
+                  <EyeOff className="w-3.5 h-3.5 text-[#5A708D] shrink-0" />
+                  <span>{t.answerMenuHide}</span>
                 </span>
-                {activeAnswerMode === 'none' && <Check className="w-3.5 h-3.5 text-[#132B4F]" />}
+                {activeAnswerMode === 'none' && <Check className="w-3.5 h-3.5 text-[#132B4F] shrink-0" />}
               </button>
 
               <button
@@ -384,10 +376,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 <div className="min-w-0">
                   <div className="inline-flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
-                    <span>예시풀이 미리보기</span>
+                    <span>{t.answerMenuExample}</span>
                   </div>
                   <p className="text-[10.5px] text-[#DC2626]/85 mt-0.5 pl-5 font-medium">
-                    첫 오늘목표 빨간 풀이 + 파란 답
+                    {t.answerMenuExampleSub}
                   </p>
                 </div>
                 {activeAnswerMode === 'example' && <Check className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />}
@@ -408,10 +400,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
-                  <span>전체 정답 보기</span>
+                  <Eye className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                  <span>{t.answerMenuAll}</span>
                 </span>
-                {activeAnswerMode === 'all' && <Check className="w-3.5 h-3.5 text-[#1D4ED8]" />}
+                {activeAnswerMode === 'all' && <Check className="w-3.5 h-3.5 text-[#1D4ED8] shrink-0" />}
               </button>
             </div>
           )}
@@ -421,25 +413,21 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
           type="button"
           disabled={isConceptView}
           onClick={handleRegenerateClick}
-          aria-label="새 문제로 바꾸기"
-          title={
-            isConceptView
-              ? '개념 1장에서는 사용하지 않습니다'
-              : '새로운 숫자로 문제 바꾸기'
-          }
-          className={`h-7 sm:h-8 px-1.5 sm:px-2.5 rounded-[4px] border font-semibold flex items-center justify-center gap-0.5 sm:gap-1 transition-colors ${
+          aria-label={t.refreshAria}
+          title={isConceptView ? t.notUsedInConcept : t.refreshTooltip}
+          className={`h-7 w-7 sm:h-8 sm:w-auto px-0 sm:px-2.5 rounded-[4px] border font-semibold flex items-center justify-center gap-0 sm:gap-1 transition-colors ${
             isConceptView
               ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
-              : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8] hover:bg-[#DBEAFE] hover:border-[#93C5FD] cursor-pointer active:scale-95'
+              : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 cursor-pointer active:scale-95'
           }`}
         >
           <RefreshCw
-            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform duration-300 ${
-              isConceptView ? 'text-[#A0AAB8]' : 'text-[#1D4ED8]'
+            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ${
+              isConceptView ? 'text-[#A0AAB8]' : 'text-[#1E3F70]'
             } ${isRefreshing ? 'rotate-180' : ''}`}
           />
-          <span className="text-[11px] sm:text-[11.5px] leading-none whitespace-nowrap">
-            바꾸기
+          <span className="hidden sm:inline text-[11.5px] leading-none whitespace-nowrap">
+            {t.refreshBtn}
           </span>
         </button>
       </div>
@@ -455,7 +443,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
         <div className="bg-white border-x border-b border-[#D6E1EF] rounded-b-[4px] px-1.5 sm:px-2.5 py-1 shadow-[0_4px_12px_rgba(19,43,79,0.06)]">
           <div
             role="tablist"
-            aria-label="단원 선택"
+            aria-label={t.unitTabsAria}
             className={`bg-[#EEF3FA] rounded-full p-0.5 flex items-center gap-0.5 overflow-x-auto no-scrollbar ${
               units.length <= 4 ? 'justify-around' : 'justify-start sm:justify-between'
             }`}
@@ -467,6 +455,12 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 ? applyStepOrder(unitKey, unit.steps, adminConfig)
                 : unit.steps;
               const firstStep = unitStepsOrdered[0] || unit.steps[0];
+              const displayUnitName = getLocalizedUnitShortName(
+                activeGrade,
+                unit.id,
+                unit.shortName,
+                lang
+              );
 
               return (
                 <button
@@ -488,7 +482,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                       : 'text-[#2C4261] font-semibold hover:text-[#132B4F] hover:bg-white/70'
                   }`}
                 >
-                  {unit.shortName}
+                  {displayUnitName}
                 </button>
               );
             })}
@@ -499,7 +493,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
 
       {/* Mobile Row 3: Mode Tabs + Answer/Refresh Buttons (scrolls away on mobile so only Row 4 step bar stays sticky) */}
       <div className="sm:hidden no-print px-2 pt-1">
-        <div className="max-w-[820px] mx-auto flex items-center justify-between gap-1">
+        <div className="max-w-[820px] mx-auto px-0.5 flex items-center justify-between gap-1">
           {modeButtons}
           {renderActionButtons(mobileAnswerMenuRef)}
         </div>
@@ -507,11 +501,11 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
 
       {/* Sticky Bar: Mobile pins ONLY Row 4 (차시 바); Desktop keeps the single compact row pinned */}
       <nav
-        aria-label="단원·모드·학습지 선택"
+        aria-label={t.navAria}
         className="sticky top-0 z-40 bg-[#EFF4FA]/95 backdrop-blur-xs no-print px-2 sm:px-3 py-1"
       >
         <div ref={dropdownRowRef} className="relative max-w-[820px] mx-auto">
-          <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center justify-between gap-1.5 sm:px-1.5">
             {/* Desktop Left: Mode Toggle Buttons */}
             <div className="hidden sm:flex items-center shrink-0">
               {modeButtons}
@@ -528,8 +522,8 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 type="button"
                 onClick={handlePrevStep}
                 disabled={!canGoPrev}
-                aria-label="이전 단계"
-                title="이전 단계 학습지"
+                aria-label={t.prevStepAria}
+                title={t.prevStepTitle}
                 className="w-8 h-full border-r border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
@@ -563,8 +557,8 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 type="button"
                 onClick={handleNextStep}
                 disabled={!canGoNext}
-                aria-label="다음 단계"
-                title="다음 단계 학습지"
+                aria-label={t.nextStepAria}
+                title={t.nextStepTitle}
                 className="w-8 h-full border-l border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -604,14 +598,14 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                       />
                       <span className="inline-flex items-center gap-1.5 min-w-0">
                         <span className="text-xs sm:text-[13px] font-bold whitespace-nowrap">
-                          개념 1장 바로가기
+                          {t.conceptShortcutTitle}
                         </span>
                         <span
                           className={`text-[10.5px] sm:text-[11px] truncate ${
                             isConceptView ? 'text-[#BFD4F0]' : 'text-[#5A708D]'
                           }`}
                         >
-                          선생님이 없어도 혼자 풀 수 있어요 (A4 1장)
+                          {t.conceptShortcutSub}
                         </span>
                       </span>
                     </span>
@@ -629,11 +623,11 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                   <div className="px-3 py-1.5 border-b border-[#D0DCEB] bg-[#F4F7FC] text-[11px] font-bold text-[#3E5573] flex items-center justify-between shrink-0">
                     <span>
                       {worksheetMode === 'drill'
-                        ? '반복연산 · 한 단씩 연습 (2~9단 + 특화)'
-                        : '누적연산 · 누적 구구단 (묶음·특화·종합)'}
+                        ? t.g2DrillHeader
+                        : t.g2CumulativeHeader}
                     </span>
                     <span className="text-[10.5px] font-medium text-[#6B809C]">
-                      총 {orderedSteps.length}차시
+                      {t.totalStepsCount(orderedSteps.length)}
                     </span>
                   </div>
 
@@ -705,7 +699,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                               }`}
                             >
                               <span className="leading-snug">
-                                {formatGoalTitle(step.shortLabel || step.title, idx)}
+                                {formatGoalTitle(
+                                  getLocalizedStepTitle(step.id, step.shortLabel || step.title, lang),
+                                  idx
+                                )}
                               </span>
                               {isActive && <Check className="w-4 h-4 text-[#132B4F] shrink-0" />}
                             </button>
@@ -738,12 +735,14 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5 leading-snug min-w-0">
-                          <span className="truncate">{formatGoalTitle(step.title, idx)}</span>
+                          <span className="truncate">
+                            {formatGoalTitle(getLocalizedStepTitle(step.id, step.title, lang), idx)}
+                          </span>
                           {hasConceptCard && (
                             <span
                               role="button"
                               tabIndex={0}
-                              title={`개념 1장 포카 수록: ${cardTooltip} (클릭하면 개념 1장으로 이동)`}
+                              title={t.conceptCardTooltip(cardTooltip)}
                               onClick={e => {
                                 e.stopPropagation();
                                 onSelectConceptView?.();

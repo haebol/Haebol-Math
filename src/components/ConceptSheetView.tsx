@@ -13,6 +13,7 @@ import {
 } from '../services/teacherPrefs';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
 import { ManduMascot } from './ManduMascot';
+import { useI18n } from '../services/i18n';
 
 interface ConceptSheetViewProps {
   sheet: UnitConceptSheetConfig;
@@ -31,6 +32,7 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
   headerConfig = DEFAULT_HEADER_CONFIG,
   isPrintStaging = false,
 }) => {
+  const { t } = useI18n();
   const [zoomedCard, setZoomedCard] = useState<ConceptCardItem | null>(null);
 
   const brandSheetPrefix = headerConfig.customBrandName.trim() || '해볼수학';
@@ -104,7 +106,7 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
                   setZoomedCard(card);
                 }
               }}
-              title={isPrintStaging ? undefined : `${card.title} 크게 보기`}
+              title={isPrintStaging ? undefined : t.zoomCardTitle(card.title)}
               className="group relative bg-white rounded-[4px] overflow-hidden border border-dashed border-[#B6C7DE] p-0 flex items-center justify-center transition-all hover:border-[#132B4F] hover:shadow-[0_4px_14px_rgba(19,43,79,0.14)] cursor-zoom-in print:cursor-default focus:outline-none focus:ring-2 focus:ring-[#132B4F]/30"
             >
               <img
@@ -151,7 +153,7 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
   }
 
   return (
-    <div className="no-print pt-1 pb-2 px-2 sm:pt-1.5 sm:pb-3 sm:px-3 max-w-[840px] mx-auto">
+    <div className="no-print pt-1 pb-2 px-2 sm:pt-1.5 sm:pb-3 sm:px-3 max-w-[844px] mx-auto">
       <ScaledA4Sheet baseWidth={794}>{sheetContent}</ScaledA4Sheet>
 
       {/* Classroom Big-Screen Card Zoom Lightbox */}
@@ -181,7 +183,7 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomedCard(null)}
-                aria-label="닫기"
+                aria-label={t.closeAria}
                 className="w-7 h-7 rounded-[4px] hover:bg-[#EEF3FA] text-[#3E5573] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />

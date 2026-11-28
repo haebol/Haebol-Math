@@ -75,6 +75,57 @@ export const UNIT_CONCEPT_SHEETS: Record<string, UnitConceptSheetConfig> = {
       },
     ],
   },
+  '2-2-2': {
+    unitKey: '2-2-2',
+    gradeTerm: '2-2',
+    unitId: 2,
+    unitName: '곱셈구구',
+    sheetTitle: '개념 1장 — 선생님이 없어도 혼자 풀 수 있어요',
+    cards: [
+      {
+        id: '2-2-2-01',
+        code: '2-2-2-01',
+        title: '더하기 돌려 곱하기!',
+        imageSrc: '/assets/concept/2-2-2/01.png',
+        relatedStepIds: ['unit_2_2_2_special'],
+      },
+      {
+        id: '2-2-2-06',
+        code: '2-2-2-06',
+        title: '5단 곱셈구구',
+        imageSrc: '/assets/concept/2-2-2/02.png',
+        relatedStepIds: ['g2_s1_5_1', 'g2_s1_5_2', 'g2_s1_5_3', 'g2_s2_2_5'],
+      },
+      {
+        id: '2-2-2-08',
+        code: '2-2-2-08',
+        title: '7단 곱셈구구',
+        imageSrc: '/assets/concept/2-2-2/03.png',
+        relatedStepIds: ['g2_s1_7_1', 'g2_s1_7_2', 'g2_s1_7_3', 'g2_s2_6_7'],
+      },
+      {
+        id: '2-2-2-10',
+        code: '2-2-2-10',
+        title: '9단 곱셈구구',
+        imageSrc: '/assets/concept/2-2-2/04.png',
+        relatedStepIds: ['g2_s1_9_1', 'g2_s1_9_2', 'g2_s1_9_3', 'g2_s2_8_9'],
+      },
+      {
+        id: '2-2-2-14',
+        code: '2-2-2-14',
+        title: '요상한 치트키 2탄!',
+        imageSrc: '/assets/concept/2-2-2/05.png',
+        relatedStepIds: ['g2_s2_678', 'g2_s2_789', 'g2_s2_6789'],
+      },
+      {
+        id: '2-2-2-15',
+        code: '2-2-2-15',
+        title: '미션! 같은 구구단 찾기',
+        imageSrc: '/assets/concept/2-2-2/06.png',
+        relatedStepIds: ['g2_s2_2345', 'g2_s2_all'],
+      },
+    ],
+  },
 };
 
 export function getUnitConceptSheet(

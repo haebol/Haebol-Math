@@ -76,7 +76,12 @@ interface CreatorAdminModalProps {
   currentWorksheetLabel: string;
   currentGradeTerm: string;
   currentUnitId: number;
-  onExportUnitPdf: (gradeTerm: string, unit: QuickUnitConfig, mode: WorksheetMode) => void;
+  onExportUnitPdf: (
+    gradeTerm: string,
+    unit: QuickUnitConfig,
+    mode: WorksheetMode,
+    includeAnswers: boolean
+  ) => void;
   isExportingUnitPdf: boolean;
   unitPdfProgress: UnitPdfProgress | null;
   adminConfig: AdminCatalogConfig;
@@ -94,7 +99,7 @@ const PLAN_PLAIN_TEXT = `[해볼 에듀 통합 제작·배포 기획안]
 - 허브 웹주소(해볼클래스)를 진입점으로 삼아 4개 핵심 서비스를 하나로 연결:
   ① 해볼 한국어 (본계정 제작·배포)
   ② 해볼 누적연산 (본계정 제작·배포)
-  ③ 졸라 한글맨 + ④ 해볼 개념포카 (부계정 1곳에 통합 제작·배포)
+  ③ J-man한글(J-man Hangul) + ④ J-man수학(J-man Math) 개념포카 (부계정 1곳에 통합 제작·배포)
 
 2. 계정별 개발 및 배포 전략
 [본계정]
@@ -103,9 +108,9 @@ const PLAN_PLAIN_TEXT = `[해볼 에듀 통합 제작·배포 기획안]
 - 허브(해볼클래스) 구성: 기존 빈 해볼클래스 배포를 정리하고 해볼누적연산을 공식 배포(또는 첫 화면을 해볼클래스 허브로 구성)하여 본계정 2개 공식 주소 슬롯을 알차게 활용
 
 [부계정 통합 (결제 부담 최소화 + 콘텐츠 시너지)]
-- 기존에 부계정 2개로 분산하던 '졸라 한글맨'과 '해볼 개념포카(현재 1단원)' 중 아직 가벼운 '해볼 개념포카' 코드를 '졸라 한글맨' 프로젝트로 복붙해 하나로 합류
+- 기존에 부계정 2개로 분산하던 'J-man한글'과 'J-man수학(개념포카)' 중 아직 가벼운 'J-man수학' 코드를 'J-man한글' 프로젝트로 복붙해 하나로 합류
 - 결제 계정은 부계정 1곳만 연결해 공식 배포 주소 확보 → 허브에서 링크 연결
-- '졸라 한글맨'의 쇼츠 스튜디오와 연계하여 졸라맨이 등장하는 '해볼 개념포카' 콘텐츠까지 자연스럽게 쇼츠화
+- 'J-man한글'의 쇼츠 스튜디오와 연계하여 J-man이 등장하는 'J-man수학' 개념포카 콘텐츠까지 자연스럽게 쇼츠화
 
 3. 장기 확장 및 백업 원칙
 - 모든 수학 서비스(누적연산·개념포카)는 학년·학기 ID(1-1~6-2)와 단원 번호 체계를 동일하게 유지
@@ -1471,7 +1476,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                   <span className="font-bold text-[#102340]">② 해볼 누적연산</span> · 본계정 1~6학년 확장
                 </div>
                 <div className="p-2 rounded-[3px] bg-white border border-[#D0DCEB] sm:col-span-2">
-                  <span className="font-bold text-[#102340]">③ 졸라 한글맨 + ④ 개념포카</span> · 부계정 1곳 합본 배포
+                  <span className="font-bold text-[#102340]">③ J-man한글 + ④ J-man수학</span> · 부계정 1곳 합본 배포
                 </div>
               </div>
             </section>
@@ -1483,7 +1488,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
               </h4>
               <ul className="space-y-1 text-[#3E5573] list-disc pl-4">
                 <li><strong>본계정(2슬롯)</strong>: 해볼 한국어 + 해볼 누적연산(허브 겸용)</li>
-                <li><strong>부계정(1곳 통합)</strong>: 졸라 한글맨 프로젝트 내 개념포카 합류 · 결제 1곳 최소화</li>
+                <li><strong>부계정(1곳 통합)</strong>: J-man한글 프로젝트 내 J-man수학(개념포카) 합류 · 결제 1곳 최소화</li>
               </ul>
             </section>
 
@@ -1493,7 +1498,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                 3. 쇼츠 스튜디오 연계
               </h4>
               <p className="text-[#3E5573]">
-                졸라 한글맨 쇼츠 스튜디오로 개념포카 수학 카드까지 쇼츠화 확장
+                J-man한글 쇼츠 스튜디오로 J-man수학 개념포카 카드까지 쇼츠화 확장
               </p>
             </section>
 

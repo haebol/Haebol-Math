@@ -8,6 +8,7 @@ import { Printer, X, ChevronDown, Layers } from 'lucide-react';
 import { QuickUnitConfig } from '../services/unitCatalog';
 import { WorksheetMode } from '../services/generator';
 import { AdminCatalogConfig, applyStepOrder, makeUnitKey } from '../services/adminConfig';
+import { getLocalizedStepTitle, getLocalizedUnitShortName, useI18n } from '../services/i18n';
 
 export interface PrintJobOptions {
   mode: 'current' | 'bundle';
@@ -55,6 +56,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
   showFirstTargetExampleDefault = false,
   adminConfig,
 }) => {
+  const { lang, t } = useI18n();
   const [includeFirstTargetExample, setIncludeFirstTargetExample] = useState<boolean>(
     showFirstTargetExampleDefault
   );
@@ -157,12 +159,14 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
         <div className="px-4 py-3 bg-[#132B4F] text-white flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Printer className="w-4 h-4 text-[#A9C7EC] shrink-0" />
-            <h2 className="text-[14.5px] font-bold tracking-tight truncate">학습지 인쇄</h2>
+            <h2 className="text-[14.5px] font-bold tracking-tight truncate">
+              {t.printModalTitle}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="닫기"
+            aria-label={t.closeAria}
             className="w-7 h-7 rounded-[4px] flex items-center justify-center text-[#C4D5EB] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -174,10 +178,11 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
           {/* Current Worksheet Strip */}
           <div className="px-3 py-2 rounded-[4px] bg-[#F5F8FC] border border-[#DCE6F3] flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-bold text-[#102340] truncate">
-              {activeUnit.shortName} · {worksheetTitle}
+              {getLocalizedUnitShortName(gradeTerm, activeUnit.id, activeUnit.shortName, lang)} ·{' '}
+              {getLocalizedStepTitle(currentTargetId, worksheetTitle, lang)}
             </span>
             <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-[3px] bg-[#E3EDF9] text-[#132B4F] shrink-0">
-              {worksheetMode === 'drill' ? '반복연산' : '누적연산'}
+              {worksheetMode === 'drill' ? t.modeBadgeDrill : t.modeBadgeCumulative}
             </span>
           </div>
 
@@ -191,7 +196,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                 className="w-4 h-4 rounded border-[#F87171] text-[#DC2626] focus:ring-[#DC2626] cursor-pointer shrink-0"
               />
               <span className="text-[12.5px] font-bold text-[#991B1B] truncate">
-                첫 오늘목표 예시풀이 포함 (빨간 풀이 + 파란 답)
+                {t.optExampleSolution}
               </span>
             </label>
 
@@ -203,7 +208,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                 className="w-4 h-4 rounded border-[#9EB5D4] text-[#132B4F] focus:ring-[#132B4F] cursor-pointer shrink-0"
               />
               <span className="text-[12.5px] font-bold text-[#102340] truncate">
-                원본 정답지 함께 인쇄 (+1장)
+                {t.optFilledAnswers}
               </span>
             </label>
 
@@ -215,7 +220,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                 className="w-4 h-4 rounded border-[#9EB5D4] text-[#132B4F] focus:ring-[#132B4F] cursor-pointer shrink-0"
               />
               <span className="text-[12.5px] font-bold text-[#102340] truncate">
-                하단 한 줄 정답 버전 함께 인쇄 (+1장)
+                {t.optBottomStrip}
               </span>
             </label>
           </div>
@@ -231,10 +236,10 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
               <span className="inline-flex items-center gap-1.5 min-w-0">
                 <Layers className="w-3.5 h-3.5 text-[#132B4F] shrink-0" />
                 <span className="text-[12.5px] font-bold text-[#132B4F] truncate">
-                  원하는 차시 골라 인쇄
+                  {t.basketTitle}
                 </span>
                 <span className="text-[10.5px] font-semibold text-[#5A708D] whitespace-nowrap">
-                  (통합정답지 포함)
+                  {t.basketSub}
                 </span>
               </span>
               <ChevronDown
@@ -257,7 +262,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                       }}
                       className="h-6 px-2 rounded-[3px] border border-[#CBD8EA] bg-[#F4F7FC] hover:bg-[#E6EEF8] text-[11px] font-bold text-[#132B4F] cursor-pointer"
                     >
-                      전체 선택
+                      {t.selectAll}
                     </button>
                     <button
                       type="button"
@@ -267,7 +272,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                       }}
                       className="h-6 px-2 rounded-[3px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[11px] font-semibold text-[#4A6282] cursor-pointer"
                     >
-                      현재 차시만
+                      {t.selectCurrentOnly}
                     </button>
                     <button
                       type="button"
@@ -277,11 +282,11 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                       }}
                       className="h-6 px-2 rounded-[3px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[11px] font-semibold text-[#64748B] cursor-pointer"
                     >
-                      해제
+                      {t.clearAll}
                     </button>
                   </div>
                   <span className="text-[11px] font-extrabold text-[#132B4F] tabular-nums">
-                    선택 {customTotalPages}장
+                    {t.selectedPagesCount(customTotalPages)}
                   </span>
                 </div>
 
@@ -303,7 +308,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                       onChange={e => setIncludeConsolidatedAnswers(e.target.checked)}
                       className="w-3.5 h-3.5 rounded border-[#9EB5D4] text-[#132B4F] cursor-pointer disabled:cursor-not-allowed shrink-0"
                     />
-                    <span className="truncate">통합 정답지 (+1장)</span>
+                    <span className="truncate">{t.optConsolidatedAnswers}</span>
                   </label>
                 </div>
 
@@ -328,11 +333,14 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                           className="w-3.5 h-3.5 rounded border-[#9EB5D4] text-[#132B4F] cursor-pointer shrink-0"
                         />
                         <span className="truncate flex-1">
-                          {formatStepLabel(step.shortLabel || step.title, idx)}
+                          {formatStepLabel(
+                            getLocalizedStepTitle(step.id, step.shortLabel || step.title, lang),
+                            idx
+                          )}
                         </span>
                         {isCurrent && (
                           <span className="px-1.5 py-0.2 rounded bg-[#132B4F] text-white text-[9.5px] font-bold shrink-0">
-                            현재
+                            {t.currentStepBadge}
                           </span>
                         )}
                       </label>
@@ -354,8 +362,8 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
             <Printer className="w-3.5 h-3.5 shrink-0" />
             <span>
               {totalCurrentPages === 1
-                ? '현재 1장 인쇄'
-                : `현재 인쇄 (${totalCurrentPages}장)`}
+                ? t.printCurrentSingle
+                : t.printCurrentMulti(totalCurrentPages)}
             </span>
           </button>
 
@@ -374,8 +382,8 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
             <Layers className="w-3.5 h-3.5 shrink-0" />
             <span>
               {isBasketOpen
-                ? `선택 인쇄 (${customTotalPages}장)`
-                : `전체 인쇄 (${fullUnitTotalPages}장)`}
+                ? t.printSelectedBtn(customTotalPages)
+                : t.printFullBtn(fullUnitTotalPages)}
             </span>
           </button>
         </div>
