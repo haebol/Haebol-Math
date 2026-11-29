@@ -104,6 +104,95 @@ const WhiteJmanIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5'
 );
 
 /**
+ * Transparent cutout J-man character for Row 2 pill bar (no circular border/bg).
+ * Proportions match the official J-man reference with a naturally lengthened
+ * raised right arm that gently waves hello.
+ */
+const WavingJmanCharacter: React.FC<{ className?: string }> = ({
+  className = 'w-[26px] h-[30px] sm:w-[30px] sm:h-[36px]',
+}) => (
+  <svg
+    viewBox="0 0 32 38"
+    fill="none"
+    aria-hidden="true"
+    className={`shrink-0 select-none overflow-visible ${className}`}
+  >
+    {/* Hair curl */}
+    <path
+      d="M14.4 4.8 C15.7 2.9, 17.6 3.5, 16.9 5.3"
+      stroke="#141926"
+      strokeWidth="1.55"
+      strokeLinecap="round"
+    />
+    {/* Round white face with crisp dark outline */}
+    <circle cx="15" cy="10.2" r="5.1" fill="#FFFFFF" stroke="#141926" strokeWidth="1.9" />
+    {/* Eyes & smile */}
+    <circle cx="13.3" cy="9.7" r="0.9" fill="#141926" />
+    <circle cx="16.7" cy="9.7" r="0.9" fill="#141926" />
+    <path
+      d="M12.9 11.9 Q15 13.4 17.1 11.9"
+      stroke="#141926"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
+    {/* Torso */}
+    <line
+      x1="15"
+      y1="15.3"
+      x2="15"
+      y2="24.2"
+      stroke="#141926"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+    />
+    {/* Left arm + white hand */}
+    <line
+      x1="15"
+      y1="18.2"
+      x2="8.1"
+      y2="22.3"
+      stroke="#141926"
+      strokeWidth="2.0"
+      strokeLinecap="round"
+    />
+    <circle cx="6.9" cy="23.0" r="1.7" fill="#FFFFFF" stroke="#141926" strokeWidth="1.5" />
+    {/* Raised right arm + white hand (lengthened & gently waving around shoulder pivot) */}
+    <g transform="translate(15 18.2)">
+      <g className="jman-wave-arm">
+        <line
+          x1="0"
+          y1="0"
+          x2="7.7"
+          y2="-5.1"
+          stroke="#141926"
+          strokeWidth="2.0"
+          strokeLinecap="round"
+        />
+        <circle cx="9.0" cy="-6.0" r="1.7" fill="#FFFFFF" stroke="#141926" strokeWidth="1.5" />
+      </g>
+    </g>
+    {/* Wide cheerful stance legs */}
+    <path
+      d="M15 24.2 L10.2 27.6 L7.0 31.8"
+      stroke="#141926"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M15 24.2 L19.8 27.6 L23.0 31.8"
+      stroke="#141926"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* Purple oval shoes */}
+    <ellipse cx="6.0" cy="32.6" rx="3.0" ry="1.55" fill="#8B2CE2" stroke="#141926" strokeWidth="1.5" />
+    <ellipse cx="24.0" cy="32.6" rx="3.0" ry="1.55" fill="#8B2CE2" stroke="#141926" strokeWidth="1.5" />
+  </svg>
+);
+
+/**
  * Compact 3-Row Control Deck right below Row 1 Deep Navy Banner:
  * - Row 2: Reference-matched Unit Pill Bar (compact rounded-b-xl tray)
  * - Row 3: Crisp squared Mode Tabs ([누적연산] [반복연산]) on LEFT + Answer/Refresh Icons on RIGHT
@@ -266,16 +355,16 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
     <div
       role="group"
       aria-label={t.modeGroupAria}
-      className="flex items-center gap-1 sm:gap-1.5 shrink-0"
+      className="flex items-center gap-1 shrink-0"
     >
       <button
         type="button"
         onClick={() => onChangeWorksheetMode('cumulative')}
         aria-pressed={!isConceptView && worksheetMode === 'cumulative'}
-        className={`h-7 sm:h-8 px-1.5 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11px] sm:text-[12.5px] ${pcTrackingClass} inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
+        className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 sm:min-w-[84px] rounded-md text-[11.5px] sm:text-[13px] leading-none tracking-tight inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
           !isConceptView && worksheetMode === 'cumulative'
-            ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
-            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8]'
+            ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold'
+            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-bold hover:bg-[#E6EEF8]'
         }`}
       >
         <span className="sm:hidden">{t.modeCumulativeMobile}</span>
@@ -286,10 +375,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
         type="button"
         onClick={() => onChangeWorksheetMode('drill')}
         aria-pressed={!isConceptView && worksheetMode === 'drill'}
-        className={`h-7 sm:h-8 px-1.5 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11px] sm:text-[12.5px] ${pcTrackingClass} inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
+        className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 sm:min-w-[84px] rounded-md text-[11.5px] sm:text-[13px] leading-none tracking-tight inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
           !isConceptView && worksheetMode === 'drill'
-            ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold'
-            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8]'
+            ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold'
+            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-bold hover:bg-[#E6EEF8]'
         }`}
       >
         <span className="sm:hidden">{t.modeDrillMobile}</span>
@@ -303,12 +392,12 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
         aria-pressed={isConceptView}
         onClick={() => hasConceptSheet && onSelectConceptView?.()}
         title={hasConceptSheet ? t.modeConceptTitle : undefined}
-        className={`h-7 sm:h-8 px-1.5 sm:px-3.5 sm:min-w-[84px] rounded-[4px] text-[11px] sm:text-[12.5px] ${pcTrackingClass} inline-flex items-center justify-center transition-colors whitespace-nowrap border ${
+        className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 sm:min-w-[84px] rounded-md text-[11.5px] sm:text-[13px] leading-none tracking-tight inline-flex items-center justify-center transition-colors whitespace-nowrap border ${
           !hasConceptSheet
             ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
             : isConceptView
-            ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold cursor-pointer active:scale-95'
-            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-semibold hover:bg-[#E6EEF8] cursor-pointer active:scale-95'
+            ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold cursor-pointer active:scale-95'
+            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-bold hover:bg-[#E6EEF8] cursor-pointer active:scale-95'
         }`}
       >
         <span className="sm:hidden">{t.modeConceptMobile}</span>
@@ -348,17 +437,17 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 : t.answerAriaShow
             }
             title={isConceptView ? t.notUsedInConcept : t.answerTooltipNormal}
-            className={`h-7 sm:h-8 px-2 sm:px-2.5 rounded-[4px] border flex items-center justify-center gap-0.5 sm:gap-1 transition-colors ${
+            className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 rounded-md border flex items-center justify-center gap-0.5 sm:gap-1.5 tracking-tight transition-colors ${
               isConceptView
                 ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
                 : activeAnswerMode === 'all'
-                ? 'bg-[#E11D48] border-[#BE123C] text-white font-bold shadow-[0_1px_4px_rgba(225,29,72,0.28)] hover:bg-[#BE123C] cursor-pointer active:scale-95'
+                ? 'bg-[#E11D48] border-[#BE123C] text-white font-extrabold shadow-[0_1px_4px_rgba(225,29,72,0.28)] hover:bg-[#BE123C] cursor-pointer active:scale-95'
                 : activeAnswerMode === 'example'
-                ? 'bg-[#DC2626] border-[#B91C1C] text-white font-bold shadow-[0_1px_4px_rgba(220,38,38,0.26)] hover:bg-[#B91C1C] cursor-pointer active:scale-95'
-                : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 font-semibold cursor-pointer active:scale-95'
+                ? 'bg-[#DC2626] border-[#B91C1C] text-white font-extrabold shadow-[0_1px_4px_rgba(220,38,38,0.26)] hover:bg-[#B91C1C] cursor-pointer active:scale-95'
+                : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 font-extrabold cursor-pointer active:scale-95'
             }`}
           >
-            <span className="text-[11px] sm:text-[11.5px] leading-none whitespace-nowrap">
+            <span className="text-[11.5px] sm:text-[13px] leading-none whitespace-nowrap">
               {activeAnswerMode === 'all'
                 ? t.answerHide
                 : activeAnswerMode === 'example'
@@ -367,7 +456,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
             </span>
             {!isConceptView && (
               <ChevronDown
-                className={`w-3 h-3 shrink-0 transition-transform ${
+                className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${
                   isAnswerMenuOpen ? 'rotate-180' : ''
                 } ${activeAnswerMode !== 'none' ? 'text-white/90' : 'text-[#5A708D]'}`}
               />
@@ -457,18 +546,18 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
           onClick={handleRegenerateClick}
           aria-label={t.refreshAria}
           title={isConceptView ? t.notUsedInConcept : t.refreshTooltip}
-          className={`h-7 w-7 sm:h-8 sm:w-auto px-0 sm:px-2.5 rounded-[4px] border font-semibold flex items-center justify-center gap-0 sm:gap-1 transition-colors ${
+          className={`h-[28px] w-[28px] sm:h-[38px] sm:w-auto px-0 sm:px-3.5 rounded-md border font-extrabold tracking-tight flex items-center justify-center gap-0 sm:gap-1.5 transition-colors ${
             isConceptView
               ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
               : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 cursor-pointer active:scale-95'
           }`}
         >
           <RefreshCw
-            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ${
+            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-transform duration-300 ${
               isConceptView ? 'text-[#A0AAB8]' : 'text-[#1E3F70]'
             } ${isRefreshing ? 'rotate-180' : ''}`}
           />
-          <span className="hidden sm:inline text-[11.5px] leading-none whitespace-nowrap">
+          <span className="hidden sm:inline text-[13px] leading-none whitespace-nowrap">
             {t.refreshBtn}
           </span>
         </button>
@@ -478,102 +567,96 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
 
   return (
     <>
-      {/* Row 2: Compact Unit Selection Pill Bar (scrolls naturally so mobile scroll keeps only the step bar pinned) */}
-      <div ref={unitBarRef} className="no-print px-2 sm:px-3">
+      {/* Row 2: Compact Unit Selection Pill Bar (non-sticky, flush under Row 1) */}
+      <div ref={unitBarRef} className="no-print px-2 sm:px-4">
         <div className="max-w-[820px] mx-auto">
-        {/* Row 2: Compact Unit Selection Pill Bar (joins Row 1 Deep Navy Banner) */}
-        <div className="bg-white border-x border-b border-[#D6E1EF] rounded-b-[4px] px-1.5 sm:px-2.5 py-1 shadow-[0_4px_12px_rgba(19,43,79,0.06)]">
-          <div className="bg-[#EEF3FA] rounded-full p-0.5 flex items-center gap-1">
-            {units.length <= 4 && (
-              <span aria-hidden="true" className="w-6.5 sm:w-7 shrink-0" />
-            )}
-            <div
-              role="tablist"
-              aria-label={t.unitTabsAria}
-              className={`flex-1 min-w-0 flex items-center gap-0.5 overflow-x-auto no-scrollbar ${
-                units.length <= 4 ? 'justify-around' : 'justify-start sm:justify-between'
-              }`}
-            >
-              {units.map(unit => {
-                const isSelected = activeUnit.id === unit.id;
-                const unitKey = makeUnitKey(activeGrade, unit.id);
-                const unitStepsOrdered = adminConfig
-                  ? applyStepOrder(unitKey, unit.steps, adminConfig)
-                  : unit.steps;
-                const firstStep = unitStepsOrdered[0] || unit.steps[0];
-                const displayUnitName = getLocalizedUnitShortName(
-                  activeGrade,
-                  unit.id,
-                  unit.shortName,
-                  lang
-                );
+          <div className="bg-white border-x border-b border-t-0 border-[#D6E1EF] rounded-b-lg px-2 sm:px-2.5 py-1 sm:py-2 shadow-[0_4px_12px_rgba(19,43,79,0.06)]">
+            <div className="bg-[#EEF3FA] border border-[#DCE6F3] rounded-full h-[32px] sm:h-[40px] px-2 sm:px-4 flex items-center gap-1 sm:gap-1.5">
+              {units.length <= 4 && (
+                <span aria-hidden="true" className="w-[26px] sm:w-[32px] shrink-0" />
+              )}
+              <div
+                role="tablist"
+                aria-label={t.unitTabsAria}
+                className={`flex-1 min-w-0 flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto no-scrollbar ${
+                  units.length <= 4 ? 'justify-around' : 'justify-start sm:justify-between'
+                }`}
+              >
+                {units.map(unit => {
+                  const isSelected = activeUnit.id === unit.id;
+                  const unitKey = makeUnitKey(activeGrade, unit.id);
+                  const unitStepsOrdered = adminConfig
+                    ? applyStepOrder(unitKey, unit.steps, adminConfig)
+                    : unit.steps;
+                  const firstStep = unitStepsOrdered[0] || unit.steps[0];
+                  const displayUnitName = getLocalizedUnitShortName(
+                    activeGrade,
+                    unit.id,
+                    unit.shortName,
+                    lang
+                  );
 
-                return (
-                  <button
-                    key={unit.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      if (activeUnit.id !== unit.id) {
-                        onSelectTarget(firstStep);
-                        setIsDropdownOpen(false);
-                      } else {
-                        setIsDropdownOpen(prev => !prev);
-                      }
-                    }}
-                    className={`h-6.5 sm:h-7 px-2.5 sm:px-3 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[12px] sm:text-[13px] ${
-                      isSelected
-                        ? 'bg-[#132B4F] text-white font-bold shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
-                        : 'text-[#2C4261] font-semibold hover:text-[#132B4F] hover:bg-white/70'
-                    }`}
-                  >
-                    {displayUnitName}
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={unit.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        if (activeUnit.id !== unit.id) {
+                          onSelectTarget(firstStep);
+                          setIsDropdownOpen(false);
+                        } else {
+                          setIsDropdownOpen(prev => !prev);
+                        }
+                      }}
+                      className={`h-[24px] sm:h-[30px] px-2.5 sm:px-3.5 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[12px] sm:text-[13.5px] leading-none tracking-tight ${
+                        isSelected
+                          ? 'bg-[#132B4F] text-white font-black shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
+                          : 'text-[#2C4261] font-bold hover:text-[#132B4F] hover:bg-white/70'
+                      }`}
+                    >
+                      {displayUnitName}
+                    </button>
+                  );
+                })}
+              </div>
+              <a
+                href={`https://jm.haebol.com?lang=${encodeURIComponent(lang)}`}
+                aria-label={t.jmanMathLinkTitle}
+                title={t.jmanMathLinkTitle}
+                className="inline-flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-110 active:scale-95"
+              >
+                <WavingJmanCharacter className="w-[26px] h-[30px] sm:w-[30px] sm:h-[36px]" />
+              </a>
             </div>
-            <a
-              href={`https://jm.haebol.com?lang=${encodeURIComponent(lang)}`}
-              aria-label={t.jmanMathLinkTitle}
-              title={t.jmanMathLinkTitle}
-              className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-full bg-white hover:bg-[#F5F3FF] border border-[#D4E0F0] hover:border-[#7C3AED]/50 flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(19,43,79,0.08)] transition-all hover:scale-105 active:scale-95"
-            >
-              <img
-                src="/assets/zolaman-icon.png"
-                alt="J-man수학"
-                draggable={false}
-                className="w-5 h-5 sm:w-[22px] sm:h-[22px] object-contain block select-none"
-              />
-            </a>
           </div>
-        </div>
         </div>
       </div>
 
-      {/* Mobile Row 3: Mode Tabs + Answer/Refresh Buttons (scrolls away on mobile so only Row 4 step bar stays sticky) */}
-      <div className="sm:hidden no-print px-2 pt-1">
-        <div className="max-w-[820px] mx-auto px-0.5 flex items-center justify-between gap-1">
+      {/* Mobile Row 3: Mode Tabs + Answer/Refresh Buttons */}
+      <div className="sm:hidden no-print px-2 mt-1.5">
+        <div className="max-w-[820px] mx-auto flex items-center justify-between gap-1">
           {modeButtons}
           {renderActionButtons(mobileAnswerMenuRef)}
         </div>
       </div>
 
-      {/* Sticky Bar: Mobile pins ONLY Row 4 (차시 바); Desktop keeps the single compact row pinned */}
+      {/* PC Row 3 / Mobile Row 4: Mode & Step Control Bar (non-sticky; Row 1 stays sticky) */}
       <nav
         aria-label={t.navAria}
-        className="sticky top-0 z-40 bg-[#EFF4FA]/95 backdrop-blur-xs no-print px-2 sm:px-3 py-1"
+        className="relative z-40 no-print px-2 sm:px-4 mt-1 sm:mt-1.5 pb-0.5"
       >
         <div ref={dropdownRowRef} className="relative max-w-[820px] mx-auto">
-          <div className="flex items-center justify-between gap-1.5 sm:px-1.5">
+          <div className="flex items-center justify-between gap-1">
             {/* Desktop Left: Mode Toggle Buttons */}
             <div className="hidden sm:flex items-center shrink-0">
               {modeButtons}
             </div>
 
-            {/* Step Selector Bar (Always sticky on mobile & desktop) */}
+            {/* Step Selector Bar */}
             <div
-              className={`flex-1 min-w-0 h-8 bg-[#FFFBF0] rounded-[4px] border flex items-center overflow-hidden shadow-[0_2px_6px_rgba(19,43,79,0.06)] transition-colors ${
+              className={`flex-1 min-w-0 h-[32px] sm:h-[38px] bg-[#FFFBF0] rounded-md border flex items-center overflow-hidden shadow-[0_2px_6px_rgba(19,43,79,0.06)] transition-colors ${
                 isDropdownOpen ? 'border-[#132B4F]' : 'border-[#E8DEC4]'
               }`}
             >
@@ -584,9 +667,9 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 disabled={!canGoPrev}
                 aria-label={t.prevStepAria}
                 title={t.prevStepTitle}
-                className="w-8 h-full border-r border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                className="w-[26px] sm:w-[34px] h-full border-r border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
 
               {/* Step Dropdown Trigger */}
@@ -595,17 +678,17 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 onClick={handleToggleDropdown}
                 aria-haspopup="listbox"
                 aria-expanded={isDropdownOpen}
-                className="flex-1 min-w-0 h-full px-2 sm:px-2.5 flex items-center justify-between gap-2 text-left bg-[#FFFBF0] hover:bg-[#FDF3D7] transition-colors cursor-pointer"
+                className="flex-1 min-w-0 h-full px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 text-left bg-[#FFFBF0] hover:bg-[#FDF3D7] transition-colors cursor-pointer"
               >
-                <span className="text-[12.5px] sm:text-[13px] font-bold text-[#102340] truncate">
+                <span className="text-[12px] sm:text-[13.5px] font-black leading-none tracking-tight text-[#102340] truncate">
                   {currentStepTitle}
                 </span>
-                <span className="flex items-center gap-1 shrink-0">
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-white/90 border border-[#E8DEC4] text-[10px] sm:text-[11px] font-bold font-mono tabular-nums text-[#132B4F]">
+                <span className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                  <span className="px-1.5 sm:px-2 py-0.5 rounded-xs bg-white/90 border border-[#E8DEC4] text-[10.5px] sm:text-[11.5px] font-extrabold leading-none font-mono tabular-nums text-[#132B4F]">
                     {currentStepIdx + 1}/{orderedSteps.length}
                   </span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#132B4F] transition-transform ${
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#132B4F] transition-transform ${
                       isDropdownOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -619,9 +702,9 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 disabled={!canGoNext}
                 aria-label={t.nextStepAria}
                 title={t.nextStepTitle}
-                className="w-8 h-full border-l border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                className="w-[26px] sm:w-[34px] h-full border-l border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             </div>
 
@@ -650,13 +733,16 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                     }`}
                   >
                     <span className="inline-flex items-center gap-2 min-w-0">
-                      <span
-                        className={`inline-flex items-center justify-center w-6 h-6 rounded-[4px] shrink-0 ${
-                          isConceptView ? 'bg-transparent' : 'bg-[#132B4F]'
-                        }`}
-                      >
+                      {isConceptView ? (
                         <WhiteJmanIcon className="w-5 h-5" />
-                      </span>
+                      ) : (
+                        <img
+                          src="/assets/zolaman-icon.png"
+                          alt=""
+                          draggable={false}
+                          className="w-5 h-5 object-contain shrink-0 select-none"
+                        />
+                      )}
                       <span className="inline-flex items-center gap-1.5 min-w-0">
                         <span className="text-xs sm:text-[13px] font-bold whitespace-nowrap">
                           {t.conceptShortcutTitle}

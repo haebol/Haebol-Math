@@ -83,15 +83,16 @@ export const HaebolFamilyFooter: React.FC<HaebolFamilyFooterProps> = ({
   mobileContent,
 }) => {
   return (
-    <footer className="no-print mt-auto bg-white border-t border-slate-200 font-body">
+    <footer className="no-print mt-auto bg-[#EFF4FA] font-body">
       {mobileContent && (
-        <div className="md:hidden max-w-[1200px] mx-auto px-3 sm:px-6 py-3.5 text-center text-[11.5px] text-slate-500">
+        <div className="md:hidden border-t border-[#D6E1EF] max-w-[1200px] mx-auto px-3 sm:px-6 py-3.5 text-center text-[11.5px] text-slate-500">
           {mobileContent}
         </div>
       )}
 
+      {/* PC: 상단 슬로건 + 하단 구분선 아래 5개 패밀리 링크 */}
       <div className="hidden md:block">
-        <div className="max-w-[1200px] mx-auto px-6 py-4 text-center">
+        <div className="max-w-[1200px] mx-auto px-6 py-5 text-center">
           <p className="text-[13px] font-medium tracking-[0.03em] text-slate-500">
             {tagline}
           </p>
@@ -100,7 +101,7 @@ export const HaebolFamilyFooter: React.FC<HaebolFamilyFooterProps> = ({
         <div className="border-t border-slate-200">
           <nav
             aria-label="haebol family sites"
-            className="max-w-[1200px] mx-auto px-6 py-5 flex items-center justify-center gap-x-10 lg:gap-x-14 text-xs tracking-[0.06em]"
+            className="max-w-[1200px] mx-auto px-6 py-6 flex items-center justify-center gap-x-10 lg:gap-x-14 text-xs tracking-[0.06em]"
           >
             {HAEBOL_FAMILY_SITES.map((site) => {
               const label =

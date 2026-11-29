@@ -81,7 +81,7 @@ export const HaebolFamilyMenuMobile: React.FC<HaebolFamilyMenuMobileProps> = ({
         aria-expanded={open}
         aria-label={menuLabel}
         title={menuLabel}
-        className={`w-7 h-7 sm:w-7.5 sm:h-7.5 border inline-flex items-center justify-center transition-colors cursor-pointer touch-manipulation ${buttonToneClass}`}
+        className={`w-7 h-7 sm:w-8 sm:h-8 border inline-flex items-center justify-center transition-colors cursor-pointer touch-manipulation ${buttonToneClass}`}
       >
         <svg
           viewBox="0 0 24 24"

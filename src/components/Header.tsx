@@ -85,7 +85,6 @@ export const Header: React.FC<HeaderProps> = ({
   }, [isGradeDropdownOpen, isLangDropdownOpen]);
 
   const currentGradeFull = t.gradeLabelFull(gradeTerm);
-  const currentLangOption = SUPPORTED_LANGS.find(item => item.code === lang) || SUPPORTED_LANGS[0];
 
   const enabledGradeTabs = ALL_GRADE_TERM_TABS.filter(
     tab => tab.enabled && isPublicGradeTermOpen(tab.id)
@@ -107,15 +106,15 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="relative z-50 no-print pt-1 sm:pt-1.5 px-2 sm:px-3">
+    <header className="sticky top-0 z-50 no-print bg-[#EFF4FA]/95 backdrop-blur-xs pt-1 sm:pt-2 px-2 sm:px-4">
       <div
         ref={headerContainerRef}
         className="relative max-w-[820px] mx-auto"
       >
-        {/* Row 1: Deep Navy Banner with balanced vertical room for floating Mandu */}
-        <div className="bg-[#132B4F] text-white rounded-t-[4px] px-2 sm:px-4 min-h-[44px] sm:min-h-[46px] py-1.5 flex items-center justify-between gap-1 sm:gap-2 shadow-[0_4px_12px_rgba(19,43,79,0.1)] overflow-visible">
-          {/* Left: Mobile-only Family Hamburger + Floating Mandu Mascot + Bold White Brand Title */}
-          <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 select-none overflow-visible">
+        {/* Row 1: Deep Navy Hero Banner (Sticky Top Bar — PC 56px / Mobile 37px) */}
+        <div className="bg-[#132B4F] text-white border border-[#0E213D] rounded-t-lg px-2 sm:px-4 py-1 sm:py-0 min-h-[37px] sm:h-[56px] flex items-center justify-between gap-1.5 sm:gap-2.5 shadow-[0_4px_12px_rgba(19,43,79,0.1)] overflow-visible">
+          {/* Left: Family Hamburger + Floating Mandu Mascot + Bold White Brand Title */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 select-none overflow-visible">
             <HaebolFamilyMenuMobile
               currentSiteId="math"
               lang={lang}
@@ -132,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
             <ManduMascot variant="header" />
             <h1
               onClick={handleTitleTap}
-              className="text-[15px] sm:text-[18px] leading-snug font-extrabold tracking-tight text-white whitespace-nowrap cursor-default"
+              className="text-[13.5px] sm:text-[19px] leading-none font-black tracking-tight text-white whitespace-nowrap cursor-default"
             >
               해볼수학
             </h1>
@@ -141,7 +140,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Right: 1) Grade-Term Selector + 2) Print Button + 3) 🌐 Language Dropdown */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <div
-              className={`h-7 sm:h-7.5 rounded-[4px] border flex items-center overflow-hidden transition-colors ${
+              className={`h-[28px] sm:h-[36px] rounded-md border flex items-center overflow-hidden transition-colors ${
                 isGradeDropdownOpen
                   ? 'bg-white/25 border-white/50 text-white'
                   : 'bg-white/12 border-white/25 text-white'
@@ -155,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({
                 title={t.prevTerm}
                 className="w-5 sm:w-7 h-full border-r border-white/20 flex items-center justify-center text-white hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
 
               <button
@@ -167,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-haspopup="listbox"
                 aria-expanded={isGradeDropdownOpen}
                 title={t.selectGradeTermTitle}
-                className="h-full px-1.5 sm:px-2.5 flex items-center gap-0.5 sm:gap-1 text-[11.5px] sm:text-[12px] font-bold hover:bg-white/15 transition-colors cursor-pointer whitespace-nowrap"
+                className="h-full px-1.5 sm:px-3 flex items-center gap-0.5 sm:gap-1.5 text-[11.5px] sm:text-[13.5px] font-bold tracking-tight leading-none hover:bg-white/15 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span className="sm:hidden tabular-nums">{gradeTerm}</span>
                 <span className="hidden sm:inline">{currentGradeFull}</span>
@@ -186,7 +185,7 @@ export const Header: React.FC<HeaderProps> = ({
                 title={t.nextTerm}
                 className="w-5 sm:w-7 h-full border-l border-white/20 flex items-center justify-center text-white hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             </div>
 
@@ -196,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-disabled={disablePrint}
               onClick={() => !disablePrint && onPrint()}
               title={disablePrint ? undefined : t.printBtnTitle}
-              className={`h-7 sm:h-7.5 px-2.5 sm:px-3 rounded-[4px] text-[11.5px] sm:text-[12px] font-extrabold flex items-center justify-center transition-colors whitespace-nowrap shrink-0 ${
+              className={`h-[28px] sm:h-[36px] px-2.5 sm:px-3 rounded-md text-[11.5px] sm:text-[13.5px] font-black leading-none tracking-tight flex items-center justify-center transition-colors whitespace-nowrap shrink-0 ${
                 disablePrint
                   ? 'bg-white/20 text-white/45 border border-white/15 cursor-not-allowed select-none'
                   : 'bg-white hover:bg-[#E6EEF8] text-[#132B4F] shadow-[0_1px_4px_rgba(0,0,0,0.14)] cursor-pointer active:scale-95'
@@ -217,17 +216,18 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-expanded={isLangDropdownOpen}
                 aria-label={t.langSelectorAria}
                 title={t.langSelectorAria}
-                className={`h-7 sm:h-7.5 px-1.5 sm:px-2 rounded-[4px] border flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`h-[28px] sm:h-[36px] px-1.5 sm:px-2.5 rounded-md border flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   isLangDropdownOpen
                     ? 'bg-white/25 border-white/50 text-white'
                     : 'bg-white/12 border-white/25 text-white hover:bg-white/20'
                 }`}
               >
-                <Globe className="w-3.5 h-3.5 text-[#C7DCF6] shrink-0" />
-                <CircularFlagIcon lang={lang} size={15} />
-                <span className="hidden sm:inline text-[11.5px] font-bold">
-                  {currentLangOption.label}
-                </span>
+                <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C7DCF6] shrink-0" />
+                <CircularFlagIcon
+                  lang={lang}
+                  size={17}
+                  className="w-[15px] h-[15px] sm:w-[17px] sm:h-[17px]"
+                />
               </button>
 
               {isLangDropdownOpen && (

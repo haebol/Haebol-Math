@@ -13,6 +13,33 @@
   font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* Row 2 J-man gentle right-arm wave animation */
+@keyframes jman-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-15deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+  75% {
+    transform: rotate(-11deg);
+  }
+}
+
+.jman-wave-arm {
+  transform-origin: 0px 0px;
+  animation: jman-wave 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jman-wave-arm {
+    animation: none;
+  }
+}
+
 /* 전 단원(구구단 제외) 공통: 한글·숫자 동일 폰트 적용 */
 .unified-worksheet-sheet,
 .unified-worksheet-sheet .font-sans {
