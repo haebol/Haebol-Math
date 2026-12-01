@@ -769,6 +769,7 @@ const STEP_TITLE_EN_MAP: Record<string, string> = {
   unit4_step08: 'Compare Fractions (Same Denominator)',
   unit4_step09: 'Compare Mixed & Improper Fractions',
   unit4_step_numberline: '[Special] Fractions on a Number Line',
+  unit4_step13: '[Review] Fraction of a Number (3/5 of 10)',
   unit4_step10: '[Review] Improper ↔ Mixed Fractions',
   unit4_step11: '[Review] Comparing Fractions',
   unit4_step12: '[Review] Unit 4 Full Fractions',

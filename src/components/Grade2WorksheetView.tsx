@@ -37,6 +37,9 @@ interface Grade2WorksheetViewProps {
   setBadgeLabel?: string;
   pregeneratedWorksheet?: Grade2WorksheetData;
   onRegenerateSingleGrade2Item?: (sectionId: number, itemId: number) => void;
+  customHeaderTitle?: string;
+  customHeaderRight?: string;
+  pageNumberLabel?: string;
 }
 
 export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
@@ -51,6 +54,9 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
   setBadgeLabel,
   pregeneratedWorksheet,
   onRegenerateSingleGrade2Item,
+  customHeaderTitle,
+  customHeaderRight,
+  pageNumberLabel,
 }) => {
   const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
 
@@ -121,9 +127,13 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
         ? 'w-[46px] h-[38px] sm:w-[50px] sm:h-[40px] print:w-[42px] print:h-[34px]'
         : 'w-[42px] h-[34px] sm:w-[46px] sm:h-[36px] print:w-[40px] print:h-[30px]';
 
+    const isRedExample = isFirstExample && !showAllAnswers;
+
     const unifiedInputClass = (sizeClass: string) =>
       `no-print ${sizeClass} text-center font-sans tabular-nums ${eqTextClass} font-semibold rounded-[4px] border-[1.5px] transition-all shrink-0 ${
-        effectiveShowAnswer
+        isRedExample
+          ? 'bg-[#FFF5F5] text-[#DC2626] border-[#FCA5A5]'
+          : effectiveShowAnswer
           ? 'bg-blue-50/80 text-[#1D4ED8] border-[#60A5FA]'
           : isAnswered
           ? 'bg-emerald-50 text-emerald-900 border-emerald-500'
@@ -131,14 +141,22 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
       }`;
 
     const unifiedPrintBoxClass = (sizeClass: string) =>
-      `hidden print:inline-flex ${sizeClass} rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] items-center justify-center font-semibold font-sans tabular-nums ${eqTextClass} ${
-        effectiveShowAnswer ? 'text-[#1D4ED8]' : 'text-[#102340]'
-      } shrink-0`;
+      `hidden print:inline-flex ${sizeClass} rounded-[4px] border-[1.5px] ${
+        isRedExample
+          ? 'border-[#FCA5A5] bg-[#FFF5F5] text-[#DC2626]'
+          : effectiveShowAnswer
+          ? 'border-[#94A3B8] bg-[#FAFCFF] text-[#1D4ED8]'
+          : 'border-[#94A3B8] bg-[#FAFCFF] text-[#102340]'
+      } items-center justify-center font-semibold font-sans tabular-nums ${eqTextClass} shrink-0`;
 
     const unifiedStagingBoxClass = (sizeClass: string) =>
-      `inline-flex ${sizeClass} rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] items-center justify-center font-semibold font-sans tabular-nums ${eqTextClass} ${
-        effectiveShowAnswer ? 'text-[#1D4ED8]' : 'text-[#102340]'
-      } shrink-0`;
+      `inline-flex ${sizeClass} rounded-[4px] border-[1.5px] ${
+        isRedExample
+          ? 'border-[#FCA5A5] bg-[#FFF5F5] text-[#DC2626]'
+          : effectiveShowAnswer
+          ? 'border-[#94A3B8] bg-[#FAFCFF] text-[#1D4ED8]'
+          : 'border-[#94A3B8] bg-[#FAFCFF] text-[#102340]'
+      } items-center justify-center font-semibold font-sans tabular-nums ${eqTextClass} shrink-0`;
 
     const renderAnswerBox = (sizeClass: string) => {
       if (isPrintStaging) {
@@ -259,14 +277,16 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
         <div
           id={isPrintStaging ? undefined : 'printable-worksheet'}
           data-staged-sheet={isPrintStaging ? 'true' : undefined}
-          className={`worksheet-page ${includeTeacherAnswerPrint ? 'has-teacher-answers' : ''} bg-white p-6 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] print:p-0 print:border-none print:shadow-none print:rounded-none`}
+          className={`worksheet-page ${includeTeacherAnswerPrint ? 'has-teacher-answers' : ''} flex flex-col bg-white p-6 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] print:p-0 print:border-none print:shadow-none print:rounded-none`}
         >
           <header className="border-b-2 border-[#132B4F] pt-0.5 pb-2.5 mb-3 print:pt-0 print:pb-2 print:mb-3 overflow-visible">
             <div className="flex items-center justify-between gap-3 text-[#102340] w-full overflow-visible">
               <div className="flex items-center gap-1.5 min-w-0 overflow-visible">
                 <ManduMascot variant="worksheet" isStatic={isPrintStaging} />
                 <div className="text-[15px] print:text-[13.5px] font-bold tracking-tight font-sans whitespace-nowrap truncate">
-                  <span>{brandLabel} | 2. 곱셈구구 {target.title}</span>
+                  <span>
+                    {customHeaderTitle || `${brandLabel} | 2. 곱셈구구 ${target.title}`}
+                  </span>
                   {setBadgeLabel && (
                     <span className="ml-1.5 text-xs font-extrabold text-[#3E5573]">
                       ({setBadgeLabel})
@@ -282,7 +302,9 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
 
               {/* Grade-term + Name blank on one crisp line */}
               <div className="flex items-center gap-3 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
-                <span className="font-bold text-[#102340]">2학년 2학기</span>
+                <span className="font-bold text-[#102340]">
+                  {customHeaderRight || '2학년 2학기'}
+                </span>
                 <span className="inline-flex items-center">
                   <span>이름 (</span>
                   <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
@@ -299,7 +321,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
 
           {/* Main Grid Container — Always 2 columns inside ScaledA4Sheet matching PC & A4 print */}
           <div
-            className={`grade2-sections-grid grid grid-cols-2 ${
+            className={`grade2-sections-grid flex-1 grid grid-cols-2 ${
               worksheet.sections.length === 6
                 ? 'gap-3 print:gap-2.5'
                 : 'gap-3.5 print:gap-3'
@@ -352,8 +374,9 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
           )}
 
           {/* Worksheet Footer Note */}
-          <footer className="mt-2 pt-1.5 border-t border-[#E5EDF6] flex items-center justify-start text-[11px] font-medium text-[#5A708D] print:text-[8.5px] print:mt-1 print:pt-1">
-            <span>해볼수학 haebol.com</span>
+          <footer className="font-body mt-2 pt-1 flex items-center justify-between text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] print:mt-1 print:pt-0.5">
+            <span>{pageNumberLabel || ''}</span>
+            <span>© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산</span>
           </footer>
         </div>
   );

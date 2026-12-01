@@ -4,7 +4,11 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { HAEBOL_FAMILY_SITES, HaebolSiteId } from './HaebolFamilyFooter';
+import {
+  HAEBOL_FAMILY_SITES,
+  HAEBOL_OFFICIAL_CHANNELS,
+  HaebolSiteId,
+} from './HaebolFamilyFooter';
 
 interface HaebolFamilyMenuMobileProps {
   currentSiteId: HaebolSiteId;
@@ -144,6 +148,25 @@ export const HaebolFamilyMenuMobile: React.FC<HaebolFamilyMenuMobileProps> = ({
               </span>
               <span className="text-[10px] font-medium text-slate-400">
                 {site.href.replace('https://', '')}
+              </span>
+            </a>
+          ))}
+
+          <div className="my-0.5 border-t border-slate-200" aria-hidden="true" />
+
+          {HAEBOL_OFFICIAL_CHANNELS.map((channel) => (
+            <a
+              key={channel.id}
+              role="menuitem"
+              href={channel.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onClickSound?.()}
+              className="w-full px-2.5 py-1.5 text-[11.5px] flex items-center justify-between gap-3 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            >
+              <span className="font-semibold whitespace-nowrap">{channel.name}</span>
+              <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
+                {channel.subLabel}
               </span>
             </a>
           ))}

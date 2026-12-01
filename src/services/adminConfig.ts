@@ -25,6 +25,8 @@ export const CURRICULUM_DOMAINS: readonly CurriculumDomainInfo[] = [
  * 추후 단원을 추가 공개할 때 이 배열에 한 줄만 추가하세요. (예: '2-2::2')
  */
 export const PUBLIC_OPEN_UNIT_KEYS: readonly string[] = [
+  '2-2::2', // 2학년 2학기 2. 곱셈구구
+  '3-2::2', // 3학년 2학기 2. 나눗셈
   '3-2::4', // 3학년 2학기 4. 분수
 ];
 
@@ -91,6 +93,7 @@ export function getUnitDomain(gradeTerm: string, unit: QuickUnitConfig): Curricu
   const key = makeUnitKey(gradeTerm, unit.id);
   // Explicit classification for measurement units
   const measureKeys = new Set([
+    '1-1::4', // 비교하기
     '1-2::5', // 시계 보기
     '2-1::4', // 길이 재기
     '2-2::3', // 길이 재기
@@ -107,16 +110,39 @@ export function getUnitDomain(gradeTerm: string, unit: QuickUnitConfig): Curricu
 
   // Explicit classification for geometry & data units
   const geoDataKeys = new Set([
+    '1-1::2', // 여러 가지 모양
+    '1-2::3', // 여러 가지 모양
+    '2-1::2', // 여러 가지 도형
+    '2-1::5', // 분류하기
+    '2-2::5', // 표와 그래프
+    '2-2::6', // 규칙 찾기
     '3-1::2', // 평면도형
     '3-2::3', // 원
     '3-2::6', // 그림그래프
+    '4-1::4', // 평면도형의 이동
+    '4-1::5', // 막대그래프
+    '4-1::6', // 규칙 찾기
+    '4-2::2', // 삼각형
+    '4-2::4', // 사각형
+    '4-2::5', // 꺾은선그래프
+    '4-2::6', // 다각형
+    '5-1::3', // 규칙과 대응
+    '5-2::3', // 합동과 대칭
+    '5-2::5', // 직육면체
+    '5-2::6', // 평균과 가능성
+    '6-1::2', // 각기둥과 각뿔
+    '6-1::4', // 비와 비율
+    '6-1::5', // 여러 가지 그래프
+    '6-2::3', // 공간과 입체
+    '6-2::4', // 비례식과 비례배분
+    '6-2::6', // 원기둥, 원뿔, 구
   ]);
   if (geoDataKeys.has(key)) return 'geometry_data';
 
   // Keyword fallback for any future units
   const name = `${unit.shortName} ${unit.fullName}`;
-  if (/시계|시각|시간|길이|들이|무게|각도|넓이|둘레|부피|범위|어림/.test(name)) return 'measure';
-  if (/도형|삼각형|사각형|다각형|원|그래프|자료|규칙/.test(name)) return 'geometry_data';
+  if (/비교하기|시계|시각|시간|길이|들이|무게|각도|넓이|둘레|부피|범위|어림/.test(name)) return 'measure';
+  if (/모양|도형|삼각형|사각형|다각형|합동|대칭|직육면체|각기둥|공간|원기둥|원|그래프|자료|분류|표|규칙|평균|비와|비례/.test(name)) return 'geometry_data';
   return 'calc';
 }
 

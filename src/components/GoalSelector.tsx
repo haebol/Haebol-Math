@@ -104,91 +104,39 @@ const WhiteJmanIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5'
 );
 
 /**
- * Transparent cutout J-man character for Row 2 pill bar (no circular border/bg).
- * Proportions match the official J-man reference with a naturally lengthened
- * raised right arm that gently waves hello.
+ * Classic waving stickman (J-man) character for Row 2 pill bar.
  */
 const WavingJmanCharacter: React.FC<{ className?: string }> = ({
-  className = 'w-[26px] h-[30px] sm:w-[30px] sm:h-[36px]',
+  className = 'w-[24px] h-[32px] sm:w-[27px] sm:h-[36px]',
 }) => (
   <svg
-    viewBox="0 0 32 38"
+    viewBox="0 0 36 48"
     fill="none"
     aria-hidden="true"
     className={`shrink-0 select-none overflow-visible ${className}`}
   >
-    {/* Hair curl */}
-    <path
-      d="M14.4 4.8 C15.7 2.9, 17.6 3.5, 16.9 5.3"
-      stroke="#141926"
-      strokeWidth="1.55"
-      strokeLinecap="round"
-    />
-    {/* Round white face with crisp dark outline */}
-    <circle cx="15" cy="10.2" r="5.1" fill="#FFFFFF" stroke="#141926" strokeWidth="1.9" />
-    {/* Eyes & smile */}
-    <circle cx="13.3" cy="9.7" r="0.9" fill="#141926" />
-    <circle cx="16.7" cy="9.7" r="0.9" fill="#141926" />
-    <path
-      d="M12.9 11.9 Q15 13.4 17.1 11.9"
-      stroke="#141926"
-      strokeWidth="1.4"
-      strokeLinecap="round"
-    />
-    {/* Torso */}
-    <line
-      x1="15"
-      y1="15.3"
-      x2="15"
-      y2="24.2"
-      stroke="#141926"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-    />
-    {/* Left arm + white hand */}
-    <line
-      x1="15"
-      y1="18.2"
-      x2="8.1"
-      y2="22.3"
-      stroke="#141926"
-      strokeWidth="2.0"
-      strokeLinecap="round"
-    />
-    <circle cx="6.9" cy="23.0" r="1.7" fill="#FFFFFF" stroke="#141926" strokeWidth="1.5" />
-    {/* Raised right arm + white hand (lengthened & gently waving around shoulder pivot) */}
-    <g transform="translate(15 18.2)">
-      <g className="jman-wave-arm">
-        <line
-          x1="0"
-          y1="0"
-          x2="7.7"
-          y2="-5.1"
-          stroke="#141926"
-          strokeWidth="2.0"
-          strokeLinecap="round"
-        />
-        <circle cx="9.0" cy="-6.0" r="1.7" fill="#FFFFFF" stroke="#141926" strokeWidth="1.5" />
-      </g>
+    <circle cx="18" cy="10" r="6.2" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.1" />
+    <circle cx="15.8" cy="9.4" r="1.05" fill="#1E293B" />
+    <circle cx="20.2" cy="9.4" r="1.05" fill="#1E293B" />
+    <path d="M15.8 12.1 Q18 14.0 20.2 12.1" stroke="#1E293B" strokeWidth="1.5" strokeLinecap="round" />
+    <line x1="18" y1="16.2" x2="18" y2="31" stroke="#1E293B" strokeWidth="2.2" strokeLinecap="round" />
+    <line x1="18" y1="19.5" x2="10.5" y2="26.5" stroke="#1E293B" strokeWidth="2.0" strokeLinecap="round" />
+    <g transform="translate(18, 19.5)">
+      <line
+        x1="0"
+        y1="0"
+        x2="0"
+        y2="9.5"
+        stroke="#1E293B"
+        strokeWidth="2.0"
+        strokeLinecap="round"
+        className="jman-wave-arm"
+      />
     </g>
-    {/* Wide cheerful stance legs */}
-    <path
-      d="M15 24.2 L10.2 27.6 L7.0 31.8"
-      stroke="#141926"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M15 24.2 L19.8 27.6 L23.0 31.8"
-      stroke="#141926"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    {/* Purple oval shoes */}
-    <ellipse cx="6.0" cy="32.6" rx="3.0" ry="1.55" fill="#8B2CE2" stroke="#141926" strokeWidth="1.5" />
-    <ellipse cx="24.0" cy="32.6" rx="3.0" ry="1.55" fill="#8B2CE2" stroke="#141926" strokeWidth="1.5" />
+    <line x1="18" y1="31" x2="12.5" y2="43.5" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
+    <line x1="12.5" y1="43.5" x2="9.8" y2="43.8" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
+    <line x1="18" y1="31" x2="23.5" y2="43.5" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
+    <line x1="23.5" y1="43.5" x2="26.2" y2="43.8" stroke="#1E293B" strokeWidth="2.1" strokeLinecap="round" />
   </svg>
 );
 
@@ -627,7 +575,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 title={t.jmanMathLinkTitle}
                 className="inline-flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-110 active:scale-95"
               >
-                <WavingJmanCharacter className="w-[26px] h-[30px] sm:w-[30px] sm:h-[36px]" />
+                <WavingJmanCharacter className="w-[24px] h-[32px] sm:w-[27px] sm:h-[36px]" />
               </a>
             </div>
           </div>

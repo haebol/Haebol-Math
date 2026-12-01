@@ -175,7 +175,13 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
             onAnswerChange={onAnswerChange}
           />
           {is3x3 && (
-            <div className="flex-1 min-h-[50px] print:min-h-[30mm] w-full pointer-events-none" />
+            <div
+              className={`flex-1 w-full pointer-events-none ${
+                exampleGuideText
+                  ? 'min-h-[8px] print:min-h-[3mm]'
+                  : 'min-h-[50px] print:min-h-[30mm]'
+              }`}
+            />
           )}
         </>
       );
@@ -219,18 +225,28 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
 
   const renderRedExampleBox = () => {
     if (!exampleGuideText) return null;
+    const lines = exampleGuideText
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean);
     return (
-      <div className="mt-1 px-2 py-1 rounded-[4px] bg-[#FFF5F5] border border-dashed border-[#FCA5A5] text-[#DC2626] text-[11px] sm:text-[11.5px] print:text-[9.5px] font-semibold leading-[1.35] break-keep w-full shrink-0">
-        <span className="font-extrabold mr-1">[예시풀이]</span>
-        <span>{renderTextWithFractions(exampleGuideText)}</span>
+      <div className="mt-1 px-2 py-1.5 rounded-[4px] bg-[#FFF5F5] border border-dashed border-[#FCA5A5] text-[#DC2626] text-[10.5px] sm:text-[11px] print:text-[9px] font-semibold leading-[1.35] break-keep w-full shrink-0 space-y-0.5">
+        {lines.map((line, idx) => (
+          <div key={idx} className="leading-[1.35]">
+            {idx === 0 && <span className="font-extrabold mr-1">[풀이팁]</span>}
+            <span>{renderTextWithFractions(line)}</span>
+          </div>
+        ))}
       </div>
     );
   };
 
+  const isRedExampleCard = Boolean(exampleGuideText) && !showAllAnswers;
+
   if (is3x3) {
     return (
       <div
-        className={`group problem-card border-2 border-dashed border-[#B6C7DE] rounded-[4px] ${WORKSHEET_STYLE.vertical.card} h-full relative bg-white min-h-[250px] print:min-h-0 min-w-0 overflow-hidden`}
+        className={`group problem-card ${isRedExampleCard ? 'example-red-card' : ''} border-2 border-dashed border-[#B6C7DE] rounded-[4px] ${WORKSHEET_STYLE.vertical.card} h-full relative bg-white min-h-[250px] print:min-h-0 min-w-0 overflow-hidden`}
       >
         <div className="flex items-center justify-between text-[#5A708D] text-[11px] mb-1">
           <div className="flex items-center min-w-0">
@@ -275,7 +291,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
 
   return (
     <div
-      className={`group problem-card problem-card-responsive ${WORKSHEET_STYLE.vertical.card} h-full relative min-w-0 overflow-hidden`}
+      className={`group problem-card problem-card-responsive ${isRedExampleCard ? 'example-red-card' : ''} ${WORKSHEET_STYLE.vertical.card} h-full relative min-w-0 overflow-hidden`}
       style={
         minHeightPx !== undefined
           ? ({ '--row-min-h': `${minHeightPx}px` } as React.CSSProperties)

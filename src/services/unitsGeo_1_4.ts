@@ -1,0 +1,791 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { Problem, ProblemStage, TargetAnalysis } from '../types/math';
+import { eulReul } from '../utils/koreanJosa';
+import {
+  buildTargetSteps,
+  generateUniqueItems,
+  makeHorizOp,
+  makeQuiz,
+  parseStepNo,
+  pick,
+  randInt,
+  reindexProblems,
+  shuffle,
+} from './unitBuilderShared';
+
+/* ============================================================================
+   1-1 2단원. 여러 가지 모양 (unit_1_1_2_step01..05, unitId: 1102)
+   ============================================================================ */
+export const UNIT_1_1_2_STEPS: TargetAnalysis[] = buildTargetSteps(
+  'unit_1_1_2_',
+  1102,
+  [
+    { id: 1, title: '① 상자 모양(직육면체) 찾기', shortLabel: '상자 모양', example: '뾰족한 부분과 평평한 면이 있는 상자 모양' },
+    { id: 2, title: '② 둥근기둥 모양(원기둥) 찾기', shortLabel: '둥근기둥 모양', example: '평평한 면도 있고 둥근 부분도 있는 모양' },
+    { id: 3, title: '③ 공 모양(구) 찾기와 구르기 성질', shortLabel: '공 모양', example: '어느 쪽으로나 잘 굴러가는 공 모양' },
+    { id: 4, title: '④ 세 가지 모양의 성질 비교와 개수 세기', shortLabel: '모양 성질 비교', example: '잘 쌓이는 모양, 잘 굴러가는 모양' },
+    { id: 5, title: '⑤ [종합] 여러 가지 모양 전체', shortLabel: '[종합] 여러 가지 모양', example: '상자 · 둥근기둥 · 공 모양 구분 총정리' },
+  ],
+  '9까지의 수 세기, 주변 물건 모양 관찰, 직전 차시 누적 복습'
+);
+
+function make112Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  const galleryItems = [
+    { label: '가', type: 'box' as const, name: '상자 모양' },
+    { label: '나', type: 'cylinder' as const, name: '둥근기둥 모양' },
+    { label: '다', type: 'sphere' as const, name: '공 모양' },
+  ];
+  const realExamples: Record<string, string[]> = {
+    '상자 모양': ['지우개', '주사위', '우유갑', '필통'],
+    '둥근기둥 모양': ['딱풀', '음료수 캔', '휴지심', '종이컵'],
+    '공 모양': ['축구공', '구슬', '농구공', '탁구공'],
+  };
+
+  return generateUniqueItems(count, idx => {
+    const order = shuffle(galleryItems).map((it, i) => ({
+      ...it,
+      label: ['가', '나', '다'][i],
+    }));
+
+    if (stepNo === 1) {
+      const boxItem = order.find(o => o.type === 'box')!;
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '상자 모양 찾기', '그림에서 상자 모양은 어느 것일까요?', boxItem.label, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+          })
+        : makeQuiz(
+            idx + 1,
+            stage,
+            stageName,
+            '실생활 상자 모양',
+            '다음 중 상자 모양과 같은 물건에 O 하세요.',
+            realExamples['상자 모양'][idx % 4],
+            {
+              choiceItems: shuffle([
+                realExamples['상자 모양'][idx % 4],
+                realExamples['둥근기둥 모양'][idx % 4],
+                realExamples['공 모양'][idx % 4],
+              ]),
+            }
+          );
+    }
+    if (stepNo === 2) {
+      const cyl = order.find(o => o.type === 'cylinder')!;
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '둥근기둥 모양 찾기', '그림에서 둥근기둥 모양은 어느 것일까요?', cyl.label, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+          })
+        : makeQuiz(
+            idx + 1,
+            stage,
+            stageName,
+            '실생활 둥근기둥 모양',
+            '다음 중 둥근기둥 모양과 같은 물건에 O 하세요.',
+            realExamples['둥근기둥 모양'][idx % 4],
+            {
+              choiceItems: shuffle([
+                realExamples['상자 모양'][idx % 4],
+                realExamples['둥근기둥 모양'][idx % 4],
+                realExamples['공 모양'][idx % 4],
+              ]),
+            }
+          );
+    }
+    if (stepNo === 3) {
+      const sph = order.find(o => o.type === 'sphere')!;
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '공 모양 찾기', '그림에서 어느 쪽으로나 잘 굴러가는 공 모양은 어느 것일까요?', sph.label, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+          })
+        : makeQuiz(
+            idx + 1,
+            stage,
+            stageName,
+            '실생활 공 모양',
+            '다음 중 공 모양과 같은 물건에 O 하세요.',
+            realExamples['공 모양'][idx % 4],
+            {
+              choiceItems: shuffle([
+                realExamples['상자 모양'][idx % 4],
+                realExamples['둥근기둥 모양'][idx % 4],
+                realExamples['공 모양'][idx % 4],
+              ]),
+            }
+          );
+    }
+    // stepNo === 4: 성질 비교
+    const prompts = [
+      { q: '뾰족한 부분이 있고 평평한 면으로만 둘러싸여 잘 쌓을 수 있는 모양은 어느 것일까요?', ans: order.find(o => o.type === 'box')!.label },
+      { q: '평평한 부분과 둥근 부분이 모두 있어서 눕히면 잘 굴러가는 모양은 어느 것일까요?', ans: order.find(o => o.type === 'cylinder')!.label },
+      { q: '평평한 부분이 하나도 없어서 위로 쌓기 어려운 모양은 어느 것일까요?', ans: order.find(o => o.type === 'sphere')!.label },
+      { q: '둥근 부분이 있어서 굴릴 수 있는 모양을 모두 찾으세요.', ans: order.filter(o => o.type !== 'box').map(o => o.label).join(', ') },
+    ];
+    const p = prompts[idx % prompts.length];
+    return makeQuiz(idx + 1, stage, stageName, '입체 모양 성질', p.q, p.ans, {
+      mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+    });
+  });
+}
+
+export function generateUnit_1_1_2_Problems(stepId: string): Problem[] {
+  const stepNo = parseStepNo(stepId);
+  if (stepNo >= 5) {
+    return reindexProblems([
+      ...make112Target(1, 2, 5, '단원종합'),
+      ...make112Target(2, 2, 5, '단원종합'),
+      ...make112Target(3, 2, 5, '단원종합'),
+      ...make112Target(4, 3, 5, '단원종합'),
+    ]);
+  }
+  const prereq = generateUniqueItems(4, idx => {
+    const n = randInt(2, 8);
+    return idx < 2
+      ? makeQuiz(idx + 1, 1, '선수학습', '수 세기 복습', '점을 세어 숫자로 쓰세요.', `${n}`, {
+          mathVisual: { kind: 'ten-frame', total: n },
+        })
+      : makeQuiz(idx + 1, 2, '선수학습', '크기 비교 복습', `${n}  ○  ${n === 8 ? 5 : n + 1}`, n === 8 ? '>' : '<');
+  });
+  const review = stepNo === 1 ? make112Target(1, 2, 3, '누적복습') : make112Target(stepNo - 1, 2, 3, '누적복습');
+  const target = make112Target(stepNo, 4, 5, '오늘목표');
+  return reindexProblems([...prereq, ...review, ...target]);
+}
+
+/* ============================================================================
+   1-2 3단원. 여러 가지 모양 (unit_1_2_3_step01..05, unitId: 1203)
+   ============================================================================ */
+export const UNIT_1_2_3_STEPS: TargetAnalysis[] = buildTargetSteps(
+  'unit_1_2_3_',
+  1203,
+  [
+    { id: 1, title: '① 네모(□) 모양 찾기', shortLabel: '네모 모양', example: '곧은 선 4개, 뾰족한 곳 4개 → 네모' },
+    { id: 2, title: '② 세모(△) 모양 찾기', shortLabel: '세모 모양', example: '곧은 선 3개, 뾰족한 곳 3개 → 세모' },
+    { id: 3, title: '③ 동그라미(○) 모양 찾기', shortLabel: '동그라미 모양', example: '굽은 선으로 둘러싸인 동그라미' },
+    { id: 4, title: '④ 평면 모양의 특징 비교와 분류', shortLabel: '평면 모양 비교', example: '곧은 선·굽은 선 구분, 모양 개수 세기' },
+    { id: 5, title: '⑤ [종합] 여러 가지 모양 전체', shortLabel: '[종합] 여러 가지 모양', example: '네모 · 세모 · 동그라미 구분 총정리' },
+  ],
+  '입체 모양(1-1), 두 자리 덧셈·뺄셈 기초, 직전 차시 누적 복습'
+);
+
+function make123Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  const baseShapes = [
+    { label: '가', type: 'square' as const, name: '네모' },
+    { label: '나', type: 'triangle' as const, name: '세모' },
+    { label: '다', type: 'circle' as const, name: '동그라미' },
+    { label: '라', type: 'rect' as const, name: '네모' },
+  ];
+
+  return generateUniqueItems(count, idx => {
+    const order = shuffle(baseShapes).map((s, i) => ({ ...s, label: ['가', '나', '다', '라'][i] }));
+    if (stepNo === 1) {
+      const sqs = order.filter(s => s.name === '네모').map(s => s.label);
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '네모 모양 찾기', '그림에서 네모 모양을 모두 찾아 쓰세요.', sqs.join(', '), {
+            mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '네모 특징', '네모 모양은 곧은 선이 [  ]개, 뾰족한 곳이 [  ]개입니다.', '4, 4');
+    }
+    if (stepNo === 2) {
+      const tri = order.find(s => s.name === '세모')!;
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '세모 모양 찾기', '그림에서 세모 모양은 어느 것일까요?', tri.label, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '세모 특징', '세모 모양은 곧은 선이 [  ]개, 뾰족한 곳이 [  ]개입니다.', '3, 3');
+    }
+    if (stepNo === 3) {
+      const cir = order.find(s => s.name === '동그라미')!;
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '동그라미 모양 찾기', '그림에서 뾰족한 곳이 없는 동그라미 모양은 어느 것일까요?', cir.label, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '동그라미 본뜨기', '둥근기둥 모양의 평평한 면을 본뜨면 어떤 모양이 나올까요?', '동그라미', {
+            choiceItems: ['네모', '세모', '동그라미'],
+          });
+    }
+    // stepNo === 4: 평면 모양 특징 비교
+    const prompts = [
+      { q: '곧은 선으로만 둘러싸인 모양은 모두 몇 개일까요?', ans: '3개', acc: ['3', '3개'] },
+      { q: '뾰족한 곳이 3개인 모양은 어느 것일까요?', ans: order.find(s => s.name === '세모')!.label, acc: [order.find(s => s.name === '세모')!.label] },
+      { q: '굽은 선으로 둘러싸인 모양은 어느 것일까요?', ans: order.find(s => s.name === '동그라미')!.label, acc: [order.find(s => s.name === '동그라미')!.label] },
+      { q: '상자 모양의 평평한 면을 본떠서 그릴 수 있는 모양을 모두 찾으세요.', ans: order.filter(s => s.name === '네모').map(s => s.label).join(', '), acc: [order.filter(s => s.name === '네모').map(s => s.label).join(', ')] },
+    ];
+    const p = prompts[idx % prompts.length];
+    return makeQuiz(idx + 1, stage, stageName, '평면 모양 비교', p.q, p.ans, {
+      acceptedAnswers: p.acc,
+      mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: order },
+    });
+  });
+}
+
+export function generateUnit_1_2_3_Problems(stepId: string): Problem[] {
+  const stepNo = parseStepNo(stepId);
+  if (stepNo >= 5) {
+    return reindexProblems([
+      ...make123Target(1, 2, 5, '단원종합'),
+      ...make123Target(2, 2, 5, '단원종합'),
+      ...make123Target(3, 2, 5, '단원종합'),
+      ...make123Target(4, 3, 5, '단원종합'),
+    ]);
+  }
+  const prereq = generateUniqueItems(4, idx => {
+    const a = randInt(11, 35);
+    const b = randInt(2, 8);
+    return idx < 2
+      ? makeHorizOp(idx + 1, 1, '선수학습', '두 자리 덧셈', a, '+', b)
+      : makeHorizOp(idx + 1, 2, '선수학습', '두 자리 뺄셈', a + 10, '-', b);
+  });
+  const review = stepNo === 1 ? make123Target(1, 2, 3, '누적복습') : make123Target(stepNo - 1, 2, 3, '누적복습');
+  const target = make123Target(stepNo, 4, 5, '오늘목표');
+  return reindexProblems([...prereq, ...review, ...target]);
+}
+
+/* ============================================================================
+   2-1 2단원. 여러 가지 도형 (unit_2_1_2_step01..06, unitId: 2102)
+   ============================================================================ */
+export const UNIT_2_1_2_STEPS: TargetAnalysis[] = buildTargetSteps(
+  'unit_2_1_2_',
+  2102,
+  [
+    { id: 1, title: '① 원 알아보기', shortLabel: '원', example: '어느 방향에서 보아도 똑같이 동그란 도형' },
+    { id: 2, title: '② 삼각형과 변·꼭짓점', shortLabel: '삼각형', example: '변 3개, 꼭짓점 3개' },
+    { id: 3, title: '③ 사각형과 변·꼭짓점', shortLabel: '사각형', example: '변 4개, 꼭짓점 4개' },
+    { id: 4, title: '④ 오각형과 육각형 알아보기', shortLabel: '오각형·육각형', example: '변 5개→오각형, 변 6개→육각형' },
+    { id: 5, title: '⑤ 쌓기나무 개수 세기', shortLabel: '쌓기나무', example: '위에서 본 모양에 적힌 수로 전체 개수 구하기' },
+    { id: 6, title: '⑥ [종합] 여러 가지 도형 전체', shortLabel: '[종합] 여러 가지 도형', example: '원 · 삼각형 · 사각형 · 오각형 · 육각형 · 쌓기나무' },
+  ],
+  '네모·세모·동그라미(1-2), 세 자리 수 덧뺄셈 기초, 직전 차시 누적 복습'
+);
+
+function make212Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  const shapesPool = [
+    { label: '가', type: 'circle' as const, name: '원', sides: 0 },
+    { label: '나', type: 'triangle' as const, name: '삼각형', sides: 3 },
+    { label: '다', type: 'square' as const, name: '사각형', sides: 4 },
+    { label: '라', type: 'pentagon' as const, name: '오각형', sides: 5 },
+    { label: '마', type: 'hexagon' as const, name: '육각형', sides: 6 },
+  ];
+
+  return generateUniqueItems(count, idx => {
+    const order = shuffle(shapesPool).slice(0, 4).map((s, i) => ({ ...s, label: ['가', '나', '다', '라'][i] }));
+    if (stepNo === 1) {
+      const withCircle = order.some(o => o.type === 'circle')
+        ? order
+        : [{ ...shapesPool[0], label: '가' }, ...order.slice(1)];
+      const c = withCircle.find(o => o.type === 'circle')!;
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '원 찾기', '다음 도형 중 원은 어느 것일까요?', c.label, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'shape-gallery', shapes: withCircle },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '원의 특징', '원은 곧은 선이 없고 [  ] 선으로 둘러싸인 도형입니다.', '굽은', {
+            choiceItems: ['곧은', '굽은', '뾰족한'],
+          });
+    }
+    if (stepNo === 2) {
+      const n = randInt(2, 5);
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '삼각형 변·꼭짓점', `삼각형 ${n}개의 변은 모두 몇 개일까요?`, `${n * 3}개`, {
+            acceptedAnswers: [`${n * 3}`, `${n * 3}개`],
+            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: 3 },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '삼각형 구성', '삼각형은 변이 [  ]개, 꼭짓점이 [  ]개입니다.', '3, 3');
+    }
+    if (stepNo === 3) {
+      const n = randInt(2, 5);
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '사각형 변·꼭짓점', `사각형 ${n}개의 꼭짓점은 모두 몇 개일까요?`, `${n * 4}개`, {
+            acceptedAnswers: [`${n * 4}`, `${n * 4}개`],
+            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: 4 },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '사각형 구성', '변이 4개이고 꼭짓점이 4개인 도형은 [  ]입니다.', '사각형');
+    }
+    if (stepNo === 4) {
+      const isHex = idx % 2 === 1;
+      const sides = isHex ? 6 : 5;
+      const name = isHex ? '육각형' : '오각형';
+      return idx % 3 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '다각형 이름', '다음 도형의 이름을 쓰세요.', name, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: sides as 5 | 6 },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '변과 꼭짓점 합', `${name}의 변의 수와 꼭짓점의 수의 합은 [  ]입니다.`, `${sides * 2}`);
+    }
+    // stepNo === 5: 쌓기나무 개수 세기
+    const g = [
+      [randInt(1, 3), randInt(0, 2)],
+      [randInt(1, 2), randInt(1, 3)],
+    ];
+    const total = g.flat().reduce((a, b) => a + b, 0);
+    return makeQuiz(idx + 1, stage, stageName, '쌓기나무 개수', '위에서 본 모양에 쌓기나무의 개수를 적었습니다. 쌓기나무는 모두 몇 개일까요?', `${total}개`, {
+      acceptedAnswers: [`${total}`, `${total}개`],
+      mathVisual: { kind: 'cube-grid-top', grid: g, showFrontArrow: true },
+    });
+  });
+}
+
+export function generateUnit_2_1_2_Problems(stepId: string): Problem[] {
+  const stepNo = parseStepNo(stepId);
+  if (stepNo >= 6) {
+    return reindexProblems([
+      ...make212Target(1, 1, 5, '단원종합'),
+      ...make212Target(2, 2, 5, '단원종합'),
+      ...make212Target(3, 2, 5, '단원종합'),
+      ...make212Target(4, 2, 5, '단원종합'),
+      ...make212Target(5, 2, 5, '단원종합'),
+    ]);
+  }
+  const prereq = generateUniqueItems(4, idx => {
+    const a = randInt(15, 55);
+    const b = randInt(12, 34);
+    return idx < 2
+      ? makeHorizOp(idx + 1, 1, '선수학습', '두 자리 덧셈', a, '+', b)
+      : makeHorizOp(idx + 1, 2, '선수학습', '두 자리 뺄셈', a + 20, '-', b);
+  });
+  const review = stepNo === 1 ? make212Target(1, 2, 3, '누적복습') : make212Target(stepNo - 1, 2, 3, '누적복습');
+  const target = make212Target(stepNo, 4, 5, '오늘목표');
+  return reindexProblems([...prereq, ...review, ...target]);
+}
+
+/* ============================================================================
+   4-1 4단원. 평면도형의 이동 (unit_4_1_4_step01..06, unitId: 4104)
+   ============================================================================ */
+export const UNIT_4_1_4_STEPS: TargetAnalysis[] = buildTargetSteps(
+  'unit_4_1_4_',
+  4104,
+  [
+    { id: 1, title: '① 평면도형 밀기 (위·아래·왼쪽·오른쪽)', shortLabel: '도형 밀기', example: '밀어도 도형의 모양과 방향은 변하지 않음' },
+    { id: 2, title: '② 평면도형 뒤집기 (좌우·상하)', shortLabel: '도형 뒤집기', example: '오른쪽으로 뒤집으면 왼쪽과 오른쪽이 바뀜' },
+    { id: 3, title: '③ 평면도형 돌리기 (90°·180°·270°)', shortLabel: '도형 돌리기', example: '시계 방향 90° = 반시계 방향 270°' },
+    { id: 4, title: '④ 뒤집고 돌리기 (복합 이동)', shortLabel: '뒤집고 돌리기', example: '두 번 뒤집으면 처음 모양, 90°씩 4번 돌리면 제자리' },
+    { id: 5, title: '⑤ 무늬 꾸미기와 이동 규칙 찾기', shortLabel: '무늬 꾸미기', example: '밀기·뒤집기·돌리기 규칙 판별' },
+    { id: 6, title: '⑥ [종합] 평면도형의 이동 전체', shortLabel: '[종합] 평면도형의 이동', example: '밀기 · 뒤집기 · 돌리기 총정리' },
+  ],
+  '직각과 각도(90°·180°·270°·360°), 직전 차시 누적 복습'
+);
+
+function make414Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  return generateUniqueItems(count, idx => {
+    if (stepNo === 1) {
+      const dir = pick(['오른쪽', '왼쪽', '위쪽', '아래쪽']);
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '도형 밀기 성질', `도형을 ${dir}으로 밀었을 때 변하는 것은 무엇일까요?`, '위치', {
+            choiceItems: ['위치', '모양', '크기', '방향'],
+            mathVisual: { kind: 'shape-2d-set', variant: 'grid-transform', transformOp: 'slide-right' },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '밀기 결과', '글자 「ㄱ」을 오른쪽으로 밀면 어떤 모양이 될까요?', 'ㄱ', {
+            choiceItems: ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ'],
+          });
+    }
+    if (stepNo === 2) {
+      const cases = [
+        { q: '도형을 오른쪽으로 뒤집으면 [  ]과 오른쪽이 서로 바뀝니다.', ans: '왼쪽', op: 'flip-h' as const },
+        { q: '도형을 아래쪽으로 뒤집으면 위쪽과 [  ]이 서로 바뀝니다.', ans: '아래쪽', op: 'flip-v' as const },
+        { q: '도형을 오른쪽으로 2번 연속 뒤집으면 처음 모양과 [  ].', ans: '같습니다', op: 'flip-h' as const, choices: ['같습니다', '다릅니다'] },
+        { q: '숫자 「3」을 위쪽으로 뒤집으면 처음 모양과 [  ].', ans: '같습니다', op: 'flip-v' as const, choices: ['같습니다', '다릅니다'] },
+      ];
+      const c = cases[idx % cases.length];
+      return makeQuiz(idx + 1, stage, stageName, '도형 뒤집기', c.q, c.ans, {
+        choiceItems: c.choices,
+        mathVisual: { kind: 'shape-2d-set', variant: 'grid-transform', transformOp: c.op },
+      });
+    }
+    if (stepNo === 3) {
+      const pairs = [
+        { cw: 90, ccw: 270 },
+        { cw: 180, ccw: 180 },
+        { cw: 270, ccw: 90 },
+      ];
+      const p = pairs[idx % pairs.length];
+      return idx % 2 === 0
+        ? makeQuiz(
+            idx + 1,
+            stage,
+            stageName,
+            '돌리기 같은 각도',
+            `도형을 시계 방향으로 ${p.cw}° 돌린 모양은 시계 반대 방향으로 [  ]° 돌린 모양과 같습니다.`,
+            `${p.ccw}`,
+            { mathVisual: { kind: 'shape-2d-set', variant: 'grid-transform', transformOp: p.cw === 180 ? 'rotate-180' : 'rotate-90-cw' } }
+          )
+        : makeQuiz(
+            idx + 1,
+            stage,
+            stageName,
+            '360° 돌리기',
+            `도형을 시계 방향으로 90°씩 ${idx % 4 === 1 ? 4 : 2}번 돌리면 총 [  ]° 돌린 것과 같습니다.`,
+            `${idx % 4 === 1 ? 360 : 180}`
+          );
+    }
+    if (stepNo === 4) {
+      const qList = [
+        { q: '도형을 시계 방향으로 90° 돌린 뒤 다시 시계 방향으로 90° 돌리면 총 [  ]° 돌린 것과 같습니다.', ans: '180' },
+        { q: '도형을 시계 방향으로 270° 돌린 뒤 다시 시계 방향으로 90° 돌리면 처음 모양과 [  ].', ans: '같습니다', choices: ['같습니다', '다릅니다'] },
+        { q: '도형을 오른쪽으로 뒤집고 다시 아래쪽으로 뒤집으면 시계 방향으로 [  ]° 돌린 모양과 같습니다.', ans: '180' },
+        { q: '도형을 왼쪽으로 뒤집고 다시 왼쪽으로 뒤집으면 처음 모양과 [  ].', ans: '같습니다', choices: ['같습니다', '다릅니다'] },
+      ];
+      const c = qList[idx % qList.length];
+      return makeQuiz(idx + 1, stage, stageName, '복합 이동', c.q, c.ans, { choiceItems: c.choices });
+    }
+    // stepNo === 5: 무늬 꾸미기 규칙
+    const qList = [
+      { q: '모양과 방향이 모두 똑같은 도형이 반복되어 배열되어 있다면 어떤 이동 규칙을 사용한 것일까요?', ans: '밀기', choices: ['밀기', '뒤집기', '돌리기'] },
+      { q: '거울에 비춘 것처럼 좌우가 반대로 번갈아 나타나는 무늬는 어떤 이동 규칙을 사용한 것일까요?', ans: '뒤집기', choices: ['밀기', '뒤집기', '돌리기'] },
+      { q: '한 점을 중심으로 90°씩 돌아가며 4개가 모인 바람개비 무늬는 어떤 이동 규칙을 사용한 것일까요?', ans: '돌리기', choices: ['밀기', '뒤집기', '돌리기'] },
+      { q: '시계 방향으로 90° 돌리기를 3번 반복한 것은 시계 반대 방향으로 [  ]° 돌린 것과 같습니다.', ans: '90' },
+    ];
+    const c = qList[idx % qList.length];
+    return makeQuiz(idx + 1, stage, stageName, '무늬 규칙 찾기', c.q, c.ans, { choiceItems: c.choices });
+  });
+}
+
+export function generateUnit_4_1_4_Problems(stepId: string): Problem[] {
+  const stepNo = parseStepNo(stepId);
+  if (stepNo >= 6) {
+    return reindexProblems([
+      ...make414Target(1, 2, 5, '단원종합'),
+      ...make414Target(2, 2, 5, '단원종합'),
+      ...make414Target(3, 2, 5, '단원종합'),
+      ...make414Target(4, 2, 5, '단원종합'),
+      ...make414Target(5, 1, 5, '단원종합'),
+    ]);
+  }
+  const prereq = generateUniqueItems(4, idx => {
+    if (idx < 2) {
+      const a = pick([90, 180, 270]);
+      return makeQuiz(idx + 1, 1, '선수학습', '각도 덧뺄셈', `360° − ${a}° = [  ]°`, `${360 - a}`);
+    }
+    const a = randInt(12, 35);
+    const b = randInt(3, 9);
+    return makeHorizOp(idx + 1, 2, '선수학습', '곱셈 유지', a, '×', b);
+  });
+  const review = stepNo === 1 ? make414Target(1, 2, 3, '누적복습') : make414Target(stepNo - 1, 2, 3, '누적복습');
+  const target = make414Target(stepNo, 4, 5, '오늘목표');
+  return reindexProblems([...prereq, ...review, ...target]);
+}
+
+/* ============================================================================
+   4-2 2단원. 삼각형 (unit_4_2_2_step01..06, unitId: 4202)
+   ============================================================================ */
+export const UNIT_4_2_2_STEPS: TargetAnalysis[] = buildTargetSteps(
+  'unit_4_2_2_',
+  4202,
+  [
+    { id: 1, title: '① 이등변삼각형의 성질 (변의 길이)', shortLabel: '이등변삼각형 변', example: '두 변의 길이가 같은 삼각형' },
+    { id: 2, title: '② 이등변삼각형의 각도 구하기', shortLabel: '이등변삼각형 각도', example: '두 밑각의 크기가 같다 (합 180°)' },
+    { id: 3, title: '③ 정삼각형의 성질 (세 변·60°)', shortLabel: '정삼각형', example: '세 변 같고 한 각은 항상 60°' },
+    { id: 4, title: '④ 예각삼각형 · 직각삼각형 · 둔각삼각형', shortLabel: '각에 따른 분류', example: '세 각의 크기로 삼각형 이름 찾기' },
+    { id: 5, title: '⑤ 변과 각의 성질 종합 활용', shortLabel: '삼각형 성질 활용', example: '둘레·각도 조건으로 삼각형 판별' },
+    { id: 6, title: '⑥ [종합] 2단원 삼각형 전체', shortLabel: '[종합] 삼각형 전체', example: '이등변 · 정삼각형 · 예각/직각/둔각 총정리' },
+  ],
+  '삼각형 세 각의 합(180°), 예각·직각·둔각 구분, 직전 차시 누적 복습'
+);
+
+function make422Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  return generateUniqueItems(count, idx => {
+    if (stepNo === 1) {
+      const leg = randInt(5, 14);
+      const base = randInt(4, 10);
+      if (idx % 2 === 0) {
+        return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 변 구하기', '이등변삼각형에서 □ 안에 알맞은 길이를 쓰세요.', `${leg} cm`, {
+          acceptedAnswers: [`${leg}`, `${leg}cm`, `${leg} cm`],
+          mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', sideLabels: [`${leg} cm`, '□ cm', `${base} cm`] },
+        });
+      }
+      const perim = leg * 2 + base;
+      return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 둘레', `두 변의 길이가 각각 ${leg} cm이고 나머지 한 변이 ${base} cm인 이등변삼각형의 둘레는 [  ] cm입니다.`, `${perim}`);
+    }
+    if (stepNo === 2) {
+      const top = pick([40, 50, 60, 70, 80, 100, 110, 120]);
+      const baseAngle = (180 - top) / 2;
+      if (idx % 2 === 0) {
+        return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 밑각 구하기', '이등변삼각형에서 □의 각도는 몇 도일까요?', `${baseAngle}°`, {
+          acceptedAnswers: [`${baseAngle}`, `${baseAngle}°`],
+          mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', angleLabels: [`${top}°`, '□°', `${baseAngle}°`] },
+        });
+      }
+      return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 꼭지각', `이등변삼각형의 두 밑각이 각각 ${baseAngle}°일 때 나머지 한 각은 [  ]°입니다.`, `${top}`, {
+        mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', angleLabels: ['□°', `${baseAngle}°`, `${baseAngle}°`] },
+      });
+    }
+    if (stepNo === 3) {
+      const s = randInt(4, 15);
+      if (idx % 3 === 0) {
+        return makeQuiz(idx + 1, stage, stageName, '정삼각형 둘레', `한 변이 ${s} cm인 정삼각형의 세 변의 길이의 합은 [  ] cm입니다.`, `${s * 3}`, {
+          mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'equilateral', sideLabels: [`${s} cm`, `${s} cm`, `${s} cm`] },
+        });
+      }
+      if (idx % 3 === 1) {
+        return makeQuiz(idx + 1, stage, stageName, '정삼각형 한 변', `세 변의 길이의 합이 ${s * 3} cm인 정삼각형의 한 변의 길이는 [  ] cm입니다.`, `${s}`);
+      }
+      return makeQuiz(idx + 1, stage, stageName, '정삼각형 한 각', '정삼각형의 한 각의 크기는 언제나 [  ]°입니다.', '60');
+    }
+    if (stepNo === 4) {
+      const cases = [
+        { a1: 50, a2: 60, a3: 70, ans: '예각삼각형', t: 'acute' as const },
+        { a1: 35, a2: 55, a3: 90, ans: '직각삼각형', t: 'right' as const },
+        { a1: 30, a2: 40, a3: 110, ans: '둔각삼각형', t: 'obtuse' as const },
+        { a1: 45, a2: 45, a3: 90, ans: '직각삼각형', t: 'right' as const },
+        { a1: 25, a2: 35, a3: 120, ans: '둔각삼각형', t: 'obtuse' as const },
+        { a1: 65, a2: 55, a3: 60, ans: '예각삼각형', t: 'acute' as const },
+      ];
+      const c = cases[idx % cases.length];
+      return makeQuiz(
+        idx + 1,
+        stage,
+        stageName,
+        '각에 따른 삼각형 분류',
+        `세 각이 ${c.a1}°, ${c.a2}°, ${c.a3}°인 삼각형은 어떤 삼각형일까요?`,
+        c.ans,
+        {
+          choiceItems: ['예각삼각형', '직각삼각형', '둔각삼각형'],
+          mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: c.t },
+        }
+      );
+    }
+    // stepNo === 5: 종합 활용
+    const a1 = pick([30, 40, 45, 50, 60]);
+    const a2 = pick([30, 40, 45, 50, 60]);
+    const a3 = 180 - a1 - a2;
+    const ans = a3 > 90 ? '둔각삼각형' : a3 === 90 ? '직각삼각형' : '예각삼각형';
+    return makeQuiz(
+      idx + 1,
+      stage,
+      stageName,
+      '나머지 각으로 삼각형 판별',
+      `두 각이 ${a1}°, ${a2}°인 삼각형은 각의 크기에 따라 어떤 삼각형일까요?`,
+      ans,
+      { choiceItems: ['예각삼각형', '직각삼각형', '둔각삼각형'] }
+    );
+  });
+}
+
+export function generateUnit_4_2_2_Problems(stepId: string): Problem[] {
+  const stepNo = parseStepNo(stepId);
+  if (stepNo >= 6) {
+    return reindexProblems([
+      ...make422Target(1, 2, 5, '단원종합'),
+      ...make422Target(2, 2, 5, '단원종합'),
+      ...make422Target(3, 2, 5, '단원종합'),
+      ...make422Target(4, 2, 5, '단원종합'),
+      ...make422Target(5, 1, 5, '단원종합'),
+    ]);
+  }
+  const prereq = generateUniqueItems(4, idx => {
+    const a = pick([35, 45, 55, 65, 75]);
+    const b = pick([40, 50, 60, 70]);
+    return idx < 2
+      ? makeQuiz(idx + 1, 1, '선수학습', '삼각형 세 각의 합', `삼각형의 두 각이 ${a}°, ${b}°일 때 나머지 한 각은 [  ]°입니다.`, `${180 - a - b}`)
+      : makeHorizOp(idx + 1, 2, '선수학습', '각도 뺄셈', 180, '-', a);
+  });
+  const review = stepNo === 1 ? make422Target(1, 2, 3, '누적복습') : make422Target(stepNo - 1, 2, 3, '누적복습');
+  const target = make422Target(stepNo, 4, 5, '오늘목표');
+  return reindexProblems([...prereq, ...review, ...target]);
+}
+
+/* ============================================================================
+   4-2 4단원. 사각형 (unit_4_2_4_step01..07, unitId: 4204)
+   ============================================================================ */
+export const UNIT_4_2_4_STEPS: TargetAnalysis[] = buildTargetSteps(
+  'unit_4_2_4_',
+  4204,
+  [
+    { id: 1, title: '① 수직과 수선 알아보기', shortLabel: '수직과 수선', example: '두 직선이 만나 직각(90°)을 이룰 때 수직' },
+    { id: 2, title: '② 평행과 평행선 사이의 거리', shortLabel: '평행과 평행선 거리', example: '평행선 사이의 가장 짧은 수선 길이' },
+    { id: 3, title: '③ 사다리꼴 알아보기', shortLabel: '사다리꼴', example: '평행한 변이 한 쌍이라도 있는 사각형' },
+    { id: 4, title: '④ 평행사변형의 성질 (변·각)', shortLabel: '평행사변형', example: '마주 보는 변의 길이·각의 크기가 같다' },
+    { id: 5, title: '⑤ 마름모의 성질 (네 변·대각선)', shortLabel: '마름모', example: '네 변의 길이가 모두 같은 사각형' },
+    { id: 6, title: '⑥ 여러 가지 사각형의 포함 관계', shortLabel: '사각형 관계', example: '정사각형은 직사각형·마름모·평행사변형·사다리꼴' },
+    { id: 7, title: '⑦ [종합] 4단원 사각형 전체', shortLabel: '[종합] 사각형 전체', example: '수직·평행·사다리꼴·평행사변형·마름모 총정리' },
+  ],
+  '사각형 네 각의 합(360°), 직사각형·정사각형 성질, 직전 차시 누적 복습'
+);
+
+function make424Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  return generateUniqueItems(count, idx => {
+    if (stepNo === 1) {
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '수직의 뜻', '두 직선 가와 나가 만나서 이루는 각이 [  ]°일 때 두 직선은 서로 수직이라고 합니다.', '90', {
+            mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'perpendicular' },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '수선의 뜻', '두 직선이 서로 수직으로 만날 때, 한 직선을 다른 직선에 대한 [  ]이라고 합니다.', '수선', {
+            choiceItems: ['수선', '평행선', '대각선'],
+          });
+    }
+    if (stepNo === 2) {
+      const dist = randInt(3, 12);
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '평행선 사이의 거리', `평행선 사이의 가장 짧은 선분(수선)의 길이가 ${dist} cm일 때 평행선 사이의 거리는 [  ] cm입니다.`, `${dist}`, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'parallel', sideLabels: [`${dist} cm`] },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '평행의 뜻', '한 직선에 수직인 두 직선을 그었을 때, 이 두 직선은 서로 만나지 않고 [  ]합니다.', '평행', {
+            choiceItems: ['평행', '수직', '합동'],
+          });
+    }
+    if (stepNo === 3) {
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '사다리꼴의 뜻', '평행한 변이 한 쌍이라도 있는 사각형을 [  ]이라고 합니다.', '사다리꼴', {
+            mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'trapezoid' },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '사다리꼴 판별', '평행사변형과 직사각형은 모두 사다리꼴이라고 할 수 있나요?', '예', {
+            choiceItems: ['예', '아니오'],
+          });
+    }
+    if (stepNo === 4) {
+      const a = randInt(6, 15);
+      const b = randInt(4, 10);
+      const ang = pick([55, 60, 65, 70, 75, 80]);
+      if (idx % 2 === 0) {
+        return makeQuiz(idx + 1, stage, stageName, '평행사변형 변 구하기', '평행사변형에서 □ 안에 알맞은 길이를 쓰세요.', `${a} cm`, {
+          acceptedAnswers: [`${a}`, `${a}cm`, `${a} cm`],
+          mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'parallelogram', sideLabels: [`${a} cm`, `${b} cm`, '□ cm', `${b} cm`] },
+        });
+      }
+      return makeQuiz(idx + 1, stage, stageName, '평행사변형 이웃 각', `평행사변형에서 한 각이 ${ang}°일 때 이웃한 다른 각의 크기는 [  ]°입니다.`, `${180 - ang}`, {
+        mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'parallelogram', angleLabels: [`${ang}°`, `${ang}°`] },
+      });
+    }
+    if (stepNo === 5) {
+      const s = randInt(5, 14);
+      const ang = pick([50, 60, 70, 80]);
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '마름모 둘레', `한 변의 길이가 ${s} cm인 마름모의 네 변의 길이의 합은 [  ] cm입니다.`, `${s * 4}`, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'rhombus', sideLabels: [`${s} cm`, `${s} cm`, `${s} cm`, `${s} cm`] },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '마름모 각도', `마름모에서 마주 보는 한 각이 ${ang}°일 때 이웃한 각의 크기는 [  ]°입니다.`, `${180 - ang}`);
+    }
+    // stepNo === 6: 사각형 포함 관계
+    const qList = [
+      { q: '네 변의 길이가 모두 같고 네 각이 모두 직각인 사각형은 [  ]입니다.', ans: '정사각형' },
+      { q: '네 변의 길이가 모두 같은 사각형은 [  ]입니다.', ans: '마름모', choices: ['마름모', '사다리꼴', '직사각형'] },
+      { q: '마주 보는 두 쌍의 변이 서로 평행한 사각형은 [  ]입니다.', ans: '평행사변형', choices: ['평행사변형', '사다리꼴', '삼각형'] },
+      { q: '정사각형은 마름모이자 직사각형이라고 할 수 있나요?', ans: '예', choices: ['예', '아니오'] },
+    ];
+    const c = qList[idx % qList.length];
+    return makeQuiz(idx + 1, stage, stageName, '사각형 관계', c.q, c.ans, { choiceItems: c.choices });
+  });
+}
+
+export function generateUnit_4_2_4_Problems(stepId: string): Problem[] {
+  const stepNo = parseStepNo(stepId);
+  if (stepNo >= 7) {
+    return reindexProblems([
+      ...make424Target(1, 1, 5, '단원종합'),
+      ...make424Target(2, 1, 5, '단원종합'),
+      ...make424Target(3, 1, 5, '단원종합'),
+      ...make424Target(4, 2, 5, '단원종합'),
+      ...make424Target(5, 2, 5, '단원종합'),
+      ...make424Target(6, 2, 5, '단원종합'),
+    ]);
+  }
+  const prereq = generateUniqueItems(4, idx => {
+    const a = pick([60, 70, 80, 110, 120]);
+    return idx < 2
+      ? makeQuiz(idx + 1, 1, '선수학습', '평각(180°) 보각', `180° − ${a}° = [  ]°`, `${180 - a}`)
+      : makeHorizOp(idx + 1, 2, '선수학습', '네 변 둘레 곱셈', randInt(5, 18), '×', 4);
+  });
+  const review = stepNo === 1 ? make424Target(1, 2, 3, '누적복습') : make424Target(stepNo - 1, 2, 3, '누적복습');
+  const target = make424Target(stepNo, 4, 5, '오늘목표');
+  return reindexProblems([...prereq, ...review, ...target]);
+}
+
+/* ============================================================================
+   4-2 6단원. 다각형 (unit_4_2_6_step01..06, unitId: 4206)
+   ============================================================================ */
+export const UNIT_4_2_6_STEPS: TargetAnalysis[] = buildTargetSteps(
+  'unit_4_2_6_',
+  4206,
+  [
+    { id: 1, title: '① 다각형의 뜻과 이름 (오~팔각형)', shortLabel: '다각형 이름', example: '선분으로만 둘러싸인 도형, 변의 수 = 꼭짓점의 수' },
+    { id: 2, title: '② 정다각형의 성질과 둘레', shortLabel: '정다각형', example: '정오각형 한 변 7 cm → 둘레 35 cm' },
+    { id: 3, title: '③ 대각선의 뜻과 개수 구하기', shortLabel: '대각선 개수', example: '사각형 2개, 오각형 5개, 육각형 9개' },
+    { id: 4, title: '④ 사각형 대각선의 성질 비교', shortLabel: '사각형 대각선', example: '마름모·정사각형은 대각선이 수직으로 만남' },
+    { id: 5, title: '⑤ 다각형 내각의 합과 모양 만들기', shortLabel: '다각형 활용', example: '오각형을 삼각형 3개로 나누면 각의 합 540°' },
+    { id: 6, title: '⑥ [종합] 6단원 다각형 전체', shortLabel: '[종합] 다각형 전체', example: '다각형 · 정다각형 · 대각선 총정리' },
+  ],
+  '삼각형·사각형의 성질, 곱셈과 나눗셈, 직전 차시 누적 복습'
+);
+
+function make426Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  const polys: Array<{ sides: 3 | 4 | 5 | 6 | 8; name: string }> = [
+    { sides: 5, name: '오각형' },
+    { sides: 6, name: '육각형' },
+    { sides: 8, name: '팔각형' },
+  ];
+
+  return generateUniqueItems(count, idx => {
+    if (stepNo === 1) {
+      const p = polys[idx % polys.length];
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '다각형 이름', `선분 ${p.sides}개로 둘러싸인 다각형은 [  ]입니다.`, p.name, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: p.sides },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '다각형 조건', '다음 중 다각형이 아닌 것에 O 하세요.', '원', {
+            choiceItems: ['삼각형', '오각형', '원', '육각형'],
+          });
+    }
+    if (stepNo === 2) {
+      const p = polys[idx % polys.length];
+      const side = randInt(4, 12);
+      return idx % 2 === 0
+        ? makeQuiz(idx + 1, stage, stageName, '정다각형 둘레', `한 변의 길이가 ${side} cm인 정${p.name}의 둘레는 [  ] cm입니다.`, `${side * p.sides}`, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: p.sides, polySideLabel: `${side} cm` },
+          })
+        : makeQuiz(idx + 1, stage, stageName, '정다각형 한 변', `둘레가 ${side * p.sides} cm인 정${p.name}의 한 변의 길이는 [  ] cm입니다.`, `${side}`);
+    }
+    if (stepNo === 3) {
+      const diagPolys: Array<{ sides: 4 | 5 | 6 | 8; name: string; diag: number }> = [
+        { sides: 4, name: '사각형', diag: 2 },
+        { sides: 5, name: '오각형', diag: 5 },
+        { sides: 6, name: '육각형', diag: 9 },
+        { sides: 8, name: '팔각형', diag: 20 },
+      ];
+      const dp = diagPolys[idx % diagPolys.length];
+      return makeQuiz(idx + 1, stage, stageName, '대각선 개수', `${dp.name}에 그을 수 있는 대각선은 모두 [  ]개입니다.`, `${dp.diag}`, {
+        mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: dp.sides, showDiagonals: dp.sides <= 6 },
+      });
+    }
+    if (stepNo === 4) {
+      const qList = [
+        { q: '두 대각선이 서로 수직으로 만나는 사각형을 모두 고르세요.', ans: '마름모, 정사각형', choices: ['직사각형', '마름모', '평행사변형', '정사각형'] },
+        { q: '두 대각선의 길이가 항상 같은 사각형을 모두 고르세요.', ans: '직사각형, 정사각형', choices: ['직사각형', '마름모', '사다리꼴', '정사각형'] },
+        { q: '한 꼭짓점에서 그을 수 있는 대각선이 0개인 다각형은 [  ]입니다.', ans: '삼각형' },
+        { q: '두 대각선이 서로를 똑같이 둘로 나누며 수직이고 길이도 같은 사각형은 [  ]입니다.', ans: '정사각형' },
+      ];
+      const c = qList[idx % qList.length];
+      return makeQuiz(idx + 1, stage, stageName, '사각형 대각선 성질', c.q, c.ans, { choiceItems: c.choices });
+    }
+    // stepNo === 5: 다각형 내각의 합
+    const p = pick([
+      { name: '오각형', tris: 3, sum: 540 },
+      { name: '육각형', tris: 4, sum: 720 },
+      { name: '칠각형', tris: 5, sum: 900 },
+    ]);
+    return idx % 2 === 0
+      ? makeQuiz(idx + 1, stage, stageName, '삼각형으로 나누기', `${p.name}${eulReul(p.name)} 한 꼭짓점에서 대각선을 그어 나누면 삼각형이 [  ]개 생깁니다.`, `${p.tris}`)
+      : makeQuiz(idx + 1, stage, stageName, '다각형 각의 합', `${p.name}의 모든 각의 크기의 합은 [  ]°입니다.`, `${p.sum}`);
+  });
+}
+
+export function generateUnit_4_2_6_Problems(stepId: string): Problem[] {
+  const stepNo = parseStepNo(stepId);
+  if (stepNo >= 6) {
+    return reindexProblems([
+      ...make426Target(1, 2, 5, '단원종합'),
+      ...make426Target(2, 2, 5, '단원종합'),
+      ...make426Target(3, 2, 5, '단원종합'),
+      ...make426Target(4, 2, 5, '단원종합'),
+      ...make426Target(5, 1, 5, '단원종합'),
+    ]);
+  }
+  const prereq = generateUniqueItems(4, idx => {
+    const a = randInt(4, 15);
+    const b = pick([5, 6, 8]);
+    return idx < 2
+      ? makeHorizOp(idx + 1, 1, '선수학습', '정다각형 둘레 곱셈', a, '×', b)
+      : makeHorizOp(idx + 1, 2, '선수학습', '나눗셈 기초', a * b, '÷', b);
+  });
+  const review = stepNo === 1 ? make426Target(1, 2, 3, '누적복습') : make426Target(stepNo - 1, 2, 3, '누적복습');
+  const target = make426Target(stepNo, 4, 5, '오늘목표');
+  return reindexProblems([...prereq, ...review, ...target]);
+}

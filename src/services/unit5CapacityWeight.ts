@@ -1396,14 +1396,148 @@ function genConversionQuestion(typeIdx: number): RawCapacityWeightQuestion {
 }
 
 // --------------------------------------------------------------------------
-// 9~12단계 [신규 종합 9문항 전용 파이프라인 (3×3 그리드)]
-// [요구사항 1] [종합]에 있는 덧셈·뺄셈 연산 문제는 '세로셈'으로 출제
-// [요구사항 2] 12번 연산목표는 오로지 9~11번 연산목표 문제범위 안에서만 출제
-// [요구사항 3] 백의 자리에서 단위 받아올림/내림 제외
-// [요구사항 4] 9, 10, 12의 마지막 두 문항(8, 9번)은 번호 옆에 <도전> 문구와 함께
-//             받아올림 있는 덧셈 1개, 받아내림 있는 뺄셈 1개 출제
-// [요구사항 5] 11번 단위변환 종합 및 12번 단위변환 문제는 2번 10번 문항처럼
-//             자연스러운 가로 빈칸 네모(TextQuiz) 형식으로 출제
+// 들이·무게 종합 전용: 큰 단위(L, kg, t) 생략 또는 작은 단위(mL, g, kg) 2자리 특화 생성기
+// --------------------------------------------------------------------------
+function formatCompoundTerm(
+  major: number,
+  unitMajor: string,
+  minor: number,
+  unitMinor: string
+): string {
+  const parts: string[] = [];
+  if (major > 0) parts.push(`${major} ${unitMajor}`);
+  if (minor > 0 || parts.length === 0) parts.push(`${minor} ${unitMinor}`);
+  return parts.join(' ');
+}
+
+function makeCompoundVerticalQuestion(params: {
+  unitMajor: 'kg' | 't' | 'L';
+  unitMinor: 'g' | 'kg' | 'mL';
+  op: '+' | '-';
+  mode: 'normal' | 'missingMajor' | 'twoDigitMinor';
+  descPrefix: string;
+}): RawCapacityWeightQuestion {
+  const { unitMajor, unitMinor, op, mode, descPrefix } = params;
+
+  let v1Major = 0;
+  let v1Minor = 0;
+  let v2Major = 0;
+  let v2Minor = 0;
+
+  if (op === '+') {
+    if (mode === 'missingMajor') {
+      // 한쪽 피연산자에 큰 단위(L, kg, t)가 없는 덧셈 (예: 2 L 350 mL + 420 mL 또는 340 kg + 2 t 510 kg)
+      const firstMissing = Math.random() < 0.45;
+      v1Major = firstMissing ? 0 : getRandomInt(1, 5);
+      v2Major = firstMissing ? getRandomInt(1, 5) : 0;
+      v1Minor = getRandomInt(120, 480);
+      v2Minor = getRandomInt(120, 950 - v1Minor);
+    } else if (mode === 'twoDigitMinor') {
+      // 한쪽 피연산자의 작은 단위(mL, g, kg)가 2자리인 덧셈 (예: 2 L 45 mL + 1 L 320 mL)
+      v1Major = getRandomInt(1, 4);
+      v2Major = getRandomInt(1, 4);
+      const firstTwoDigit = Math.random() < 0.5;
+      if (firstTwoDigit) {
+        v1Minor = getRandomInt(15, 95);
+        v2Minor = getRandomInt(120, 850);
+      } else {
+        v1Minor = getRandomInt(120, 850);
+        v2Minor = getRandomInt(15, 95);
+      }
+    } else {
+      v1Major = getRandomInt(1, 4);
+      v2Major = getRandomInt(1, 3);
+      v1Minor = getRandomInt(100, 450);
+      v2Minor = getRandomInt(100, 950 - v1Minor);
+    }
+
+    const ansMajor = v1Major + v2Major;
+    const ansMinor = v1Minor + v2Minor;
+    const ansStr = formatCompoundTerm(ansMajor, unitMajor, ansMinor, unitMinor);
+    const leftTerm = formatCompoundTerm(v1Major, unitMajor, v1Minor, unitMinor);
+    const rightTerm = formatCompoundTerm(v2Major, unitMajor, v2Minor, unitMinor);
+    return {
+      q: `${leftTerm} + ${rightTerm}`,
+      ans: ansStr,
+      type: 'comprehensive',
+      format: 'vertical',
+      desc: `${descPrefix} 덧셈 세로셈`,
+      compoundMath: {
+        op: '+',
+        unitMajor,
+        unitMinor,
+        val1Major: v1Major,
+        val1Minor: v1Minor,
+        val2Major: v2Major,
+        val2Minor: v2Minor,
+        ansMajor,
+        ansMinor,
+      },
+      acceptedAnswers: [
+        ansStr,
+        `${ansMajor}${unitMajor} ${ansMinor}${unitMinor}`,
+        `${ansMajor}${unitMajor}${ansMinor}${unitMinor}`,
+        `${ansMajor}, ${ansMinor}`,
+      ],
+    };
+  }
+
+  // 뺄셈 (받아내림 없이 자릿수·단위 정렬 집중)
+  if (mode === 'missingMajor') {
+    // 빼는 수에 큰 단위(L, kg, t)가 없는 뺄셈 (예: 4 L 780 mL − 350 mL, 5 t 840 kg − 410 kg)
+    v1Major = getRandomInt(2, 7);
+    v2Major = 0;
+    v1Minor = getRandomInt(450, 890);
+    v2Minor = getRandomInt(120, v1Minor - 30);
+  } else if (mode === 'twoDigitMinor') {
+    // 작은 단위(mL, g, kg)가 2자리인 뺄셈 (예: 4 L 380 mL − 1 L 65 mL, 5 t 490 kg − 2 t 75 kg)
+    v1Major = getRandomInt(3, 7);
+    v2Major = getRandomInt(1, v1Major - 1);
+    v1Minor = getRandomInt(150, 890);
+    v2Minor = getRandomInt(15, 95);
+  } else {
+    v1Major = getRandomInt(3, 7);
+    v2Major = getRandomInt(1, v1Major - 1);
+    v1Minor = getRandomInt(450, 890);
+    v2Minor = getRandomInt(100, v1Minor - 20);
+  }
+
+  const ansMajor = v1Major - v2Major;
+  const ansMinor = v1Minor - v2Minor;
+  const ansStr = formatCompoundTerm(ansMajor, unitMajor, ansMinor, unitMinor);
+  const leftTerm = formatCompoundTerm(v1Major, unitMajor, v1Minor, unitMinor);
+  const rightTerm = formatCompoundTerm(v2Major, unitMajor, v2Minor, unitMinor);
+  return {
+    q: `${leftTerm} − ${rightTerm}`,
+    ans: ansStr,
+    type: 'comprehensive',
+    format: 'vertical',
+    desc: `${descPrefix} 뺄셈 세로셈`,
+    compoundMath: {
+      op: '-',
+      unitMajor,
+      unitMinor,
+      val1Major: v1Major,
+      val1Minor: v1Minor,
+      val2Major: v2Major,
+      val2Minor: v2Minor,
+      ansMajor,
+      ansMinor,
+    },
+    acceptedAnswers: [
+      ansStr,
+      `${ansMajor}${unitMajor} ${ansMinor}${unitMinor}`,
+      `${ansMajor}${unitMajor}${ansMinor}${unitMinor}`,
+      `${ansMajor}, ${ansMinor}`,
+    ],
+  };
+}
+
+// --------------------------------------------------------------------------
+// 9~12단계 [종합 파이프라인]
+// - 9단계(무게 종합)·10단계(들이 종합): 10문항 2×5 세로셈, 한 페이지당 2문항은
+//   의도적으로 큰 단위(L, kg, t) 생략 또는 작은 단위(mL, g, kg) 2자리 출제
+// - 11단계(단위 변환)·12단계(5단원 종합): 9문항 3×3 그리드
 // --------------------------------------------------------------------------
 export function generateComprehensiveQuestions(levelId: number): RawCapacityWeightQuestion[] {
   const list: RawCapacityWeightQuestion[] = [];
@@ -1419,32 +1553,96 @@ export function generateComprehensiveQuestions(levelId: number): RawCapacityWeig
   };
 
   if (levelId === 9) {
-    // 9단계: 무게 덧셈과 뺄셈 종합 (전 문항 세로셈)
-    // 1~7번: 받아올림/내림 없는 무게 덧셈·뺄셈 세로셈
+    // 9단계: 무게 덧셈과 뺄셈 종합 (10문항 세로셈 · kg/g + t/kg 혼합)
+    // 한 페이지당 2문항(3번, 6번)은 의도적으로 큰 단위 생략 또는 작은 단위 2자리 출제
+    const firstSpecialMode: 'missingMajor' | 'twoDigitMinor' =
+      Math.random() < 0.5 ? 'missingMajor' : 'twoDigitMinor';
+    const secondSpecialMode: 'missingMajor' | 'twoDigitMinor' =
+      firstSpecialMode === 'missingMajor' ? 'twoDigitMinor' : 'missingMajor';
+
+    // 1~2번: 기본 kg g 덧셈·뺄셈 (1번 예시풀이 대표 문항)
     pushUnique(genNoCarryWeightAdd);
     pushUnique(genNoBorrowWeightSub);
+    // 3번 [자릿수·단위 주의 #1]: kg g (kg 없거나 g 2자리)
+    pushUnique(() =>
+      makeCompoundVerticalQuestion({
+        unitMajor: 'kg',
+        unitMinor: 'g',
+        op: Math.random() < 0.5 ? '+' : '-',
+        mode: firstSpecialMode,
+        descPrefix: '무게',
+      })
+    );
+    // 4번: 기본 t kg 덧셈
+    pushUnique(() =>
+      makeCompoundVerticalQuestion({
+        unitMajor: 't',
+        unitMinor: 'kg',
+        op: '+',
+        mode: 'normal',
+        descPrefix: '무게(t·kg)',
+      })
+    );
+    // 5번: 기본 kg g 덧셈
     pushUnique(genNoCarryWeightAdd);
+    // 6번 [자릿수·단위 주의 #2]: t kg (t 없거나 kg 2자리)
+    pushUnique(() =>
+      makeCompoundVerticalQuestion({
+        unitMajor: 't',
+        unitMinor: 'kg',
+        op: Math.random() < 0.5 ? '+' : '-',
+        mode: secondSpecialMode,
+        descPrefix: '무게(t·kg)',
+      })
+    );
+    // 7번: 기본 t kg 뺄셈
+    pushUnique(() =>
+      makeCompoundVerticalQuestion({
+        unitMajor: 't',
+        unitMinor: 'kg',
+        op: '-',
+        mode: 'normal',
+        descPrefix: '무게(t·kg)',
+      })
+    );
+    // 8번: 기본 kg g 뺄셈
     pushUnique(genNoBorrowWeightSub);
-    pushUnique(genNoCarryWeightAdd);
-    pushUnique(genNoBorrowWeightSub);
-    pushUnique(genNoCarryWeightAdd);
-    // 8번: <도전> 받아올림 덧셈 세로셈
+    // 9번: <도전> 받아올림 덧셈 세로셈
     pushUnique(genCarryWeightAdd);
-    // 9번: <도전> 받아내림 뺄셈 세로셈
+    // 10번: <도전> 받아내림 뺄셈 세로셈
     pushUnique(genBorrowWeightSub);
   } else if (levelId === 10) {
-    // 10단계: 들이 덧셈과 뺄셈 종합 (전 문항 세로셈)
-    // 1~7번: 받아올림/내림 없는 들이 덧셈·뺄셈 세로셈
+    // 10단계: 들이 덧셈과 뺄셈 종합 (10문항 세로셈 · L/mL)
+    // 한 페이지당 2문항(3번: L 없음, 6번: mL 2자리)을 의도적으로 배치
     pushUnique(genNoCarryCapacityAdd);
     pushUnique(genNoBorrowCapacitySub);
-    pushUnique(genNoCarryCapacityAdd);
+    // 3번 [자릿수·단위 주의 #1]: L에 숫자가 없는 덧셈/뺄셈
+    pushUnique(() =>
+      makeCompoundVerticalQuestion({
+        unitMajor: 'L',
+        unitMinor: 'mL',
+        op: Math.random() < 0.5 ? '+' : '-',
+        mode: 'missingMajor',
+        descPrefix: '들이',
+      })
+    );
     pushUnique(genNoBorrowCapacitySub);
     pushUnique(genNoCarryCapacityAdd);
+    // 6번 [자릿수·단위 주의 #2]: mL가 2자리인 덧셈/뺄셈
+    pushUnique(() =>
+      makeCompoundVerticalQuestion({
+        unitMajor: 'L',
+        unitMinor: 'mL',
+        op: Math.random() < 0.5 ? '+' : '-',
+        mode: 'twoDigitMinor',
+        descPrefix: '들이',
+      })
+    );
     pushUnique(genNoBorrowCapacitySub);
     pushUnique(genNoCarryCapacityAdd);
-    // 8번: <도전> 받아올림 덧셈 세로셈
+    // 9번: <도전> 받아올림 덧셈 세로셈
     pushUnique(genCarryCapacityAdd);
-    // 9번: <도전> 받아내림 뺄셈 세로셈
+    // 10번: <도전> 받아내림 뺄셈 세로셈
     pushUnique(genBorrowCapacitySub);
   } else if (levelId === 11) {
     // 11단계: 들이와 무게 단위 변환 종합 (2번 10번 문항 형식의 가로 빈칸 네모)
@@ -1452,20 +1650,49 @@ export function generateComprehensiveQuestions(levelId: number): RawCapacityWeig
       pushUnique(() => genConversionQuestion(i));
     }
   } else {
-    // 12단계: 5단원 들이와 무게 종합 (오로지 9~11번 연산목표 범위 안에서만 출제)
-    // 1번: 무게 덧셈 (9번 범위, 받아올림 없음, 세로셈)
+    // 12단계: 5단원 들이와 무게 종합 (9문항 3×3)
+    const capSpecialMode: 'missingMajor' | 'twoDigitMinor' =
+      Math.random() < 0.5 ? 'missingMajor' : 'twoDigitMinor';
+    const wtSpecialMode: 'missingMajor' | 'twoDigitMinor' =
+      capSpecialMode === 'missingMajor' ? 'twoDigitMinor' : 'missingMajor';
+
+    // 1번: 무게 덧셈 (기본 세로셈)
     pushUnique(genNoCarryWeightAdd);
-    // 2번: 무게 뺄셈 (9번 범위, 받아내림 없음, 세로셈)
-    pushUnique(genNoBorrowWeightSub);
-    // 3번: 들이 덧셈 (10번 범위, 받아올림 없음, 세로셈)
+    // 2번: 무게 뺄셈/덧셈 (t·kg 또는 kg·g 자릿수·단위 주의 1문항)
+    pushUnique(() =>
+      Math.random() < 0.5
+        ? makeCompoundVerticalQuestion({
+            unitMajor: 't',
+            unitMinor: 'kg',
+            op: '-',
+            mode: wtSpecialMode,
+            descPrefix: '무게(t·kg)',
+          })
+        : makeCompoundVerticalQuestion({
+            unitMajor: 'kg',
+            unitMinor: 'g',
+            op: '-',
+            mode: wtSpecialMode,
+            descPrefix: '무게',
+          })
+    );
+    // 3번: 들이 덧셈 (기본 세로셈)
     pushUnique(genNoCarryCapacityAdd);
-    // 4번: 들이 뺄셈 (10번 범위, 받아내림 없음, 세로셈)
-    pushUnique(genNoBorrowCapacitySub);
-    // 5번: 무게 단위 변환 (11번 범위: 2번 10번과 동일한 g -> kg g 빈칸 네모)
+    // 4번: 들이 뺄셈/덧셈 (L 없음 또는 mL 2자리 자릿수·단위 주의 1문항)
+    pushUnique(() =>
+      makeCompoundVerticalQuestion({
+        unitMajor: 'L',
+        unitMinor: 'mL',
+        op: '-',
+        mode: capSpecialMode,
+        descPrefix: '들이',
+      })
+    );
+    // 5번: 무게 단위 변환 (g -> kg g)
     pushUnique(() => genConversionQuestion(2));
-    // 6번: 들이 단위 변환 (11번 범위: mL -> L mL 빈칸 네모)
+    // 6번: 들이 단위 변환 (mL -> L mL)
     pushUnique(() => genConversionQuestion(7));
-    // 7번: 무게/들이 단위 변환 (11번 범위: t -> kg 또는 복합 변환)
+    // 7번: 무게/들이 단위 변환 (t -> kg 또는 kg g -> g)
     pushUnique(() => (Math.random() < 0.5 ? genConversionQuestion(3) : genConversionQuestion(1)));
     // 8번: <도전> 받아올림 덧셈 세로셈 (무게/들이)
     pushUnique(() => (Math.random() < 0.5 ? genCarryWeightAdd() : genCarryCapacityAdd()));

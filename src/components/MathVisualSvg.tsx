@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { MathVisualSpec } from '../types/math';
+import { MathVisualExtendedSvg } from './MathVisualExtendedSvg';
 
 interface MathVisualSvgProps {
   spec: MathVisualSpec;
@@ -2601,5 +2602,5 @@ export const MathVisualSvg: React.FC<MathVisualSvgProps> = ({
     );
   }
 
-  return null;
+  return <MathVisualExtendedSvg spec={spec} showAnswer={showAnswer} compact={compact} />;
 };

@@ -37,30 +37,35 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
 
 
   // ----------------------------------------------------
-  // 0. COMPOUND UNIT VERTICAL MATH (들이/무게 복합 단위 세로셈: kg g, L mL)
+  // 0. COMPOUND UNIT VERTICAL MATH (들이/무게 복합 단위 세로셈: kg g, t kg, L mL)
+  // - 큰 단위(L, kg, t)가 0일 때는 숫자와 단위 칸을 깔끔하게 비워 자리 정렬 유지
+  // - 작은 단위(mL, g, kg)가 2자리여도 고정폭 우측정렬로 백·십·일의 자리 정확히 맞춤
   // ----------------------------------------------------
   if (problem.compoundMath) {
     const c = problem.compoundMath;
     const compoundOp = c.op === '-' ? '−' : c.op;
+    const majorUnitW = c.unitMajor.length >= 2 ? 'min-w-[24px]' : 'min-w-[14px]';
+    const minorUnitW = c.unitMinor.length >= 2 ? 'min-w-[28px]' : 'min-w-[14px]';
+    const majorValW = 'min-w-[26px] sm:min-w-[30px]';
+    const minorValW = 'min-w-[42px] sm:min-w-[46px]';
+
     if (workbookStyle) {
-      const majorUnitW = c.unitMajor.length >= 2 ? 'min-w-[22px]' : 'min-w-[14px]';
-      const minorUnitW = c.unitMinor.length >= 2 ? 'min-w-[26px]' : 'min-w-[14px]';
       return (
         <div className="inline-flex flex-col items-end select-none font-sans tabular-nums py-0.5">
           {/* Top Operand */}
           <div className={`flex items-baseline justify-end ${digitTextSize} font-medium text-[#111827] leading-snug`}>
             <span className="w-5 mr-1 shrink-0" />
-            <span className="inline-block min-w-[28px] sm:min-w-[32px] text-right tabular-nums font-medium text-[#111827]">
-              {c.val1Major}
+            <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+              {c.val1Major > 0 ? c.val1Major : ''}
             </span>
-            <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
-              {c.unitMajor}
+            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
+              {c.val1Major > 0 ? c.unitMajor : ''}
             </span>
-            <span className="inline-block min-w-[44px] sm:min-w-[48px] text-right tabular-nums font-medium text-[#111827]">
-              {c.val1Minor}
+            <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+              {c.val1Minor > 0 ? c.val1Minor : ''}
             </span>
-            <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
-              {c.unitMinor}
+            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+              {c.val1Minor > 0 ? c.unitMinor : ''}
             </span>
           </div>
 
@@ -69,17 +74,17 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
             <span className={`w-5 mr-1 shrink-0 text-center text-[#111827] font-sans font-medium ${digitTextSize} select-none`}>
               {compoundOp}
             </span>
-            <span className="inline-block min-w-[28px] sm:min-w-[32px] text-right tabular-nums font-medium text-[#111827]">
-              {c.val2Major}
+            <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+              {c.val2Major > 0 ? c.val2Major : ''}
             </span>
-            <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
-              {c.unitMajor}
+            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
+              {c.val2Major > 0 ? c.unitMajor : ''}
             </span>
-            <span className="inline-block min-w-[44px] sm:min-w-[48px] text-right tabular-nums font-medium text-[#111827]">
-              {c.val2Minor}
+            <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+              {c.val2Minor > 0 ? c.val2Minor : ''}
             </span>
-            <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
-              {c.unitMinor}
+            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+              {c.val2Minor > 0 ? c.unitMinor : ''}
             </span>
           </div>
 
@@ -89,25 +94,25 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
           {/* Answer Row: aligned unit columns with clean writing space */}
           <div className="flex items-center justify-end min-h-[34px]">
             <span className="w-5 mr-1 shrink-0" />
-            <span className="inline-flex items-center justify-end min-w-[28px] sm:min-w-[32px] h-[30px] border-b border-dashed border-stone-300 print:border-stone-400">
-              {showAnswer && (
+            <span className={`inline-flex items-center justify-end ${majorValW} h-[30px] border-b border-dashed border-stone-300 print:border-stone-400`}>
+              {showAnswer && c.ansMajor > 0 && (
                 <span className={`tabular-nums ${digitTextSize} ${WORKSHEET_STYLE.answerText}`}>
                   {c.ansMajor}
                 </span>
               )}
             </span>
-            <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
-              {c.unitMajor}
+            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
+              {!showAnswer || c.ansMajor > 0 ? c.unitMajor : ''}
             </span>
-            <span className="inline-flex items-center justify-end min-w-[44px] sm:min-w-[48px] h-[30px] border-b border-dashed border-stone-300 print:border-stone-400">
-              {showAnswer && (
+            <span className={`inline-flex items-center justify-end ${minorValW} h-[30px] border-b border-dashed border-stone-300 print:border-stone-400`}>
+              {showAnswer && c.ansMinor > 0 && (
                 <span className={`tabular-nums ${digitTextSize} ${WORKSHEET_STYLE.answerText}`}>
                   {c.ansMinor}
                 </span>
               )}
             </span>
-            <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
-              {c.unitMinor}
+            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+              {!showAnswer || c.ansMinor > 0 ? c.unitMinor : ''}
             </span>
           </div>
         </div>
@@ -118,20 +123,38 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
       <div className="inline-flex flex-col items-end select-none font-sans tabular-nums py-1">
         {/* Top Operand */}
         <div className={`flex items-baseline justify-end ${digitTextSize} font-medium text-[#111827]`}>
-          <span className="w-5 sm:w-6 mr-1"></span>
-          <span className="tabular-nums font-medium text-[#111827]">{c.val1Major}</span>
-          <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4`}>{c.unitMajor}</span>
-          <span className="tabular-nums font-medium text-[#111827]">{c.val1Minor}</span>
-          <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1`}>{c.unitMinor}</span>
+          <span className="w-5 sm:w-6 mr-1 shrink-0" />
+          <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            {c.val1Major > 0 ? c.val1Major : ''}
+          </span>
+          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
+            {c.val1Major > 0 ? c.unitMajor : ''}
+          </span>
+          <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            {c.val1Minor > 0 ? c.val1Minor : ''}
+          </span>
+          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+            {c.val1Minor > 0 ? c.unitMinor : ''}
+          </span>
         </div>
 
         {/* Bottom Operand */}
         <div className={`flex items-baseline justify-end ${digitTextSize} font-medium text-[#111827]`}>
-          <span className={`w-5 sm:w-6 mr-1 text-center text-[#111827] font-sans font-medium ${digitTextSize} select-none`}>{compoundOp}</span>
-          <span className="tabular-nums font-medium text-[#111827]">{c.val2Major}</span>
-          <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4`}>{c.unitMajor}</span>
-          <span className="tabular-nums font-medium text-[#111827]">{c.val2Minor}</span>
-          <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1`}>{c.unitMinor}</span>
+          <span className={`w-5 sm:w-6 mr-1 shrink-0 text-center text-[#111827] font-sans font-medium ${digitTextSize} select-none`}>
+            {compoundOp}
+          </span>
+          <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            {c.val2Major > 0 ? c.val2Major : ''}
+          </span>
+          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
+            {c.val2Major > 0 ? c.unitMajor : ''}
+          </span>
+          <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            {c.val2Minor > 0 ? c.val2Minor : ''}
+          </span>
+          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+            {c.val2Minor > 0 ? c.unitMinor : ''}
+          </span>
         </div>
 
         {/* Dividing Line */}
@@ -141,14 +164,22 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
         <div className={`flex items-baseline justify-end min-h-[34px] ${digitTextSize} ${WORKSHEET_STYLE.answerText} tracking-normal`}>
           {showAnswer ? (
             <>
-              <span className="w-5 sm:w-6 mr-1"></span>
-              <span className="tabular-nums font-medium">{c.ansMajor}</span>
-              <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4`}>{c.unitMajor}</span>
-              <span className="tabular-nums font-medium">{c.ansMinor}</span>
-              <span className={`font-sans ${digitTextSize} font-medium text-[#111827] ml-1`}>{c.unitMinor}</span>
+              <span className="w-5 sm:w-6 mr-1 shrink-0" />
+              <span className={`inline-block ${majorValW} text-right tabular-nums font-medium`}>
+                {c.ansMajor > 0 ? c.ansMajor : ''}
+              </span>
+              <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
+                {c.ansMajor > 0 ? c.unitMajor : ''}
+              </span>
+              <span className={`inline-block ${minorValW} text-right tabular-nums font-medium`}>
+                {c.ansMinor > 0 ? c.ansMinor : ''}
+              </span>
+              <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+                {c.ansMinor > 0 ? c.unitMinor : ''}
+              </span>
             </>
           ) : (
-            <div className="h-8"></div>
+            <div className="h-8" />
           )}
         </div>
       </div>

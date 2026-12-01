@@ -19,6 +19,7 @@ export const UNIT4_FRACTION_DATA = {
     { id: 8, name: '분수의 크기 비교 (분모가 같은 분수)', sub: '진분수·가분수 크기 비교' },
     { id: 9, name: '분수의 크기 비교 (대분수와 가분수)', sub: '바꾸어 크기 비교' },
     { id: 100, stepId: 'unit4_step_numberline', name: '[특화] 분수와 수직선', sub: '수직선에서 진분수·가분수·대분수 읽고 표시하기' },
+    { id: 13, name: '[종합] 분수만큼은 얼마 (10의 3/5)', sub: '묶음 그림(1~3번)과 식(4~9번)으로 분수만큼의 수 구하기' },
     { id: 10, name: '[종합] 가분수 ↔ 대분수', sub: '대분수 ↔ 가분수 변환 믹스' },
     { id: 11, name: '[종합] 분수의 크기 비교', sub: '진분수·가분수·대분수 비교 믹스' },
     { id: 12, name: '[종합] 4단원 분수 전체', sub: '분수 전 과정 총괄' }
@@ -648,7 +649,8 @@ export function generateTargetQuestion(levelId: number): RawFractionQuestion {
       const rem = getRandomInt(1, denom - 1);
       const impNumExact = natural * denom + rem;
       const offset = pickRandom([-2, -1, 0, 1, 2]);
-      const impNumTarget = Math.max(1, impNumExact + offset);
+      // 반드시 가분수(분자 >= 분모)가 되도록 보정
+      const impNumTarget = Math.max(denom, impNumExact + offset);
       const isMixFirst = Math.random() < 0.5;
 
       let comp: string;
@@ -703,16 +705,149 @@ export function generateComprehensiveQuestions(levelId: number): RawFractionQues
     list.push(candidate);
   };
 
+  if (levelId === 13) {
+    // [종합] 분수만큼은 얼마 (10의 3/5):
+    // 1~3번: 묶음으로 묶어놓은 그림 포함 (partGroups: 0, showGroupBoxes: true)
+    // 4~9번: 그림 없이 식으로 계산 (4번은 예시풀이 적용 대상)
+    const visualDenoms = shuffleArray([5, 4, 3]);
+    const visualShapes = shuffleArray<FractionVisualShape>([
+      'circle',
+      'apple',
+      'candy',
+      'strawberry',
+      'square',
+    ]);
+
+    for (let i = 0; i < 3; i++) {
+      const denom = visualDenoms[i];
+      const shape = visualShapes[i];
+      let candidate: RawFractionQuestion | null = null;
+      for (let att = 0; att < 30; att++) {
+        const groupSize = getRandomInt(2, 4);
+        const total = denom * groupSize;
+        const num = getRandomInt(2, denom - 1);
+        const q = `${total}의 ${num}/${denom}${eunNeun(num)} 얼마인가요?`;
+        if (!seen.has(q)) {
+          candidate = {
+            q,
+            ans: groupSize * num,
+            type: 'comprehensive',
+            desc: '묶음 그림으로 분수만큼 구하기',
+            visual: {
+              kind: 'grouped',
+              shape,
+              totalCount: total,
+              filledCount: 0,
+              groupSize,
+              totalGroups: denom,
+              partGroups: 0,
+              showGroupBoxes: true,
+            },
+          };
+          break;
+        }
+      }
+      if (!candidate) {
+        const groupSize = 2;
+        const total = denom * groupSize;
+        const num = Math.min(3, denom - 1);
+        candidate = {
+          q: `${total}의 ${num}/${denom}${eunNeun(num)} 얼마인가요?`,
+          ans: groupSize * num,
+          type: 'comprehensive',
+          desc: '묶음 그림으로 분수만큼 구하기',
+          visual: {
+            kind: 'grouped',
+            shape,
+            totalCount: total,
+            filledCount: 0,
+            groupSize,
+            totalGroups: denom,
+            partGroups: 0,
+            showGroupBoxes: true,
+          },
+        };
+      }
+      seen.add(candidate.q);
+      list.push(candidate);
+    }
+
+    // 4번(예시풀이 대표 문항): 친숙한 수(분모 4~6, 한 묶음 2~4)로 그림 없이 출제
+    // 5~9번: 분모 3~9 범위로 다양하게 그림 없이 출제
+    for (let i = 3; i < 9; i++) {
+      const isExampleSlot = i === 3;
+      let candidate: RawFractionQuestion | null = null;
+      for (let att = 0; att < 40; att++) {
+        const denom = isExampleSlot ? pickRandom([5, 4, 6]) : getRandomInt(3, 9);
+        const maxMult = denom >= 8 ? 5 : denom >= 6 ? 6 : 7;
+        const mult = isExampleSlot ? getRandomInt(2, 4) : getRandomInt(2, maxMult);
+        const num = getRandomInt(2, denom - 1);
+        const total = denom * mult;
+        const q = `${total}의 ${num}/${denom}${eunNeun(num)} 얼마인가요?`;
+        if (!seen.has(q)) {
+          candidate = {
+            q,
+            ans: mult * num,
+            type: 'comprehensive',
+            desc: '식으로 분수만큼 구하기',
+          };
+          break;
+        }
+      }
+      if (!candidate) {
+        const denom = 5 + (i % 4);
+        const mult = 2 + (i % 3);
+        const num = 2;
+        const total = denom * mult;
+        candidate = {
+          q: `${total}의 ${num}/${denom}${eunNeun(num)} 얼마인가요?`,
+          ans: mult * num,
+          type: 'comprehensive',
+          desc: '식으로 분수만큼 구하기',
+        };
+      }
+      seen.add(candidate.q);
+      list.push(candidate);
+    }
+
+    return list;
+  }
+
   if (levelId === 10) {
-    // ⑩ 분수로 바꾸기 종합: 6단계(대분수->가분수) 5문항, 7단계(가분수->대분수/자연수) 4문항
-    for (let i = 0; i < 9; i++) {
+    // ⑩ 분수로 바꾸기 종합:
+    // 1번 고정: 대분수 → 가분수 (가분수로 바꾸기)
+    // 2번 고정: 가분수 → 대분수 (대분수로 바꾸기, 나머지 != 0 보장해 예시풀이 의미 극대화)
+    // 3~9번: 6단계·7단계 교차 출제
+    pushUniqueStep(6);
+
+    const makeGuaranteedImproperToMixed = (): RawFractionQuestion => {
+      const denom = getRandomInt(3, 8);
+      const natural = getRandomInt(1, 4);
+      const rem = getRandomInt(1, denom - 1);
+      const num = natural * denom + rem;
+      return {
+        q: `대분수로 바꾸기\n${num}/${denom} =`,
+        ans: `${natural}과 ${rem}/${denom}`,
+        type: 'comprehensive',
+        desc: '가분수 ➔ 대분수',
+      };
+    };
+    let q2 = makeGuaranteedImproperToMixed();
+    for (let att = 0; att < 30 && seen.has(q2.q); att++) {
+      q2 = makeGuaranteedImproperToMixed();
+    }
+    seen.add(q2.q);
+    list.push(q2);
+
+    for (let i = 2; i < 9; i++) {
       const targetStep = (i % 2 === 0) ? 6 : 7;
       pushUniqueStep(targetStep);
     }
   } else if (levelId === 11) {
-    // ⑪ 분수 크기 비교 종합: 8단계(분모 같은) 5문항, 9단계(대분수 vs 가분수) 4문항
+    // ⑪ 분수 크기 비교 종합:
+    // 1번 고정: 어려운 '가분수 vs 대분수'(9단계)를 배치해 예시풀이가 실질적으로 도움되게 구성
     for (let i = 0; i < 9; i++) {
-      const targetStep = (i % 2 === 0) ? 8 : 9;
+      const targetStep = (i % 2 === 0) ? 9 : 8;
       pushUniqueStep(targetStep);
     }
   } else {

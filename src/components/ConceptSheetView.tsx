@@ -124,14 +124,16 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
           ))}
         </div>
 
-        {/* Compact Self-Study Memo Box at bottom */}
-        <div className="rounded-[4px] border border-dashed border-[#B6C7DE] px-3 py-2 print:py-1.5 bg-[#FAFBFD]">
-          <div className="flex items-center justify-between mb-1">
+        {/* Self-Study Memo Box at bottom (expands smoothly to fill remaining A4 height) */}
+        <div className="flex-1 flex flex-col rounded-[4px] border border-dashed border-[#B6C7DE] px-3 py-2 print:py-1.5 bg-[#FAFBFD] min-h-[96px]">
+          <div className="flex items-center justify-between mb-1 shrink-0">
             <span className="text-[11px] print:text-[10px] font-bold text-[#132B4F]">
               메모
             </span>
           </div>
-          <div className="space-y-4 print:space-y-4 pt-1.5 pb-0.5">
+          <div className="flex-1 flex flex-col justify-evenly gap-3 py-1">
+            <div className="border-b border-dotted border-[#C8D8EC]" />
+            <div className="border-b border-dotted border-[#C8D8EC]" />
             <div className="border-b border-dotted border-[#C8D8EC]" />
             <div className="border-b border-dotted border-[#C8D8EC]" />
           </div>
@@ -139,11 +141,8 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
       </div>
 
       {/* Footer Note */}
-      <footer className="mt-1.5 pt-1 border-t border-[#E5EDF6] flex items-center justify-between gap-2 text-[10.5px] font-medium text-[#5A708D] print:text-[8.5px] print:mt-1 print:pt-1">
-        <span>해볼수학 haebol.com</span>
-        <span className="text-[10px] print:text-[8px] text-[#7D91AB]">
-          더 많은 개념학습과 카드인쇄는 jm.haebol.com
-        </span>
+      <footer className="font-body mt-1.5 pt-1 flex items-center justify-end text-right text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] print:mt-1 print:pt-0.5">
+        <span>© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산</span>
       </footer>
     </div>
   );

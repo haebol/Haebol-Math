@@ -43,6 +43,46 @@ import { generateUnit_6_1_6_Problems } from './unit6_6_1_CuboidVolumeArea';
 import { generateUnit_6_2_1_Problems } from './unit1_6_2_FractionDivFrac';
 import { generateUnit_6_2_2_Problems } from './unit2_6_2_DecimalDivDec';
 import { generateUnit_6_2_5_Problems } from './unit5_6_2_CircleArea';
+import {
+  generateUnit_1_1_1_Problems,
+  generateUnit_1_1_4_Problems,
+  generateUnit_1_1_5_Problems,
+  generateUnit_1_2_1_Problems,
+  generateUnit_2_1_1_Problems,
+  generateUnit_2_2_1_Problems,
+  generateUnit_4_1_1_Problems,
+} from './unitsNumMeasure_1_4';
+import {
+  generateUnit_1_1_2_Problems,
+  generateUnit_1_2_3_Problems,
+  generateUnit_2_1_2_Problems,
+  generateUnit_4_1_4_Problems,
+  generateUnit_4_2_2_Problems,
+  generateUnit_4_2_4_Problems,
+  generateUnit_4_2_6_Problems,
+} from './unitsGeo_1_4';
+import {
+  generateUnit_5_2_3_Problems,
+  generateUnit_5_2_5_Problems,
+  generateUnit_6_1_2_Problems,
+  generateUnit_6_2_3_Problems,
+  generateUnit_6_2_6_Problems,
+} from './unitsGeo_5_6';
+import {
+  generateUnit_2_1_5_Problems,
+  generateUnit_2_2_5_Problems,
+  generateUnit_2_2_6_Problems,
+  generateUnit_4_1_5_Problems,
+  generateUnit_4_1_6_Problems,
+  generateUnit_4_2_5_Problems,
+} from './unitsDataPattern_2_4';
+import {
+  generateUnit_5_1_3_Problems,
+  generateUnit_5_2_6_Problems,
+  generateUnit_6_1_4_Problems,
+  generateUnit_6_1_5_Problems,
+  generateUnit_6_2_4_Problems,
+} from './unitsDataRatio_5_6';
 import { getGrade2Worksheet, convertGrade2WorksheetToProblems } from './multiplicationGrade2';
 import {
   generateSpecialStepProblems,
@@ -184,6 +224,36 @@ const COMPREHENSIVE_START_RULES: ReadonlyArray<readonly [string, number, number?
   ['unit_6_2_1_step', 7, 6201],
   ['unit_6_2_2_step', 7, 6202],
   ['unit_6_2_5_step', 7, 6205],
+  ['unit_1_1_1_step', 6, 1101],
+  ['unit_1_1_2_step', 5, 1102],
+  ['unit_1_1_4_step', 5, 1104],
+  ['unit_1_1_5_step', 6, 1105],
+  ['unit_1_2_1_step', 6, 1201],
+  ['unit_1_2_3_step', 5, 1203],
+  ['unit_2_1_1_step', 6, 2101],
+  ['unit_2_1_2_step', 6, 2102],
+  ['unit_2_1_5_step', 5, 2105],
+  ['unit_2_2_1_step', 6, 2201],
+  ['unit_2_2_5_step', 5, 2205],
+  ['unit_2_2_6_step', 5, 2206],
+  ['unit_4_1_1_step', 7, 4101],
+  ['unit_4_1_4_step', 6, 4104],
+  ['unit_4_1_5_step', 5, 4105],
+  ['unit_4_1_6_step', 6, 4106],
+  ['unit_4_2_2_step', 6, 4202],
+  ['unit_4_2_4_step', 7, 4204],
+  ['unit_4_2_5_step', 5, 4205],
+  ['unit_4_2_6_step', 6, 4206],
+  ['unit_5_1_3_step', 6, 5103],
+  ['unit_5_2_3_step', 6, 5203],
+  ['unit_5_2_5_step', 6, 5205],
+  ['unit_5_2_6_step', 6, 5206],
+  ['unit_6_1_2_step', 6, 6102],
+  ['unit_6_1_4_step', 6, 6104],
+  ['unit_6_1_5_step', 6, 6105],
+  ['unit_6_2_3_step', 6, 6203],
+  ['unit_6_2_4_step', 6, 6204],
+  ['unit_6_2_6_step', 6, 6206],
 ];
 
 /**
@@ -287,6 +357,36 @@ const UNIT_PREFIX_GENERATORS: ReadonlyArray<readonly [string, (stepId: string) =
   ['unit_6_2_1_', generateUnit_6_2_1_Problems],
   ['unit_6_2_2_', generateUnit_6_2_2_Problems],
   ['unit_6_2_5_', generateUnit_6_2_5_Problems],
+  ['unit_1_1_1_', generateUnit_1_1_1_Problems],
+  ['unit_1_1_2_', generateUnit_1_1_2_Problems],
+  ['unit_1_1_4_', generateUnit_1_1_4_Problems],
+  ['unit_1_1_5_', generateUnit_1_1_5_Problems],
+  ['unit_1_2_1_', generateUnit_1_2_1_Problems],
+  ['unit_1_2_3_', generateUnit_1_2_3_Problems],
+  ['unit_2_1_1_', generateUnit_2_1_1_Problems],
+  ['unit_2_1_2_', generateUnit_2_1_2_Problems],
+  ['unit_2_1_5_', generateUnit_2_1_5_Problems],
+  ['unit_2_2_1_', generateUnit_2_2_1_Problems],
+  ['unit_2_2_5_', generateUnit_2_2_5_Problems],
+  ['unit_2_2_6_', generateUnit_2_2_6_Problems],
+  ['unit_4_1_1_', generateUnit_4_1_1_Problems],
+  ['unit_4_1_4_', generateUnit_4_1_4_Problems],
+  ['unit_4_1_5_', generateUnit_4_1_5_Problems],
+  ['unit_4_1_6_', generateUnit_4_1_6_Problems],
+  ['unit_4_2_2_', generateUnit_4_2_2_Problems],
+  ['unit_4_2_4_', generateUnit_4_2_4_Problems],
+  ['unit_4_2_5_', generateUnit_4_2_5_Problems],
+  ['unit_4_2_6_', generateUnit_4_2_6_Problems],
+  ['unit_5_1_3_', generateUnit_5_1_3_Problems],
+  ['unit_5_2_3_', generateUnit_5_2_3_Problems],
+  ['unit_5_2_5_', generateUnit_5_2_5_Problems],
+  ['unit_5_2_6_', generateUnit_5_2_6_Problems],
+  ['unit_6_1_2_', generateUnit_6_1_2_Problems],
+  ['unit_6_1_4_', generateUnit_6_1_4_Problems],
+  ['unit_6_1_5_', generateUnit_6_1_5_Problems],
+  ['unit_6_2_3_', generateUnit_6_2_3_Problems],
+  ['unit_6_2_4_', generateUnit_6_2_4_Problems],
+  ['unit_6_2_6_', generateUnit_6_2_6_Problems],
   ['unit1_', generateUnit1Problems],
   ['unit3_', generateUnit3Problems],
   ['unit4_', generateUnit4Problems],
@@ -1504,11 +1604,14 @@ function getProblemDedupKey(p: Problem): string {
 export function generateFocusedDrillProblems(target: TargetAnalysis): Problem[] {
   const firstBatch = generateCumulativeProblems(target);
 
-  // Grade 2 multiplication, all 17 [특화] steps (2x4 8문항), and all 3x3 [종합] sheets (9문항) keep their native layout & count
+  // Grade 2 multiplication, all 17 [특화] steps (2x4 8문항), all 3x3 [종합] sheets (9문항),
+  // and 2x5 comprehensive sheets (unit5_step09/unit5_step10) keep their native curated layout & count
   if (
     target.id.startsWith('g2_') ||
     isSpecial2x4Target(target) ||
-    isComprehensive3x3Target(target)
+    isComprehensive3x3Target(target) ||
+    target.id === 'unit5_step09' ||
+    target.id === 'unit5_step10'
   ) {
     return firstBatch;
   }

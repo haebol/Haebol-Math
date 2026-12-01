@@ -19,7 +19,7 @@ export const WORKSHEET_STYLE = {
   size3x3: 'text-[17px] sm:text-[17.5px] print:text-[14.5px]',
   wordSize2x5: 'text-[17.5px] sm:text-[18px] print:text-[15px]',
   wordSize3x3: 'text-[16px] sm:text-[16.5px] print:text-[13.5px]',
-  answerText: 'font-medium text-[#1D4ED8]',
+  answerText: 'worksheet-answer-value font-medium text-[#1D4ED8]',
 
   // 상하정렬 고정값 (유지)
   vertical: {

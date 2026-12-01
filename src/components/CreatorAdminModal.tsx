@@ -3,36 +3,31 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArrowLeft,
   Lock,
-  Unlock,
   Download,
-  Upload,
   FileText,
   Copy,
   Check,
-  Link2,
-  Layers,
-  Repeat,
-  BookOpen,
-  Sparkles,
-  GitBranch,
   KeyRound,
   PenTool,
-  Search,
+  RotateCcw,
   X,
-  ChevronUp,
-  ChevronDown,
   Eye,
   EyeOff,
   RefreshCw,
+  BookOpen,
+  Layers,
+  Repeat,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
-  SlidersHorizontal,
-  DatabaseBackup,
-  RotateCcw,
-  LayoutGrid,
+  SearchCheck,
+  PanelLeftOpen,
+  PanelLeftClose,
+  ClipboardList,
 } from 'lucide-react';
 import {
   GRADE_TERM_TABS,
@@ -40,33 +35,47 @@ import {
   QuickUnitConfig,
 } from '../services/unitCatalog';
 import {
+  computeMasterCurriculumStats,
+  getMasterCurriculumBySemester,
+} from '../services/masterCurriculum';
+import {
   AdminCatalogConfig,
-  CURRICULUM_DOMAINS,
-  CurriculumDomainId,
-  DEFAULT_ADMIN_CONFIG,
-  applyStepOrder,
-  applyUnitOrder,
-  getPublicCatalogSummary,
-  getUnitDomain,
   isPublicUnitOpen,
-  makeUnitKey,
-  moveStepOrderConfig,
-  moveUnitOrderConfig,
-  parseAdminConfigJson,
 } from '../services/adminConfig';
 import { generateProblemsByMode, WorksheetMode } from '../services/generator';
 import {
   getGrade2Worksheet,
   Grade2WorksheetData,
 } from '../services/multiplicationGrade2';
-import { getUnitConceptSheet } from '../services/conceptSheets';
-import { WorksheetHeaderConfig } from '../services/teacherPrefs';
+import {
+  getUnitConceptSheet,
+  getG2DrillSplitConceptSheet,
+  UnitConceptSheetConfig,
+} from '../services/conceptSheets';
+import { DEFAULT_HEADER_CONFIG, WorksheetHeaderConfig } from '../services/teacherPrefs';
 import { Problem, TargetAnalysis } from '../types/math';
 import { CreatorBlogTab, UnitPdfProgress } from './CreatorBlogTab';
+import {
+  VacationBundleExportPayload,
+  VacationBundleTab,
+} from './VacationBundleTab';
 import { WorksheetView } from './WorksheetView';
 import { ConceptSheetView } from './ConceptSheetView';
+import { CurriculumMasterPaper } from './CurriculumMasterPaper';
 
 export type PdfExportVariant = 'blank' | 'filled_answers' | 'bottom_strip';
+type AdminTabId = 'preview' | 'vacation' | 'blog' | 'pdf' | 'plan';
+type G2ConceptVariant = 'default' | '2-5' | '6-9';
+type PlanSubTabId = 'paper' | 'memo';
+
+interface AdminPreviewState {
+  gradeTerm: string;
+  unitId: number;
+  mode: WorksheetMode;
+  stepId: string;
+  isConcept: boolean;
+  g2ConceptVariant: G2ConceptVariant;
+}
 
 interface CreatorAdminModalProps {
   isOpen: boolean;
@@ -80,20 +89,30 @@ interface CreatorAdminModalProps {
     gradeTerm: string,
     unit: QuickUnitConfig,
     mode: WorksheetMode,
-    includeAnswers: boolean
+    includeAnswers: boolean,
+    bundleLabel?: string,
+    customConceptSheet?: UnitConceptSheetConfig
   ) => void;
   isExportingUnitPdf: boolean;
   unitPdfProgress: UnitPdfProgress | null;
-  adminConfig: AdminCatalogConfig;
-  onUpdateAdminConfig: (next: AdminCatalogConfig) => void;
-  headerConfig: WorksheetHeaderConfig;
-  onOpenInLearnerView: (gradeTerm: string, target: TargetAnalysis, mode: WorksheetMode) => void;
+  adminConfig?: AdminCatalogConfig;
+  onUpdateAdminConfig?: (next: AdminCatalogConfig) => void;
+  headerConfig?: WorksheetHeaderConfig;
+  onOpenInLearnerView?: (gradeTerm: string, target: TargetAnalysis, mode: WorksheetMode) => void;
+  onPrintVacationBundle?: (payload: VacationBundleExportPayload) => void;
+  onExportVacationBundlePdf?: (payload: VacationBundleExportPayload) => void;
 }
 
 const PIN_STORAGE_KEY = 'hb_creator_pin_v1';
+const ADMIN_UNLOCKED_SESSION_KEY = 'hb_creator_unlocked_v1';
+const ADMIN_ACTIVE_TAB_KEY = 'hb_admin_active_tab_v2';
+const ADMIN_PREVIEW_STATE_KEY = 'hb_admin_preview_state_v1';
+const ADMIN_PREVIEW_MENU_OPEN_KEY = 'hb_admin_preview_menu_open_v1';
+const ADMIN_PLAN_SUBTAB_KEY = 'hb_admin_plan_subtab_v1';
+const ADMIN_PLAN_MEMO_KEY = 'hb_admin_plan_memo_v1';
 const DEFAULT_PIN = '0000';
 
-const PLAN_PLAIN_TEXT = `[해볼 에듀 통합 제작·배포 기획안]
+const DEFAULT_PLAN_TEXT = `[해볼 에듀 통합 제작·배포 기획안]
 
 1. 전체 서비스 구조 (허브 중심 통합 운영)
 - 허브 웹주소(해볼클래스)를 진입점으로 삼아 4개 핵심 서비스를 하나로 연결:
@@ -117,18 +136,6 @@ const PLAN_PLAIN_TEXT = `[해볼 에듀 통합 제작·배포 기획안]
 - GitHub 무료 비공개(Private) 저장소로 정기 백업 및 필요 시 계정 간 통째 이전 활용
 - 추후 앱이 5개 이상 늘어나면 GitHub + Vercel 무료 정적 배포로 공식 주소 제한 해소`;
 
-const DOMAIN_BADGE_STYLE: Record<CurriculumDomainId, string> = {
-  calc: 'bg-[#E8F1FC] text-[#1D4ED8] border-[#C6DCF7]',
-  measure: 'bg-[#ECFDF5] text-[#047857] border-[#BBF7D0]',
-  geometry_data: 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]',
-};
-
-const DOMAIN_SHORT_NAME: Record<CurriculumDomainId, string> = {
-  calc: '연산',
-  measure: '측정',
-  geometry_data: '도형·자료',
-};
-
 function getStoredPin(): string {
   try {
     return localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
@@ -136,6 +143,108 @@ function getStoredPin(): string {
     return DEFAULT_PIN;
   }
 }
+
+function getSessionUnlocked(): boolean {
+  try {
+    return sessionStorage.getItem(ADMIN_UNLOCKED_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setSessionUnlocked(unlocked: boolean): void {
+  try {
+    if (unlocked) {
+      sessionStorage.setItem(ADMIN_UNLOCKED_SESSION_KEY, '1');
+    } else {
+      sessionStorage.removeItem(ADMIN_UNLOCKED_SESSION_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadActiveTab(): AdminTabId {
+  try {
+    const saved = localStorage.getItem(ADMIN_ACTIVE_TAB_KEY);
+    if (
+      saved === 'preview' ||
+      saved === 'vacation' ||
+      saved === 'blog' ||
+      saved === 'pdf' ||
+      saved === 'plan'
+    ) {
+      return saved;
+    }
+    return 'preview';
+  } catch {
+    return 'preview';
+  }
+}
+
+function loadPreviewState(fallbackGrade: string, fallbackUnitId: number): AdminPreviewState {
+  const defaults: AdminPreviewState = {
+    gradeTerm: fallbackGrade,
+    unitId: fallbackUnitId,
+    mode: 'cumulative',
+    stepId: '',
+    isConcept: false,
+    g2ConceptVariant: 'default',
+  };
+  try {
+    const raw = localStorage.getItem(ADMIN_PREVIEW_STATE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<AdminPreviewState>;
+    const validGrade = GRADE_TERM_TABS.some(t => t.id === parsed.gradeTerm)
+      ? (parsed.gradeTerm as string)
+      : fallbackGrade;
+    const validMode: WorksheetMode = parsed.mode === 'drill' ? 'drill' : 'cumulative';
+    const validVariant: G2ConceptVariant =
+      parsed.g2ConceptVariant === '2-5' || parsed.g2ConceptVariant === '6-9'
+        ? parsed.g2ConceptVariant
+        : 'default';
+    return {
+      gradeTerm: validGrade,
+      unitId: typeof parsed.unitId === 'number' ? parsed.unitId : fallbackUnitId,
+      mode: validMode,
+      stepId: typeof parsed.stepId === 'string' ? parsed.stepId : '',
+      isConcept: Boolean(parsed.isConcept),
+      g2ConceptVariant: validVariant,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePreviewState(state: AdminPreviewState): void {
+  try {
+    localStorage.setItem(ADMIN_PREVIEW_STATE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadPlanMemo(): string {
+  try {
+    const saved = localStorage.getItem(ADMIN_PLAN_MEMO_KEY);
+    return saved !== null ? saved : DEFAULT_PLAN_TEXT;
+  } catch {
+    return DEFAULT_PLAN_TEXT;
+  }
+}
+
+const ADMIN_TABS: Array<{
+  id: AdminTabId;
+  label: string;
+  mobileLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'preview', label: '학습지 검수', mobileLabel: '검수', icon: SearchCheck },
+  { id: 'vacation', label: '방학용 묶음', mobileLabel: '방학', icon: BookOpen },
+  { id: 'blog', label: '블로그', mobileLabel: '블로그', icon: PenTool },
+  { id: 'pdf', label: 'PDF 저장', mobileLabel: 'PDF', icon: Download },
+  { id: 'plan', label: '현황·메모', mobileLabel: '현황', icon: ClipboardList },
+];
 
 export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   isOpen,
@@ -148,159 +257,183 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   onExportUnitPdf,
   isExportingUnitPdf,
   unitPdfProgress,
-  adminConfig,
-  onUpdateAdminConfig,
-  headerConfig,
+  headerConfig = DEFAULT_HEADER_CONFIG,
   onOpenInLearnerView,
+  onPrintVacationBundle,
+  onExportVacationBundlePdf,
 }) => {
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => getSessionUnlocked());
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
-  const [activeTab, setActiveTab] = useState<'manage' | 'pdf' | 'blog' | 'plan' | 'backup'>('manage');
-  const [copiedPlan, setCopiedPlan] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<AdminTabId>(() => loadActiveTab());
+  const [showPinDrawer, setShowPinDrawer] = useState(false);
   const [newPin, setNewPin] = useState('');
   const [pinSavedMsg, setPinSavedMsg] = useState('');
 
-  // 3-Pane Catalog Management State
-  const [searchQuery, setSearchQuery] = useState('');
-  const [domainFilter, setDomainFilter] = useState<'all' | CurriculumDomainId>('all');
-  const [selectedGradeTerm, setSelectedGradeTerm] = useState<string>(currentGradeTerm);
-  const [selectedUnitId, setSelectedUnitId] = useState<number>(currentUnitId);
-  const [previewMode, setPreviewMode] = useState<WorksheetMode>('cumulative');
-  const [previewIsConcept, setPreviewIsConcept] = useState<boolean>(false);
-  const [selectedStepId, setSelectedStepId] = useState<string>('');
+  const [planMemo, setPlanMemo] = useState<string>(() => loadPlanMemo());
+  const [copiedPlan, setCopiedPlan] = useState(false);
+  const [planSubTab, setPlanSubTab] = useState<PlanSubTabId>(() => {
+    try {
+      return localStorage.getItem(ADMIN_PLAN_SUBTAB_KEY) === 'memo' ? 'memo' : 'paper';
+    } catch {
+      return 'paper';
+    }
+  });
+  const [previewMenuOpen, setPreviewMenuOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ADMIN_PREVIEW_MENU_OPEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const masterSemesters = useMemo(() => getMasterCurriculumBySemester(), []);
+  const masterStats = useMemo(
+    () => computeMasterCurriculumStats(masterSemesters),
+    [masterSemesters]
+  );
+
+  // Clean 1-Column Worksheet & Concept Sheet Inspector (All 1-1 ~ 6-2 units including locked/unreleased)
+  const initialPreview = useMemo(
+    () => loadPreviewState(currentGradeTerm, currentUnitId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const [previewGradeTerm, setPreviewGradeTerm] = useState<string>(initialPreview.gradeTerm);
+  const [previewUnitId, setPreviewUnitId] = useState<number>(initialPreview.unitId);
+  const [previewMode, setPreviewMode] = useState<WorksheetMode>(initialPreview.mode);
+  const [previewStepId, setPreviewStepId] = useState<string>(initialPreview.stepId);
+  const [previewIsConcept, setPreviewIsConcept] = useState<boolean>(initialPreview.isConcept);
+  const [g2ConceptVariant, setG2ConceptVariant] = useState<G2ConceptVariant>(
+    initialPreview.g2ConceptVariant
+  );
   const [previewShowAnswers, setPreviewShowAnswers] = useState<boolean>(false);
   const [previewSeed, setPreviewSeed] = useState<number>(0);
-  const [mobilePane, setMobilePane] = useState<'units' | 'items' | 'preview'>('units');
 
-  // JSON Backup / Restore state
-  const [jsonImportText, setJsonImportText] = useState('');
-  const [backupFeedback, setBackupFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
-  const [confirmResetArmed, setConfirmResetArmed] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Responsive scale measurement for Right Preview Pane
-  const previewContainerRef = useRef<HTMLDivElement>(null);
-  const [previewScale, setPreviewScale] = useState<number>(0.62);
-
-  // Sync default selection when opening Admin
+  // Persist active tab, left menu toggle & plan subtab across refreshes & learner round-trips
   useEffect(() => {
-    if (isOpen) {
-      setSelectedGradeTerm(currentGradeTerm);
-      setSelectedUnitId(currentUnitId);
-      setPreviewIsConcept(false);
-    } else {
+    try {
+      localStorage.setItem(ADMIN_ACTIVE_TAB_KEY, activeTab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ADMIN_PREVIEW_MENU_OPEN_KEY, previewMenuOpen ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, [previewMenuOpen]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ADMIN_PLAN_SUBTAB_KEY, planSubTab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [planSubTab]);
+
+  // Clear transient unlock input errors when closing
+  useEffect(() => {
+    if (!isOpen) {
       setPinInput('');
       setPinError('');
       setPinSavedMsg('');
-      setBackupFeedback(null);
-      setConfirmResetArmed(false);
+      setShowPinDrawer(false);
     }
-  }, [isOpen, currentGradeTerm, currentUnitId]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (showPinDrawer) {
+          setShowPinDrawer(false);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
+  }, [isOpen, showPinDrawer, onClose]);
 
-  // Measure right preview pane width so A4 sheet (794px) scales cleanly without horizontal clipping
-  useEffect(() => {
-    if (!isOpen || !isUnlocked || activeTab !== 'manage') return;
-    const el = previewContainerRef.current;
-    if (!el) return;
+  // Resolved Preview Unit, Steps & Concept Sheet
+  const previewGradeUnits = useMemo(
+    () => getUnitsForGrade(previewGradeTerm, previewMode),
+    [previewGradeTerm, previewMode]
+  );
 
-    const updateScale = () => {
-      const avail = el.clientWidth - 24;
-      if (avail > 100) {
-        setPreviewScale(Math.min(0.88, Math.max(0.36, avail / 810)));
-      }
-    };
-    updateScale();
-    const ro = new ResizeObserver(updateScale);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isOpen, isUnlocked, activeTab, mobilePane]);
+  const previewUnit = useMemo(() => {
+    return previewGradeUnits.find(u => u.id === previewUnitId) || previewGradeUnits[0];
+  }, [previewGradeUnits, previewUnitId]);
 
-  // Catalog Summary (전체 / 코드 공개)
-  const summary = useMemo(() => getPublicCatalogSummary(), []);
+  const previewSteps = previewUnit.steps;
 
-  // Grouped units by gradeTerm (with admin custom order applied)
-  const groupedCatalog = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return GRADE_TERM_TABS.map(tab => {
-      const baseUnits = getUnitsForGrade(tab.id, previewMode);
-      const orderedUnits = applyUnitOrder(tab.id, baseUnits, adminConfig);
+  const activePreviewStepIndex = useMemo(() => {
+    const idx = previewSteps.findIndex(s => s.id === previewStepId);
+    return idx >= 0 ? idx : 0;
+  }, [previewSteps, previewStepId]);
 
-      const filteredUnits = orderedUnits.filter(u => {
-        const domain = getUnitDomain(tab.id, u);
-        if (domainFilter !== 'all' && domain !== domainFilter) return false;
-        if (!q) return true;
-        const unitText = `${tab.id} ${tab.top} ${tab.sub} ${u.shortName} ${u.fullName}`.toLowerCase();
-        if (unitText.includes(q)) return true;
-        return u.steps.some(
-          s =>
-            s.title.toLowerCase().includes(q) ||
-            s.shortLabel.toLowerCase().includes(q)
-        );
-      });
+  const activePreviewStep = previewSteps[activePreviewStepIndex] || previewSteps[0];
 
-      return {
-        tab,
-        allOrderedUnits: orderedUnits,
-        filteredUnits,
-      };
-    });
-  }, [adminConfig, searchQuery, domainFilter, previewMode]);
+  const isPreviewUnitPublic = isPublicUnitOpen(previewGradeTerm, previewUnit.id);
+  const isG2MulUnit = previewGradeTerm === '2-2' && previewUnit.id === 2;
 
-  // Active unit & ordered steps in Center Pane
-  const activeUnitInfo = useMemo(() => {
-    const baseUnits = getUnitsForGrade(selectedGradeTerm, previewMode);
-    const orderedUnits = applyUnitOrder(selectedGradeTerm, baseUnits, adminConfig);
-    const unit = orderedUnits.find(u => u.id === selectedUnitId) || orderedUnits[0];
-    const unitKey = makeUnitKey(selectedGradeTerm, unit.id);
-    const orderedSteps = applyStepOrder(unitKey, unit.steps, adminConfig);
-    const conceptSheet = getUnitConceptSheet(selectedGradeTerm, unit.id);
-    return {
-      unit,
-      unitKey,
-      orderedSteps,
-      conceptSheet,
-      domain: getUnitDomain(selectedGradeTerm, unit),
-      isPublicOpen: isPublicUnitOpen(selectedGradeTerm, unit.id),
-    };
-  }, [selectedGradeTerm, selectedUnitId, previewMode, adminConfig]);
-
-  // Keep selectedStepId valid whenever unit or mode changes
-  const activeStep: TargetAnalysis = useMemo(() => {
-    const found = activeUnitInfo.orderedSteps.find(s => s.id === selectedStepId);
-    return found || activeUnitInfo.orderedSteps[0];
-  }, [activeUnitInfo.orderedSteps, selectedStepId]);
-
-  useEffect(() => {
-    if (activeStep && activeStep.id !== selectedStepId) {
-      setSelectedStepId(activeStep.id);
+  const activeConceptSheet = useMemo<UnitConceptSheetConfig | null>(() => {
+    if (isG2MulUnit && g2ConceptVariant !== 'default') {
+      return getG2DrillSplitConceptSheet(g2ConceptVariant);
     }
-  }, [activeStep, selectedStepId]);
+    return getUnitConceptSheet(previewGradeTerm, previewUnit.id);
+  }, [previewGradeTerm, previewUnit.id, isG2MulUnit, g2ConceptVariant]);
 
-  // Generate live preview problems for Right Pane
+  const hasAnyConceptSheet = Boolean(getUnitConceptSheet(previewGradeTerm, previewUnit.id));
+
+  // Auto-fallback out of concept mode if switching to a unit without a concept sheet
+  useEffect(() => {
+    if (previewIsConcept && !hasAnyConceptSheet) {
+      setPreviewIsConcept(false);
+    }
+  }, [previewIsConcept, hasAnyConceptSheet]);
+
+  // Persist preview inspector state
+  useEffect(() => {
+    savePreviewState({
+      gradeTerm: previewGradeTerm,
+      unitId: previewUnit.id,
+      mode: previewMode,
+      stepId: activePreviewStep?.id || '',
+      isConcept: previewIsConcept && hasAnyConceptSheet,
+      g2ConceptVariant,
+    });
+  }, [
+    previewGradeTerm,
+    previewUnit.id,
+    previewMode,
+    activePreviewStep?.id,
+    previewIsConcept,
+    hasAnyConceptSheet,
+    g2ConceptVariant,
+  ]);
+
+  // Generate live preview worksheet only when on preview tab and not in concept view
   const previewData = useMemo<{
     problems: Problem[];
     grade2Worksheet?: Grade2WorksheetData;
   }>(() => {
-    if (!activeStep) return { problems: [] };
-    // Reference previewSeed so clicking "새 문제" regenerates cleanly
+    if (activeTab !== 'preview' || previewIsConcept || !activePreviewStep) {
+      return { problems: [] };
+    }
     void previewSeed;
-    const isG2 = activeStep.id.startsWith('g2_');
+    const isG2 = activePreviewStep.id.startsWith('g2_');
     return {
-      problems: generateProblemsByMode(activeStep, previewMode),
-      grade2Worksheet: isG2 ? getGrade2Worksheet(activeStep.id) : undefined,
+      problems: generateProblemsByMode(activePreviewStep, previewMode),
+      grade2Worksheet: isG2 ? getGrade2Worksheet(activePreviewStep.id) : undefined,
     };
-  }, [activeStep, previewMode, previewSeed]);
+  }, [activeTab, previewIsConcept, activePreviewStep, previewMode, previewSeed]);
 
   if (!isOpen) return null;
 
@@ -308,6 +441,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     e.preventDefault();
     const expected = getStoredPin();
     if (pinInput.trim() === expected) {
+      setSessionUnlocked(true);
       setIsUnlocked(true);
       setPinInput('');
       setPinError('');
@@ -328,123 +462,98 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
       localStorage.setItem(PIN_STORAGE_KEY, trimmed);
       setNewPin('');
       setPinSavedMsg('비밀번호가 변경되었습니다.');
-      setTimeout(() => setPinSavedMsg(''), 2500);
+      setTimeout(() => {
+        setPinSavedMsg('');
+        setShowPinDrawer(false);
+      }, 1500);
     } catch {
       setPinSavedMsg('브라우저 저장소에 저장할 수 없습니다.');
     }
   };
 
   const handleLock = () => {
+    setSessionUnlocked(false);
     setIsUnlocked(false);
     setPinInput('');
     setPinError('');
     onClose();
   };
 
-  const handleCopyText = async (text: string): Promise<boolean> => {
+  const handlePlanMemoChange = (val: string) => {
+    setPlanMemo(val);
     try {
-      await navigator.clipboard.writeText(text);
-      return true;
+      localStorage.setItem(ADMIN_PLAN_MEMO_KEY, val);
     } catch {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        return true;
-      } catch {
-        return false;
-      }
+      // ignore storage errors
+    }
+  };
+
+  const handleResetPlanMemo = () => {
+    setPlanMemo(DEFAULT_PLAN_TEXT);
+    try {
+      localStorage.removeItem(ADMIN_PLAN_MEMO_KEY);
+    } catch {
+      // ignore storage errors
     }
   };
 
   const handleCopyPlan = async () => {
-    await handleCopyText(PLAN_PLAIN_TEXT);
+    try {
+      await navigator.clipboard.writeText(planMemo);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = planMemo;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
     setCopiedPlan(true);
-    setTimeout(() => setCopiedPlan(false), 2500);
+    setTimeout(() => setCopiedPlan(false), 2000);
   };
 
-  // Export JSON backup to clipboard or file
-  const handleCopyBackupJson = async () => {
-    const serialized = JSON.stringify(adminConfig, null, 2);
-    const ok = await handleCopyText(serialized);
-    setBackupFeedback(
-      ok
-        ? { type: 'ok', msg: '노출 순서 설정 JSON이 클립보드에 복사되었습니다. 다른 기기에서 붙여넣기 하세요.' }
-        : { type: 'err', msg: '클립보드 복사에 실패했습니다. 아래 JSON 파일 저장을 이용해 주세요.' }
-    );
-  };
-
-  const handleDownloadBackupJson = () => {
-    const serialized = JSON.stringify(adminConfig, null, 2);
-    const blob = new Blob([serialized], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const dateTag = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `해볼수학_순서설정_${dateTag}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    setBackupFeedback({ type: 'ok', msg: '설정 JSON 파일이 저장되었습니다.' });
-  };
-
-  const handleImportBackupJson = () => {
-    const { config, error } = parseAdminConfigJson(jsonImportText);
-    if (!config) {
-      setBackupFeedback({ type: 'err', msg: error || '설정을 불러올 수 없습니다.' });
-      return;
+  const handlePreviewGradeChange = (nextGrade: string) => {
+    setPreviewGradeTerm(nextGrade);
+    const units = getUnitsForGrade(nextGrade, previewMode);
+    if (units[0]) {
+      setPreviewUnitId(units[0].id);
+      setPreviewStepId(units[0].steps[0]?.id || '');
     }
-    onUpdateAdminConfig(config);
-    setJsonImportText('');
-    setBackupFeedback({
-      type: 'ok',
-      msg: `순서 설정 복원 완료 (단원 순서 ${Object.keys(config.unitOrderByGrade).length}개 학기 · 차시 순서 ${Object.keys(config.stepOrderByUnit).length}개 단원 반영)`,
-    });
+    setPreviewIsConcept(false);
+    setG2ConceptVariant('default');
   };
 
-  const handleUploadBackupFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = typeof reader.result === 'string' ? reader.result : '';
-      const { config, error } = parseAdminConfigJson(text);
-      if (!config) {
-        setBackupFeedback({ type: 'err', msg: error || '유효하지 않은 설정 파일입니다.' });
-      } else {
-        onUpdateAdminConfig(config);
-        setBackupFeedback({
-          type: 'ok',
-          msg: `파일 복원 완료 (단원 순서 ${Object.keys(config.unitOrderByGrade).length}개 학기 · 차시 순서 ${Object.keys(config.stepOrderByUnit).length}개 단원 반영)`,
-        });
-      }
-      e.target.value = '';
-    };
-    reader.readAsText(file, 'utf-8');
+  const handlePreviewUnitChange = (nextUnitId: number) => {
+    setPreviewUnitId(nextUnitId);
+    const unit = previewGradeUnits.find(u => u.id === nextUnitId);
+    setPreviewStepId(unit?.steps[0]?.id || '');
+    setPreviewIsConcept(false);
+    setG2ConceptVariant('default');
   };
 
-  const handleResetAllConfig = () => {
-    if (!confirmResetArmed) {
-      setConfirmResetArmed(true);
-      return;
+  const handleSelectUnitFromMasterList = (
+    targetGradeTerm: string,
+    targetUnitId: number,
+    closeMobileDrawer = false
+  ) => {
+    const units = getUnitsForGrade(targetGradeTerm, previewMode);
+    const matched = units.find(u => u.id === targetUnitId);
+    if (!matched) return;
+    setPreviewGradeTerm(targetGradeTerm);
+    setPreviewUnitId(matched.id);
+    setPreviewStepId(matched.steps[0]?.id || '');
+    setPreviewIsConcept(false);
+    setG2ConceptVariant('default');
+    setActiveTab('preview');
+    if (closeMobileDrawer && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setPreviewMenuOpen(false);
     }
-    onUpdateAdminConfig(DEFAULT_ADMIN_CONFIG);
-    setConfirmResetArmed(false);
-    setBackupFeedback({
-      type: 'ok',
-      msg: '모든 단원·차시 노출 순서가 기본값으로 초기화되었습니다.',
-    });
   };
 
-  const standaloneUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/` : '/';
+  const isPlanCustomized = planMemo !== DEFAULT_PLAN_TEXT;
 
   // ---------------------------------------------------------------------------
-  // Locked View: Full-Screen Centered PIN Gate
+  // Locked View: Clean Full-Screen PIN Gate
   // ---------------------------------------------------------------------------
   if (!isUnlocked) {
     return (
@@ -453,41 +562,28 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
         role="region"
         aria-label="해볼 수학 관리자 로그인"
       >
-        <header className="h-14 bg-[#132B4F] text-white px-4 flex items-center justify-between shadow-sm">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-8.5 px-3 rounded-[4px] bg-white text-[#132B4F] hover:bg-[#E6EEF8] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>학습자 화면으로 돌아가기</span>
-            </button>
-            <span className="text-sm font-bold text-[#C7DCF6] hidden sm:inline">
-              해볼 수학 관리자
-            </span>
-          </div>
-          <a
-            href={standaloneUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="h-8 px-2.5 rounded-[4px] border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1"
+        <header className="h-12 bg-[#132B4F] text-white px-3 sm:px-5 flex items-center justify-between shadow-xs">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 px-3 rounded-[5px] bg-white text-[#132B4F] hover:bg-[#E6EEF8] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
           >
-            <span aria-hidden="true">🌐</span>
-            <span>독립웹</span>
-          </a>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>학습자 화면</span>
+          </button>
+          <span className="text-xs font-bold text-[#C7DCF6]">해볼 수학 관리자</span>
         </header>
 
         <div className="flex-1 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white border border-[#B8C9DF] rounded-[6px] shadow-[0_8px_28px_rgba(19,43,79,0.12)] overflow-hidden">
+          <div className="w-full max-w-sm bg-white border border-[#B8C9DF] rounded-[6px] shadow-[0_8px_24px_rgba(19,43,79,0.1)] overflow-hidden">
             <div className="px-4 py-3 bg-[#132B4F] text-white flex items-center gap-2">
               <Lock className="w-4 h-4 text-[#BFD4F0]" />
-              <h2 className="text-sm font-bold">관리자 전용 화면 잠금 해제</h2>
+              <h2 className="text-sm font-bold">관리자 잠금 해제</h2>
             </div>
-            <form onSubmit={handleUnlockSubmit} className="p-5 space-y-3.5">
+            <form onSubmit={handleUnlockSubmit} className="p-5 space-y-4">
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-[#102340]">비밀번호 입력</p>
-                <p className="text-xs text-[#5A708D]">4자리 입력 시 자동으로 열립니다 (초기값: 0000)</p>
+                <p className="text-xs text-[#5A708D]">입력 완료 시 자동으로 열립니다</p>
               </div>
               <div className="space-y-1.5">
                 <input
@@ -501,6 +597,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                     const nextVal = e.target.value;
                     const expected = getStoredPin();
                     if (nextVal.trim() === expected) {
+                      setSessionUnlocked(true);
                       setIsUnlocked(true);
                       setPinInput('');
                       setPinError('');
@@ -514,8 +611,8 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                     setPinInput(nextVal);
                     if (pinError) setPinError('');
                   }}
-                  placeholder="4자리 숫자 입력"
-                  className="w-full h-10 px-3 rounded-[4px] border border-[#B8C9DF] focus:border-[#132B4F] focus:outline-none text-sm font-mono tracking-[0.35em] text-center text-[#102340] bg-white"
+                  placeholder="비밀번호 입력"
+                  className="w-full h-11 px-3 rounded-[5px] border border-[#B8C9DF] focus:border-[#132B4F] focus:outline-none text-base font-mono tracking-[0.35em] text-center text-[#102340] bg-white"
                 />
                 {pinError && (
                   <p className="text-xs font-semibold text-rose-600">{pinError}</p>
@@ -525,15 +622,15 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-9.5 px-4 rounded-[4px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#3E5573] cursor-pointer"
+                  className="h-10 px-4 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#3E5573] cursor-pointer whitespace-nowrap"
                 >
                   돌아가기
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-9.5 px-4 rounded-[4px] border border-[#0E213D] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold cursor-pointer transition-colors"
+                  className="flex-1 h-10 px-4 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  관리자 화면 열기
+                  열기
                 </button>
               </div>
             </form>
@@ -544,977 +641,794 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   }
 
   // ---------------------------------------------------------------------------
-  // Unlocked View: Full-Screen 3-Pane Admin Console
+  // Unlocked View: Streamlined Mobile & PC Admin Workspace
   // ---------------------------------------------------------------------------
-  const isPublicOpen = activeUnitInfo.isPublicOpen;
-
   return (
     <div
-      className="min-h-screen lg:h-screen w-full bg-[#EEF3FA] text-[#102340] flex flex-col lg:overflow-hidden no-print"
+      className="min-h-screen w-full bg-[#EEF3FA] text-[#102340] flex flex-col no-print"
       role="region"
       aria-label="해볼 수학 관리자 콘솔"
     >
-      {/* Top Full-Width Admin Header Bar */}
-      <header className="bg-[#132B4F] text-white px-3 sm:px-4 py-2 border-b border-[#0B1C36] shrink-0 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Left: Return to Learner Screen + Brand */}
-          <div className="flex items-center gap-2.5 min-w-0">
+      {/* Compact Sticky Top Navigation (1 crisp row on PC, 1 row + clean 4-col tab strip on Mobile) */}
+      <header className="sticky top-0 z-30 bg-[#132B4F] text-white border-b border-[#0B1C36] shadow-xs">
+        <div className="max-w-[1480px] mx-auto h-12 px-3 sm:px-5 flex items-center justify-between gap-3">
+          {/* Left: Return to Learner Screen */}
+          <div className="flex items-center gap-3 min-w-0 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="h-8.5 px-3 rounded-[4px] bg-white text-[#132B4F] hover:bg-[#E6EEF8] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors shrink-0 active:scale-95"
+              className="h-9 px-3 rounded-[5px] bg-white text-[#132B4F] hover:bg-[#E6EEF8] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 active:scale-95"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>학습자 화면으로 돌아가기</span>
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">학습자</span>
+              <span className="hidden sm:inline">학습자 화면</span>
             </button>
-
-            <div className="hidden md:flex items-center gap-1.5 min-w-0">
-              <Unlock className="w-3.5 h-3.5 text-[#93C5FD] shrink-0" />
-              <h1 className="text-sm font-extrabold tracking-tight truncate">
-                해볼 수학 관리자
-              </h1>
-            </div>
-
-            {/* Status Summary Counters (Read-only code whitelist) */}
-            <div className="flex items-center gap-1.5 text-[11.5px] font-bold pl-1">
-              <span className="px-2 py-1 rounded-[4px] bg-white/12 border border-white/20 text-white tabular-nums">
-                전체 {summary.totalUnits}
-              </span>
-              <span className="px-2 py-1 rounded-[4px] bg-[#065F46]/90 border border-[#34D399]/50 text-[#D1FAE5] tabular-nums">
-                공개 {summary.openUnits}
-              </span>
-            </div>
+            <span className="hidden lg:inline text-sm font-bold text-[#DCE8F8] whitespace-nowrap">
+              해볼 수학 관리자
+            </span>
           </div>
 
-          {/* Right: Admin View Tabs + Backup + Lock */}
-          <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
-            <div className="flex items-center bg-white/10 p-0.5 rounded-[4px] border border-white/15">
-              {(
-                [
-                  { id: 'manage', label: '단원 관리', icon: LayoutGrid },
-                  { id: 'backup', label: '백업/복원', icon: DatabaseBackup },
-                  { id: 'pdf', label: 'PDF', icon: Download },
-                  { id: 'blog', label: '블로그', icon: PenTool },
-                  { id: 'plan', label: '기획안', icon: FileText },
-                ] as const
-              ).map(tab => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`h-7 px-2 sm:px-2.5 rounded-[3px] text-[11.5px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-white text-[#132B4F] shadow-xs'
-                        : 'text-[#DCE6F4] hover:bg-white/15 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Center (Desktop md+): Clean 4-Tab Switcher */}
+          <nav
+            aria-label="관리자 메뉴"
+            className="hidden md:flex items-center gap-1 bg-white/10 p-1 rounded-[5px] border border-white/15"
+          >
+            {ADMIN_TABS.map(tab => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`h-7.5 px-3 rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-white text-[#132B4F] shadow-xs'
+                      : 'text-[#DCE6F4] hover:bg-white/15 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-            <a
-              href={standaloneUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={`독립 웹 새 창 열기 (${standaloneUrl})`}
-              className="h-8 px-2 rounded-[4px] border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white hidden xl:inline-flex items-center gap-1"
+          {/* Right: PIN Change Toggle + Lock */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setShowPinDrawer(prev => !prev);
+                setPinSavedMsg('');
+              }}
+              className={`h-9 px-2.5 sm:px-3 rounded-[5px] border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                showPinDrawer
+                  ? 'bg-white text-[#132B4F] border-white'
+                  : 'border-white/25 bg-white/10 hover:bg-white/20 text-white'
+              }`}
+              title="관리자 비밀번호 변경"
             >
-              <span aria-hidden="true">🌐</span>
-              <span>독립웹</span>
-            </a>
+              <KeyRound className="w-3.5 h-3.5 shrink-0" />
+              <span>비번</span>
+            </button>
 
             <button
               type="button"
               onClick={handleLock}
-              className="h-8 px-2.5 rounded-[4px] border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
-              title="관리자 잠금 후 학습자 화면으로 이동"
+              className="h-9 px-2.5 sm:px-3 rounded-[5px] border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              title="잠금 후 학습자 화면으로 이동"
             >
-              <Lock className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">잠금</span>
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>잠금</span>
             </button>
           </div>
         </div>
-      </header>
 
-      {/* ===================================================================== */}
-      {/* TAB 1: FULL-SCREEN 3-PANE UNIT / STEP MANAGER + LIVE STUDENT PREVIEW */}
-      {/* ===================================================================== */}
-      {activeTab === 'manage' && (
-        <div className="flex-1 flex flex-col lg:overflow-hidden">
-          {/* Mobile / Tablet Pane Switcher (< lg) */}
-          <div className="lg:hidden grid grid-cols-3 bg-white border-b border-[#CBD8EA] shrink-0">
-            {[
-              { id: 'units' as const, label: '1. 전체 단원' },
-              { id: 'items' as const, label: '2. 차시 목록' },
-              { id: 'preview' as const, label: '3. 학생 미리보기' },
-            ].map(p => (
+        {/* Mobile 5-Column Tab Strip (zero clipping, 44px touch targets) */}
+        <nav
+          aria-label="관리자 모바일 메뉴"
+          className="md:hidden grid grid-cols-5 bg-white border-t border-[#CBD8EA]"
+        >
+          {ADMIN_TABS.map(tab => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
               <button
-                key={p.id}
+                key={tab.id}
                 type="button"
-                onClick={() => setMobilePane(p.id)}
-                className={`py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
-                  mobilePane === p.id
+                onClick={() => setActiveTab(tab.id)}
+                className={`h-11 px-1 text-xs font-bold inline-flex items-center justify-center gap-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  active
                     ? 'border-[#132B4F] text-[#132B4F] bg-[#F4F8FD]'
                     : 'border-transparent text-[#64748B]'
                 }`}
               >
-                {p.label}
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{tab.mobileLabel}</span>
               </button>
-            ))}
-          </div>
+            );
+          })}
+        </nav>
 
-          {/* 3-Column Full-Width Grid */}
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-[320px_minmax(340px,1fr)_minmax(440px,1.15fr)] lg:overflow-hidden">
-            {/* --------------------------------------------------------------- */}
-            {/* [1단 좌측 패널]: 전체 단원 및 카테고리 목록 + 검색 + 학년·계통 일괄 스위치 */}
-            {/* --------------------------------------------------------------- */}
-            <aside
-              className={`${
-                mobilePane === 'units' ? 'flex' : 'hidden'
-              } lg:flex flex-col bg-white border-r border-[#CBD8EA] lg:overflow-hidden`}
+        {/* Inline Slide-Down PIN Change Bar (accessible from ANY tab without losing place) */}
+        {showPinDrawer && (
+          <div className="bg-[#F4F7FC] text-[#102340] border-t border-[#CBD8EA] px-3 sm:px-5 py-2.5">
+            <form
+              onSubmit={handleSaveNewPin}
+              className="max-w-[1480px] mx-auto flex flex-wrap items-center justify-between gap-2"
             >
-              {/* Search & Domain Filter / Batch Controls */}
-              <div className="p-3 border-b border-[#DCE6F3] bg-[#F8FAFD] space-y-2 shrink-0">
-                {/* Keyword Quick Search */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    placeholder="단원·학년·차시 키워드 검색..."
-                    className="w-full h-8.5 pl-8 pr-7 rounded-[4px] border border-[#CBD8EA] bg-white text-xs text-[#102340] placeholder:text-[#94A3B8] focus:border-[#132B4F] focus:outline-none"
-                  />
-                  {searchQuery && (
+              <div className="flex items-center gap-2 flex-1 min-w-[220px]">
+                <KeyRound className="w-4 h-4 text-[#132B4F] shrink-0" />
+                <span className="text-xs font-bold text-[#132B4F] whitespace-nowrap">
+                  새 비밀번호
+                </span>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoFocus
+                  value={newPin}
+                  onChange={e => setNewPin(e.target.value)}
+                  placeholder="4자리 이상 숫자"
+                  className="flex-1 max-w-[190px] h-9 px-2.5 rounded-[4px] border border-[#B8C9DF] bg-white text-xs font-mono focus:border-[#132B4F] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="h-9 px-3.5 rounded-[4px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  변경
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                {pinSavedMsg && (
+                  <span className="text-xs font-semibold text-[#1D4ED8]">{pinSavedMsg}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowPinDrawer(false)}
+                  aria-label="비밀번호 변경 닫기"
+                  className="w-8 h-8 rounded-[4px] hover:bg-[#E2EAF4] text-[#475569] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content Viewport */}
+      <main className="flex-1 w-full max-w-[1480px] mx-auto px-3 sm:px-5 py-4 sm:py-5">
+        {/* TAB 1: FULL-CATALOG WORKSHEET & CONCEPT SHEET INSPECTOR (Including Unreleased Units + Left All-Units Menu) */}
+        {activeTab === 'preview' && (
+          <div className="flex items-start gap-4">
+            {/* Desktop Sticky Left Sidebar (1-1-1 through 6-2-6 Unit Titles + ✓ Checkmarks) */}
+            {previewMenuOpen && (
+              <aside
+                aria-label="전 학기 단원 목록"
+                className="hidden lg:flex flex-col w-[264px] shrink-0 sticky top-[64px] max-h-[calc(100vh-84px)] bg-white border border-[#D0DCEB] rounded-[6px] overflow-hidden"
+              >
+                <div className="px-3 py-2.5 bg-[#F4F7FC] border-b border-[#D8E2F0] flex items-center justify-between gap-2 shrink-0">
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-[#132B4F] truncate">
+                      전 학기 단원 ({masterStats.builtUnits}/{masterStats.totalUnits})
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="검색어 지우기"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#102340] cursor-pointer"
+                      onClick={() => {
+                        setPlanSubTab('paper');
+                        setActiveTab('plan');
+                      }}
+                      title="전 학기 현황표(A4 1장) 열기"
+                      className="h-7 px-2 rounded-[4px] border border-[#CBD8EA] bg-white hover:bg-[#EAF1FB] text-[10.5px] font-bold text-[#1D4ED8] cursor-pointer whitespace-nowrap"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      1장 현황표
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMenuOpen(false)}
+                      aria-label="메뉴 접기"
+                      title="메뉴 접기"
+                      className="w-7 h-7 rounded-[4px] hover:bg-[#E2EAF4] text-[#475569] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <PanelLeftClose className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                {/* Domain Filter Chips */}
-                <div className="flex items-center gap-1 flex-wrap">
+                <div className="flex-1 overflow-y-auto divide-y divide-[#EEF3FA]">
+                  {masterSemesters.map(sem => (
+                    <div key={sem.gradeTerm}>
+                      <div className="sticky top-0 z-10 px-3 py-1 bg-[#F8FAFD] border-b border-[#E8EFF8] flex items-center justify-between text-[10.5px] font-extrabold text-[#3E5573]">
+                        <span>{sem.gradeTerm} ({sem.label})</span>
+                        <span className="tabular-nums text-[#64748B]">
+                          {sem.builtCount}/{sem.totalCount}
+                        </span>
+                      </div>
+                      <ul className="py-0.5">
+                        {sem.units.map(u => {
+                          const isCurrent =
+                            u.isBuilt &&
+                            previewGradeTerm === u.gradeTerm &&
+                            previewUnit.id === u.unitId;
+                          if (u.isBuilt) {
+                            return (
+                              <li key={`${u.gradeTerm}-${u.unitId}`}>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleSelectUnitFromMasterList(u.gradeTerm, u.unitId, false)
+                                  }
+                                  className={`w-full px-3 py-1.5 text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                                    isCurrent
+                                      ? 'bg-[#EAF1FB] text-[#132B4F] font-extrabold border-l-[3px] border-[#132B4F] pl-[9px]'
+                                      : 'text-[#102340] font-semibold hover:bg-[#F4F8FD]'
+                                  }`}
+                                >
+                                  <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.8] shrink-0" />
+                                  <span className="text-xs truncate">
+                                    {u.unitId}. {u.title}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          }
+                          return (
+                            <li
+                              key={`${u.gradeTerm}-${u.unitId}`}
+                              className="px-3 py-1.5 flex items-center gap-2 text-[#94A3B8] select-none"
+                              title="미제작 단원"
+                            >
+                              <span className="w-3.5 h-3.5 shrink-0 inline-block" aria-hidden="true" />
+                              <span className="text-xs truncate">
+                                {u.unitId}. {u.title}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </aside>
+            )}
+
+            {/* Mobile Slide-Over Left Drawer (< lg) */}
+            {previewMenuOpen && (
+              <div
+                className="lg:hidden fixed inset-0 z-50 flex"
+                role="dialog"
+                aria-modal="true"
+                aria-label="전 학기 단원 목록"
+              >
+                <div
+                  className="fixed inset-0 bg-[#0F172A]/45"
+                  onClick={() => setPreviewMenuOpen(false)}
+                />
+                <aside className="relative z-10 w-[285px] max-w-[85vw] h-full bg-white shadow-xl flex flex-col">
+                  <div className="px-3.5 py-3 bg-[#132B4F] text-white flex items-center justify-between gap-2 shrink-0">
+                    <div>
+                      <div className="text-xs font-extrabold">
+                        전 학기 단원 목록 ({masterStats.builtUnits}/{masterStats.totalUnits})
+                      </div>
+                      <div className="text-[10.5px] text-[#BFD4F0]">
+                        ✓ 표시 단원을 누르면 바로 검수합니다
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewMenuOpen(false)}
+                      aria-label="메뉴 닫기"
+                      className="w-8 h-8 rounded-[4px] bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto divide-y divide-[#EEF3FA]">
+                    {masterSemesters.map(sem => (
+                      <div key={sem.gradeTerm}>
+                        <div className="sticky top-0 z-10 px-3.5 py-1.5 bg-[#F4F7FC] border-b border-[#E2EAF4] flex items-center justify-between text-[11px] font-extrabold text-[#3E5573]">
+                          <span>{sem.gradeTerm} ({sem.label})</span>
+                          <span className="tabular-nums text-[#64748B]">
+                            {sem.builtCount}/{sem.totalCount}
+                          </span>
+                        </div>
+                        <ul className="py-0.5">
+                          {sem.units.map(u => {
+                            const isCurrent =
+                              u.isBuilt &&
+                              previewGradeTerm === u.gradeTerm &&
+                              previewUnit.id === u.unitId;
+                            if (u.isBuilt) {
+                              return (
+                                <li key={`${u.gradeTerm}-${u.unitId}`}>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSelectUnitFromMasterList(u.gradeTerm, u.unitId, true)
+                                    }
+                                    className={`w-full px-3.5 py-2 text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                                      isCurrent
+                                        ? 'bg-[#EAF1FB] text-[#132B4F] font-extrabold border-l-[3px] border-[#132B4F] pl-[11px]'
+                                        : 'text-[#102340] font-semibold hover:bg-[#F4F8FD]'
+                                    }`}
+                                  >
+                                    <Check className="w-4 h-4 text-emerald-600 stroke-[2.8] shrink-0" />
+                                    <span className="text-[13px] truncate">
+                                      {u.unitId}. {u.title}
+                                    </span>
+                                  </button>
+                                </li>
+                              );
+                            }
+                            return (
+                              <li
+                                key={`${u.gradeTerm}-${u.unitId}`}
+                                className="px-3.5 py-2 flex items-center gap-2 text-[#94A3B8] select-none"
+                              >
+                                <span className="w-4 h-4 shrink-0 inline-block" aria-hidden="true" />
+                                <span className="text-[13px] truncate">
+                                  {u.unitId}. {u.title}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </aside>
+              </div>
+            )}
+
+            {/* Main Inspector Column */}
+            <div className="flex-1 min-w-0 max-w-[920px] mx-auto space-y-3.5">
+              {/* Compact Top Selector Bar with Left '메뉴 펼치기' Toggle */}
+              <section className="bg-white border border-[#D0DCEB] rounded-[6px] p-3.5 sm:p-4 space-y-3">
+                {/* Row 0: Left Menu Toggle + Quick Master Paper Jump */}
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2EAF4]">
                   <button
                     type="button"
-                    onClick={() => setDomainFilter('all')}
-                    className={`h-6.5 px-2 rounded-[4px] text-[11px] font-bold border cursor-pointer transition-colors ${
-                      domainFilter === 'all'
+                    onClick={() => setPreviewMenuOpen(prev => !prev)}
+                    className={`h-9 px-3 rounded-[5px] border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                      previewMenuOpen
+                        ? 'bg-[#132B4F] border-[#0E213D] text-white'
+                        : 'bg-[#F4F7FC] border-[#B8C9DF] text-[#132B4F] hover:bg-[#E6EEF8]'
+                    }`}
+                  >
+                    {previewMenuOpen ? (
+                      <>
+                        <PanelLeftClose className="w-4 h-4 shrink-0" />
+                        <span>메뉴 접기</span>
+                      </>
+                    ) : (
+                      <>
+                        <PanelLeftOpen className="w-4 h-4 shrink-0" />
+                        <span>메뉴 펼치기</span>
+                        <span className="text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                          ({masterStats.builtUnits}/{masterStats.totalUnits})
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlanSubTab('paper');
+                      setActiveTab('plan');
+                    }}
+                    className="h-9 px-3 rounded-[5px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-xs font-bold text-[#3E5573] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <ClipboardList className="w-3.5 h-3.5 text-[#132B4F]" />
+                    <span>전 학기 1장 현황표</span>
+                  </button>
+                </div>
+
+                {/* Row 1: Grade · Unit · Step/Concept Variant Selectors */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] font-bold text-[#3E5573] mb-1">
+                      학년 · 학기 (전체 12학기)
+                    </label>
+                    <select
+                      value={previewGradeTerm}
+                      onChange={e => handlePreviewGradeChange(e.target.value)}
+                      className="w-full h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
+                    >
+                      {GRADE_TERM_TABS.map(tab => (
+                        <option key={tab.id} value={tab.id}>
+                          {tab.id} ({tab.top} {tab.sub})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                <div className="sm:col-span-4">
+                  <label className="block text-[11px] font-bold text-[#3E5573] mb-1">
+                    단원 ({isPreviewUnitPublic ? '공개 중' : '미공개 검수용'})
+                  </label>
+                  <select
+                    value={previewUnit.id}
+                    onChange={e => handlePreviewUnitChange(Number(e.target.value))}
+                    className="w-full h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
+                  >
+                    {previewGradeUnits.map(u => {
+                      const open = isPublicUnitOpen(previewGradeTerm, u.id);
+                      const hasConcept = Boolean(getUnitConceptSheet(previewGradeTerm, u.id));
+                      return (
+                        <option key={u.id} value={u.id}>
+                          {open ? '[공개] ' : '[미공개] '}
+                          {u.shortName} ({u.steps.length}차시{hasConcept ? '·개념' : ''})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-5">
+                  {previewIsConcept && isG2MulUnit ? (
+                    <>
+                      <label className="block text-[11px] font-bold text-[#3E5573] mb-1">
+                        개념 1장 종류
+                      </label>
+                      <select
+                        value={g2ConceptVariant}
+                        onChange={e => setG2ConceptVariant(e.target.value as G2ConceptVariant)}
+                        className="w-full h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
+                      >
+                        <option value="default">기본 개념 1장 (대표 6장)</option>
+                        <option value="2-5">2~5단 합본용 개념 1장</option>
+                        <option value="6-9">6~9단 합본용 개념 1장</option>
+                      </select>
+                    </>
+                  ) : (
+                    <>
+                      <label className="block text-[11px] font-bold text-[#3E5573] mb-1 tabular-nums">
+                        차시 ({activePreviewStepIndex + 1} / {previewSteps.length})
+                      </label>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={previewIsConcept || activePreviewStepIndex <= 0}
+                          onClick={() => {
+                            const prev = previewSteps[activePreviewStepIndex - 1];
+                            if (prev) setPreviewStepId(prev.id);
+                          }}
+                          aria-label="이전 차시"
+                          className="w-9 h-10 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#EDF3FB] text-[#132B4F] flex items-center justify-center shrink-0 disabled:opacity-35 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <select
+                          disabled={previewIsConcept}
+                          value={activePreviewStep?.id || ''}
+                          onChange={e => {
+                            setPreviewStepId(e.target.value);
+                            setPreviewIsConcept(false);
+                          }}
+                          className="flex-1 min-w-0 h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none disabled:bg-[#F1F5F9] disabled:text-[#64748B]"
+                        >
+                          {previewSteps.map((s, idx) => (
+                            <option key={s.id} value={s.id}>
+                              {idx + 1}차시 · {s.title}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={
+                            previewIsConcept ||
+                            activePreviewStepIndex >= previewSteps.length - 1
+                          }
+                          onClick={() => {
+                            const next = previewSteps[activePreviewStepIndex + 1];
+                            if (next) setPreviewStepId(next.id);
+                          }}
+                          aria-label="다음 차시"
+                          className="w-9 h-10 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#EDF3FB] text-[#132B4F] flex items-center justify-center shrink-0 disabled:opacity-35 cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Row 2: Mode Switch (누적 / 반복 / 개념 1장) + Quick Actions */}
+              <div className="pt-2.5 border-t border-[#E2EAF4] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewMode('cumulative');
+                      setPreviewIsConcept(false);
+                    }}
+                    className={`h-9 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                      !previewIsConcept && previewMode === 'cumulative'
                         ? 'bg-[#132B4F] border-[#0E213D] text-white'
                         : 'bg-white border-[#CBD8EA] text-[#3E5573] hover:bg-[#EDF3FB]'
                     }`}
                   >
-                    전체 계통
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>누적연산</span>
                   </button>
-                  {CURRICULUM_DOMAINS.map(dom => (
-                    <button
-                      key={dom.id}
-                      type="button"
-                      onClick={() => setDomainFilter(dom.id)}
-                      className={`h-6.5 px-2 rounded-[4px] text-[11px] font-bold border cursor-pointer transition-colors ${
-                        domainFilter === dom.id
-                          ? 'bg-[#132B4F] border-[#0E213D] text-white'
-                          : 'bg-white border-[#CBD8EA] text-[#3E5573] hover:bg-[#EDF3FB]'
-                      }`}
-                    >
-                      {dom.shortLabel}
-                    </button>
-                  ))}
-                </div>
 
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewMode('drill');
+                      setPreviewIsConcept(false);
+                    }}
+                    className={`h-9 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                      !previewIsConcept && previewMode === 'drill'
+                        ? 'bg-[#132B4F] border-[#0E213D] text-white'
+                        : 'bg-white border-[#CBD8EA] text-[#3E5573] hover:bg-[#EDF3FB]'
+                    }`}
+                  >
+                    <Repeat className="w-3.5 h-3.5" />
+                    <span>반복연산</span>
+                  </button>
 
-              {/* Scrollable Grade-Term & Unit Tree */}
-              <div className="flex-1 overflow-y-auto divide-y divide-[#E6EEF8]">
-                {groupedCatalog.map(({ tab, allOrderedUnits, filteredUnits }) => {
-                  if (filteredUnits.length === 0) return null;
-                  const gradeOpenCount = allOrderedUnits.filter(u =>
-                    isPublicUnitOpen(tab.id, u.id)
-                  ).length;
-
-                  return (
-                    <div key={tab.id} className="py-1.5">
-                      {/* Grade-Term Header */}
-                      <div className="px-3 py-1.5 flex items-center justify-between gap-2 bg-[#F4F7FC]/80">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[12px] font-extrabold text-[#132B4F]">
-                            {tab.top} {tab.sub}
-                          </span>
-                          <span className="text-[10.5px] font-mono font-bold text-[#5A708D] tabular-nums">
-                            ({allOrderedUnits.length}단원)
-                          </span>
-                        </div>
-                        {gradeOpenCount > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-[3px] bg-[#DCFCE7] text-[#166534] text-[10px] font-bold shrink-0">
-                            공개 {gradeOpenCount}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Units in Grade-Term */}
-                      <div className="mt-0.5 space-y-0.5 px-1.5">
-                        {filteredUnits.map(unit => {
-                          const unitKey = makeUnitKey(tab.id, unit.id);
-                          const unitOpen = isPublicUnitOpen(tab.id, unit.id);
-                          const domain = getUnitDomain(tab.id, unit);
-                          const isSelected =
-                            selectedGradeTerm === tab.id && selectedUnitId === unit.id;
-                          const realIdx = allOrderedUnits.findIndex(u => u.id === unit.id);
-                          const orderedIds = allOrderedUnits.map(u => u.id);
-                          const hasConcept = Boolean(getUnitConceptSheet(tab.id, unit.id));
-
-                          return (
-                            <div
-                              key={unitKey}
-                              onClick={() => {
-                                setSelectedGradeTerm(tab.id);
-                                setSelectedUnitId(unit.id);
-                                setPreviewIsConcept(false);
-                                setMobilePane('items');
-                              }}
-                              className={`group rounded-[4px] px-2 py-1.5 flex items-center justify-between gap-1.5 cursor-pointer border transition-colors ${
-                                isSelected
-                                  ? 'bg-[#E6EEF9] border-[#132B4F] shadow-[inset_3px_0_0_#132B4F]'
-                                  : 'bg-white border-transparent hover:bg-[#F4F8FD]'
-                              }`}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1 min-w-0">
-                                  <span
-                                    className={`text-[12px] truncate ${
-                                      isSelected
-                                        ? 'text-[#132B4F] font-extrabold'
-                                        : 'text-[#1E293B] font-bold'
-                                    }`}
-                                  >
-                                    {unit.shortName}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1 mt-0.5">
-                                  <span
-                                    className={`px-1 py-[1px] rounded-[3px] border text-[9.5px] font-bold ${DOMAIN_BADGE_STYLE[domain]}`}
-                                  >
-                                    {DOMAIN_SHORT_NAME[domain]}
-                                  </span>
-                                  <span className="text-[10px] text-[#64748B] tabular-nums">
-                                    {unit.steps.length}차시
-                                  </span>
-                                  {hasConcept && (
-                                    <span className="text-[9.5px] font-bold text-[#1D4ED8] bg-[#EFF6FF] px-1 rounded-[2px]">
-                                      개념1장
-                                    </span>
-                                  )}
-                                  {unitOpen && (
-                                    <span className="text-[9.5px] font-bold text-[#166534] bg-[#DCFCE7] px-1 rounded-[2px]">
-                                      공개
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Order Arrows */}
-                              <div
-                                className="flex items-center gap-1 shrink-0"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <div className="flex flex-col">
-                                  <button
-                                    type="button"
-                                    disabled={realIdx <= 0}
-                                    aria-label={`${unit.shortName} 위로 이동`}
-                                    title="노출 순서 위로"
-                                    onClick={() =>
-                                      onUpdateAdminConfig(
-                                        moveUnitOrderConfig(
-                                          adminConfig,
-                                          tab.id,
-                                          orderedIds,
-                                          realIdx,
-                                          'up'
-                                        )
-                                      )
-                                    }
-                                    className="w-5 h-3.5 flex items-center justify-center rounded-t-[2px] border border-[#CBD8EA] bg-white hover:bg-[#E6EEF8] text-[#3E5573] disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
-                                  >
-                                    <ChevronUp className="w-3 h-3" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={realIdx >= allOrderedUnits.length - 1}
-                                    aria-label={`${unit.shortName} 아래로 이동`}
-                                    title="노출 순서 아래로"
-                                    onClick={() =>
-                                      onUpdateAdminConfig(
-                                        moveUnitOrderConfig(
-                                          adminConfig,
-                                          tab.id,
-                                          orderedIds,
-                                          realIdx,
-                                          'down'
-                                        )
-                                      )
-                                    }
-                                    className="w-5 h-3.5 flex items-center justify-center rounded-b-[2px] border-x border-b border-[#CBD8EA] bg-white hover:bg-[#E6EEF8] text-[#3E5573] disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
-                                  >
-                                    <ChevronDown className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </aside>
-
-            {/* --------------------------------------------------------------- */}
-            {/* [2단 중앙 패널]: 선택된 단원의 항목(차시) 리스트                    */}
-            {/* --------------------------------------------------------------- */}
-            <section
-              className={`${
-                mobilePane === 'items' ? 'flex' : 'hidden'
-              } lg:flex flex-col bg-[#F8FAFD] border-r border-[#CBD8EA] lg:overflow-hidden`}
-            >
-              {/* Selected Unit Header */}
-              <div className="p-3.5 bg-white border-b border-[#DCE6F3] space-y-2.5 shrink-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="px-1.5 py-0.5 rounded-[3px] bg-[#132B4F] text-white text-[10.5px] font-bold">
-                        {selectedGradeTerm}학기
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-[3px] border text-[10.5px] font-bold ${DOMAIN_BADGE_STYLE[activeUnitInfo.domain]}`}
-                      >
-                        {DOMAIN_SHORT_NAME[activeUnitInfo.domain]}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-[3px] text-[10.5px] font-bold ${
-                          isPublicOpen
-                            ? 'bg-[#DCFCE7] text-[#166534]'
-                            : 'bg-[#E2E8F0] text-[#475569]'
-                        }`}
-                      >
-                        {isPublicOpen ? '공개 단원' : '관리자 전용'}
-                      </span>
-                    </div>
-                    <h2 className="text-base font-extrabold text-[#102340] mt-1 truncate">
-                      {activeUnitInfo.unit.fullName}
-                    </h2>
-                  </div>
-                </div>
-
-                {/* Mode Switch */}
-                <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-[#E8EFF8]">
-                  <div className="flex items-center gap-1">
+                  {hasAnyConceptSheet && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setPreviewMode('cumulative');
-                        setPreviewIsConcept(false);
-                      }}
-                      className={`h-7 px-2 rounded-[4px] text-[11px] font-bold inline-flex items-center gap-1 border cursor-pointer ${
-                        !previewIsConcept && previewMode === 'cumulative'
+                      onClick={() => setPreviewIsConcept(true)}
+                      className={`h-9 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                        previewIsConcept
                           ? 'bg-[#132B4F] border-[#0E213D] text-white'
-                          : 'bg-white border-[#CBD8EA] text-[#132B4F] hover:bg-[#EDF3FB]'
+                          : 'bg-white border-[#CBD8EA] text-[#1D4ED8] hover:bg-[#EFF6FF]'
                       }`}
                     >
-                      <Layers className="w-3 h-3" />
-                      <span>누적연산</span>
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>개념 1장</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPreviewMode('drill');
-                        setPreviewIsConcept(false);
-                      }}
-                      className={`h-7 px-2 rounded-[4px] text-[11px] font-bold inline-flex items-center gap-1 border cursor-pointer ${
-                        !previewIsConcept && previewMode === 'drill'
-                          ? 'bg-[#132B4F] border-[#0E213D] text-white'
-                          : 'bg-white border-[#CBD8EA] text-[#132B4F] hover:bg-[#EDF3FB]'
-                      }`}
-                    >
-                      <Repeat className="w-3 h-3" />
-                      <span>반복연산</span>
-                    </button>
-                    {activeUnitInfo.conceptSheet && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPreviewIsConcept(true);
-                          setMobilePane('preview');
-                        }}
-                        className={`h-7 px-2 rounded-[4px] text-[11px] font-bold inline-flex items-center gap-1 border cursor-pointer ${
-                          previewIsConcept
-                            ? 'bg-[#132B4F] border-[#0E213D] text-white'
-                            : 'bg-white border-[#CBD8EA] text-[#132B4F] hover:bg-[#EDF3FB]'
-                        }`}
-                      >
-                        <BookOpen className="w-3 h-3" />
-                        <span>개념 1장</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <span className="text-[11px] font-bold text-[#5A708D] tabular-nums">
-                    총 {activeUnitInfo.orderedSteps.length}차시
-                  </span>
-                </div>
-              </div>
-
-              {/* Scrollable Step Items List */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
-                {activeUnitInfo.orderedSteps.map((step, idx) => {
-                  const isSelected = !previewIsConcept && activeStep.id === step.id;
-                  const orderedStepIds = activeUnitInfo.orderedSteps.map(s => s.id);
-                  const isSpecial = step.title.includes('[특화]');
-                  const isComp = step.title.includes('[종합]');
-
-                  return (
-                    <div
-                      key={step.id}
-                      onClick={() => {
-                        setSelectedStepId(step.id);
-                        setPreviewIsConcept(false);
-                        setMobilePane('preview');
-                      }}
-                      className={`rounded-[5px] p-2.5 border transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
-                        isSelected
-                          ? 'bg-white border-[#132B4F] ring-2 ring-[#132B4F]/15 shadow-xs'
-                          : 'bg-white border-[#DCE6F3] hover:border-[#94B4D8] hover:bg-[#FAFCFF]'
-                      }`}
-                    >
-                      {/* Index + Title + Example */}
-                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                        <span
-                          className={`w-6 h-6 rounded-[4px] text-[11px] font-extrabold font-mono tabular-nums flex items-center justify-center shrink-0 mt-0.5 ${
-                            isSelected
-                              ? 'bg-[#132B4F] text-white'
-                              : 'bg-[#EDF3FB] text-[#132B4F]'
-                          }`}
-                        >
-                          {idx + 1}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[13px] leading-snug font-bold truncate text-[#102340]">
-                              {step.title}
-                            </span>
-                            {isSpecial && (
-                              <span className="px-1.5 py-[1px] rounded-[3px] bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold shrink-0">
-                                특화
-                              </span>
-                            )}
-                            {isComp && (
-                              <span className="px-1.5 py-[1px] rounded-[3px] bg-[#EDE9FE] text-[#5B21B6] text-[10px] font-bold shrink-0">
-                                종합
-                              </span>
-                            )}
-                          </div>
-                          {step.example && (
-                            <p className="text-[11px] text-[#64748B] truncate mt-0.5">
-                              {step.example}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Order Arrows */}
-                      <div
-                        className="flex items-center gap-1.5 shrink-0"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            aria-label={`${step.title} 위로 이동`}
-                            title="순서 위로"
-                            onClick={() =>
-                              onUpdateAdminConfig(
-                                moveStepOrderConfig(
-                                  adminConfig,
-                                  activeUnitInfo.unitKey,
-                                  orderedStepIds,
-                                  idx,
-                                  'up'
-                                )
-                              )
-                            }
-                            className="w-6 h-6 rounded-[3px] border border-[#CBD8EA] bg-white hover:bg-[#E6EEF8] text-[#3E5573] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
-                          >
-                            <ChevronUp className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === activeUnitInfo.orderedSteps.length - 1}
-                            aria-label={`${step.title} 아래로 이동`}
-                            title="순서 아래로"
-                            onClick={() =>
-                              onUpdateAdminConfig(
-                                moveStepOrderConfig(
-                                  adminConfig,
-                                  activeUnitInfo.unitKey,
-                                  orderedStepIds,
-                                  idx,
-                                  'down'
-                                )
-                              )
-                            }
-                            className="w-6 h-6 rounded-[3px] border border-[#CBD8EA] bg-white hover:bg-[#E6EEF8] text-[#3E5573] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
-                          >
-                            <ChevronDown className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* --------------------------------------------------------------- */}
-            {/* [3단 우측 패널]: 실제 학생 화면 실시간 미리보기                    */}
-            {/* --------------------------------------------------------------- */}
-            <section
-              className={`${
-                mobilePane === 'preview' ? 'flex' : 'hidden'
-              } lg:flex flex-col bg-[#E5EDF7] lg:overflow-hidden`}
-            >
-              {/* Preview Top Bar */}
-              <div className="px-3.5 py-2.5 bg-white border-b border-[#CBD8EA] flex items-center justify-between gap-2 flex-wrap shrink-0">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-extrabold text-[#132B4F]">
-                      실시간 학생 화면 미리보기
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded-[3px] text-[10px] font-bold ${
-                        isPublicOpen
-                          ? 'bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]'
-                          : 'bg-[#EEF2F6] text-[#475569] border border-[#CBD5E1]'
-                      }`}
-                    >
-                      {isPublicOpen
-                        ? '학생 화면 공개'
-                        : '관리자 미리보기'}
-                    </span>
-                  </div>
-                  <p className="text-[11.5px] font-bold text-[#3E5573] truncate mt-0.5">
-                    {previewIsConcept && activeUnitInfo.conceptSheet
-                      ? `${selectedGradeTerm}학기 ${activeUnitInfo.unit.shortName} · 개념 1장`
-                      : `${selectedGradeTerm}학기 ${activeUnitInfo.unit.shortName} · ${activeStep.title}`}
-                  </p>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   {!previewIsConcept && (
                     <>
                       <button
                         type="button"
                         onClick={() => setPreviewShowAnswers(prev => !prev)}
-                        className={`h-7 px-2 rounded-[4px] border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        className={`h-9 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
                           previewShowAnswers
                             ? 'bg-[#E11D48] border-[#BE123C] text-white'
                             : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF]'
                         }`}
                       >
                         {previewShowAnswers ? (
-                          <EyeOff className="w-3 h-3" />
+                          <EyeOff className="w-3.5 h-3.5" />
                         ) : (
-                          <Eye className="w-3 h-3 text-[#2563EB]" />
+                          <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
                         )}
-                        <span>{previewShowAnswers ? '숨김' : '정답'}</span>
+                        <span>{previewShowAnswers ? '정답 숨김' : '정답 보기'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setPreviewSeed(s => s + 1)}
-                        className="h-7 px-2 rounded-[4px] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="h-9 px-3 rounded-[5px] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
-                        <RefreshCw className="w-3 h-3" />
-                        <span>바꾸기</span>
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>새 문제</span>
                       </button>
                     </>
                   )}
 
-                  <button
-                    type="button"
-                    disabled={!isPublicOpen}
-                    title={
-                      isPublicOpen
-                        ? '이 차시로 학습자 화면 바로 이동'
-                        : '코드에 공개 등록된 단원만 학생 화면으로 열 수 있습니다'
-                    }
-                    onClick={() => {
-                      if (!isPublicOpen) return;
-                      onOpenInLearnerView(selectedGradeTerm, activeStep, previewMode);
-                      onClose();
-                    }}
-                    className="h-7 px-2.5 rounded-[4px] bg-[#132B4F] hover:bg-[#0E213D] disabled:bg-[#CBD5E1] disabled:text-[#64748B] disabled:cursor-not-allowed text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                    <span>학생 화면 열기</span>
-                  </button>
+                  {isPreviewUnitPublic && onOpenInLearnerView && activePreviewStep && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenInLearnerView(previewGradeTerm, activePreviewStep, previewMode);
+                        onClose();
+                      }}
+                      className="h-9 px-3 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-[#132B4F] text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>학생 화면 열기</span>
+                    </button>
+                  )}
                 </div>
               </div>
+            </section>
 
-              {/* Scaled Live Worksheet / Concept Sheet Preview Canvas */}
-              <div
-                ref={previewContainerRef}
-                className="flex-1 overflow-y-auto overflow-x-hidden p-3 flex justify-center items-start"
-              >
-                <div
-                  style={{
-                    width: `${Math.round(804 * previewScale)}px`,
-                    minHeight: `${Math.round(1130 * previewScale)}px`,
-                  }}
-                  className="relative shrink-0"
+            {/* Full-Width Crisp A4 Live Worksheet or Concept Sheet Preview (uses ScaledA4Sheet natively) */}
+            <div className="w-full">
+              {previewIsConcept && activeConceptSheet ? (
+                <ConceptSheetView
+                  sheet={activeConceptSheet}
+                  headerConfig={headerConfig}
+                />
+              ) : (
+                activePreviewStep && (
+                  <WorksheetView
+                    problems={previewData.problems}
+                    target={activePreviewStep}
+                    showAllAnswers={previewShowAnswers}
+                    setShowAllAnswers={setPreviewShowAnswers}
+                    includeTeacherAnswerPrint={false}
+                    setIncludeTeacherAnswerPrint={() => {}}
+                    onRegenerate={() => setPreviewSeed(s => s + 1)}
+                    onPrint={() => {}}
+                    onDownloadPdf={() => {}}
+                    isExportingPdf={false}
+                    worksheetMode={previewMode}
+                    headerConfig={headerConfig}
+                    pregeneratedGrade2Worksheet={previewData.grade2Worksheet}
+                  />
+                )
+              )}
+            </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: VACATION WORKBOOK BUNDLE STUDIO (All 12 Grade-Terms Auto-Bundle + Live Preview + Add/Remove + Print/PDF) */}
+        {activeTab === 'vacation' && (
+          <VacationBundleTab
+            initialGradeTerm={currentGradeTerm}
+            headerConfig={headerConfig}
+            isExportingPdf={isExportingUnitPdf}
+            pdfProgress={unitPdfProgress}
+            onPrintVacationBundle={payload => {
+              if (onPrintVacationBundle) onPrintVacationBundle(payload);
+            }}
+            onExportVacationBundlePdf={payload => {
+              if (onExportVacationBundlePdf) onExportVacationBundlePdf(payload);
+            }}
+          />
+        )}
+
+        {/* TAB 3: BLOG WORKSPACE */}
+        {activeTab === 'blog' && (
+          <CreatorBlogTab
+            defaultGradeTerm={currentGradeTerm}
+            defaultUnitId={currentUnitId}
+            onExportUnitPdf={onExportUnitPdf}
+            isExportingUnitPdf={isExportingUnitPdf}
+            unitPdfProgress={unitPdfProgress}
+          />
+        )}
+
+        {/* TAB 4: CURRENT WORKSHEET SINGLE A4 PDF EXPORT */}
+        {activeTab === 'pdf' && (
+          <div className="max-w-2xl mx-auto bg-white border border-[#D0DCEB] rounded-[6px] p-4 sm:p-6 space-y-4">
+            <div className="space-y-1 pb-3 border-b border-[#E2EAF4]">
+              <h2 className="text-base font-extrabold text-[#102340] whitespace-nowrap">
+                현재 학습지 A4 PDF 저장
+              </h2>
+              <p className="text-xs sm:text-[13px] text-[#5A708D] break-words">
+                {currentWorksheetLabel}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                { variant: 'blank' as const, title: '빈 문제지', desc: '학생용 A4 1장' },
+                { variant: 'filled_answers' as const, title: '정답 포함', desc: '교사용 원본' },
+                { variant: 'bottom_strip' as const, title: '하단 1줄 정답', desc: '작은 글씨 정답' },
+              ].map(item => (
+                <button
+                  key={item.variant}
+                  type="button"
+                  disabled={isExportingPdf}
+                  onClick={() => onExportPdf(item.variant)}
+                  className="p-3.5 rounded-[5px] border border-[#D0DCEB] bg-[#F8FAFD] hover:bg-[#EDF3FB] hover:border-[#132B4F] text-left flex sm:flex-col items-center sm:items-stretch justify-between gap-3 cursor-pointer transition-colors disabled:opacity-50"
                 >
-                  <div
-                    style={{
-                      width: '804px',
-                      transform: `scale(${previewScale})`,
-                      transformOrigin: 'top left',
-                    }}
-                    className="pointer-events-auto shadow-[0_8px_28px_rgba(19,43,79,0.16)] rounded-[4px] bg-white overflow-hidden"
-                  >
-                    {previewIsConcept && activeUnitInfo.conceptSheet ? (
-                      <ConceptSheetView
-                        sheet={activeUnitInfo.conceptSheet}
-                        headerConfig={headerConfig}
-                      />
-                    ) : (
-                      <WorksheetView
-                        problems={previewData.problems}
-                        target={activeStep}
-                        showAllAnswers={previewShowAnswers}
-                        setShowAllAnswers={setPreviewShowAnswers}
-                        includeTeacherAnswerPrint={false}
-                        setIncludeTeacherAnswerPrint={() => {}}
-                        onRegenerate={() => setPreviewSeed(s => s + 1)}
-                        onPrint={() => {}}
-                        onDownloadPdf={() => {}}
-                        isExportingPdf={false}
-                        worksheetMode={previewMode}
-                        headerConfig={headerConfig}
-                        pregeneratedGrade2Worksheet={previewData.grade2Worksheet}
-                      />
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[#102340] whitespace-nowrap">
+                      {item.title}
+                    </div>
+                    <div className="text-xs text-[#5A708D] mt-0.5 whitespace-nowrap">
+                      {item.desc}
+                    </div>
+                  </div>
+                  <span className="h-9 px-3.5 rounded-[4px] bg-[#132B4F] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap">
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{isExportingPdf ? '저장 중...' : 'PDF 저장'}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: ONE-PAGE MASTER CURRICULUM PAPER + EDITABLE AUTO-SAVING PLAN & MEMO */}
+        {activeTab === 'plan' && (
+          <div className="space-y-4">
+            {/* Clean 2-View Sub-Tab Switcher */}
+            <div className="max-w-[844px] mx-auto flex items-center gap-1.5 bg-white border border-[#D0DCEB] rounded-[6px] p-1.5">
+              <button
+                type="button"
+                onClick={() => setPlanSubTab('paper')}
+                className={`flex-1 h-9 px-3 rounded-[4px] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  planSubTab === 'paper'
+                    ? 'bg-[#132B4F] text-white'
+                    : 'text-[#3E5573] hover:bg-[#F4F7FC]'
+                }`}
+              >
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                <span>전 학기 현황표 (A4 1장)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlanSubTab('memo')}
+                className={`flex-1 h-9 px-3 rounded-[4px] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  planSubTab === 'memo'
+                    ? 'bg-[#132B4F] text-white'
+                    : 'text-[#3E5573] hover:bg-[#F4F7FC]'
+                }`}
+              >
+                <FileText className="w-4 h-4 shrink-0" />
+                <span>운영 기획 · 메모</span>
+              </button>
+            </div>
+
+            {planSubTab === 'paper' ? (
+              <CurriculumMasterPaper
+                onJumpToUnit={(grade, unitId) =>
+                  handleSelectUnitFromMasterList(grade, unitId, false)
+                }
+              />
+            ) : (
+              <div className="max-w-3xl mx-auto bg-white border border-[#D0DCEB] rounded-[6px] p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2EAF4]">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-extrabold text-[#102340]">
+                      운영 기획 · 관리자 메모
+                    </h2>
+                    <p className="text-xs text-[#5A708D] mt-0.5">
+                      입력한 내용은 자동 저장되며 새로고침하거나 학습자 화면을 다녀와도 유지됩니다.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isPlanCustomized && (
+                      <button
+                        type="button"
+                        onClick={handleResetPlanMemo}
+                        className="h-8.5 px-2.5 rounded-[4px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#3E5573] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>기본안 복원</span>
+                      </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={handleCopyPlan}
+                      className={`h-8.5 px-3 rounded-[4px] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                        copiedPlan
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-[#132B4F] hover:bg-[#0E213D] text-white'
+                      }`}
+                    >
+                      {copiedPlan ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{copiedPlan ? '복사됨' : '전체 복사'}</span>
+                    </button>
                   </div>
                 </div>
-              </div>
-            </section>
-          </div>
-        </div>
-      )}
 
-      {/* ===================================================================== */}
-      {/* TAB 2: ADMIN SETTINGS JSON BACKUP / RESTORE                           */}
-      {/* ===================================================================== */}
-      {activeTab === 'backup' && (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-3xl mx-auto bg-white border border-[#B8C9DF] rounded-[6px] shadow-xs p-5 space-y-5">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#DCE6F3]">
-              <div>
-                <h2 className="text-base font-extrabold text-[#102340] flex items-center gap-2">
-                  <DatabaseBackup className="w-4.5 h-4.5 text-[#132B4F]" />
-                  관리자 설정 JSON 백업 · 복원
-                </h2>
-                <p className="text-xs text-[#5A708D] mt-1">
-                  단원·차시 노출 순서 설정을 JSON으로 복사하거나 파일로 저장해 다른 기기에 옮길 수 있습니다. 공개 단원 범위는 코드에서 고정 관리됩니다.
-                </p>
-              </div>
-              <div className="text-right shrink-0 text-[11px] font-bold text-[#3E5573]">
-                <div>단원 순서: {Object.keys(adminConfig.unitOrderByGrade).length}개 학기</div>
-                <div>차시 순서: {Object.keys(adminConfig.stepOrderByUnit).length}개 단원</div>
-              </div>
-            </div>
-
-            {backupFeedback && (
-              <div
-                className={`px-3.5 py-2.5 rounded-[4px] border text-xs font-bold ${
-                  backupFeedback.type === 'ok'
-                    ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                    : 'bg-[#FFF1F2] border-[#FECDD3] text-[#BE123C]'
-                }`}
-              >
-                {backupFeedback.msg}
+                <textarea
+                  value={planMemo}
+                  onChange={e => handlePlanMemoChange(e.target.value)}
+                  rows={20}
+                  placeholder="운영 메모나 블로그 아이디어를 자유롭게 기록하세요..."
+                  className="w-full p-3.5 rounded-[5px] border border-[#B8C9DF] bg-[#FCFDFE] text-[13px] sm:text-sm text-[#1D3250] leading-relaxed font-sans resize-y focus:outline-none focus:border-[#132B4F]"
+                />
               </div>
             )}
-
-            {/* Step 1: Export / Copy */}
-            <section className="space-y-2.5">
-              <h3 className="text-xs font-extrabold text-[#132B4F] flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                1. 현재 설정 내보내기 (백업)
-              </h3>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyBackupJson}
-                  className="h-9 px-3.5 rounded-[4px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>설정 JSON 복사</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadBackupJson}
-                  className="h-9 px-3.5 rounded-[4px] border border-[#B8C9DF] bg-[#F4F7FC] hover:bg-[#E6EEF8] text-[#132B4F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>.json 파일 저장</span>
-                </button>
-              </div>
-              <pre className="p-3 rounded-[4px] bg-[#F8FAFD] border border-[#DCE6F3] text-[11px] font-mono text-[#334155] overflow-x-auto max-h-40">
-                {JSON.stringify(adminConfig, null, 2)}
-              </pre>
-            </section>
-
-            {/* Step 2: Import / Restore */}
-            <section className="space-y-2.5 pt-3 border-t border-[#DCE6F3]">
-              <h3 className="text-xs font-extrabold text-[#132B4F] flex items-center gap-1.5">
-                <Upload className="w-3.5 h-3.5" />
-                2. 다른 기기 설정 불러오기 (복원)
-              </h3>
-              <textarea
-                value={jsonImportText}
-                onChange={e => setJsonImportText(e.target.value)}
-                rows={4}
-                placeholder='복사해 둔 JSON 텍스트를 여기에 붙여넣으세요... (예: {"version":1,...})'
-                className="w-full p-2.5 rounded-[4px] border border-[#B8C9DF] focus:border-[#132B4F] focus:outline-none text-xs font-mono bg-white"
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleImportBackupJson}
-                  className="h-9 px-3.5 rounded-[4px] bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>붙여넣은 JSON 적용</span>
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={handleUploadBackupFile}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="h-9 px-3.5 rounded-[4px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-[#132B4F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>.json 파일 불러오기</span>
-                </button>
-              </div>
-            </section>
-
-            {/* Step 3: Safe Reset */}
-            <section className="pt-3 border-t border-[#DCE6F3] flex items-center justify-between gap-3 flex-wrap">
-              <div className="text-xs text-[#64748B]">
-                모든 단원·차시 순서 변경을 해제하고 기본 순서로 되돌립니다.
-              </div>
-              <button
-                type="button"
-                onClick={handleResetAllConfig}
-                className={`h-8.5 px-3 rounded-[4px] border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                  confirmResetArmed
-                    ? 'bg-[#E11D48] border-[#BE123C] text-white'
-                    : 'bg-white border-[#FCA5A5] text-[#BE123C] hover:bg-[#FFF1F2]'
-                }`}
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>
-                  {confirmResetArmed ? '한 번 더 누르면 초기화 실행' : '모든 설정 기본값 초기화'}
-                </span>
-              </button>
-            </section>
           </div>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* TAB 3: EXISTING A4 PDF EXPORT + PIN SETTINGS (PRESERVED 100%)         */}
-      {/* ===================================================================== */}
-      {activeTab === 'pdf' && (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-3xl mx-auto bg-white border border-[#B8C9DF] rounded-[6px] shadow-xs p-5 space-y-5">
-            <section className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-[#102340]">A4 PDF 저장</h3>
-                <span className="text-xs text-[#5A708D] truncate">
-                  {currentWorksheetLabel}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {[
-                  { variant: 'blank' as const, title: '빈 문제지', desc: '학생용 A4 1장' },
-                  { variant: 'filled_answers' as const, title: '정답 포함', desc: '교사용 원본' },
-                  { variant: 'bottom_strip' as const, title: '하단 1줄 정답', desc: '작은 글씨 정답' },
-                ].map(item => (
-                  <button
-                    key={item.variant}
-                    type="button"
-                    disabled={isExportingPdf}
-                    onClick={() => onExportPdf(item.variant)}
-                    className="p-3 rounded-[4px] border border-[#D0DCEB] bg-[#F4F7FC] hover:bg-[#E6EEF8] hover:border-[#132B4F] text-left flex items-center justify-between gap-2 cursor-pointer transition-colors disabled:opacity-50"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#102340] truncate">
-                        {item.title}
-                      </div>
-                      <div className="text-[11px] text-[#5A708D] truncate">
-                        {item.desc}
-                      </div>
-                    </div>
-                    <span className="h-7 px-2.5 rounded-[3px] border border-[#0E213D] bg-[#132B4F] text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0">
-                      <Download className="w-3 h-3" />
-                      {isExportingPdf ? '...' : 'PDF'}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="pt-4 border-t border-[#D0DCEB] space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3E5573]">
-                <KeyRound className="w-3.5 h-3.5 text-[#1E3F70]" />
-                <span>비밀번호 변경</span>
-              </div>
-              <form onSubmit={handleSaveNewPin} className="flex items-center gap-1.5 max-w-sm">
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  value={newPin}
-                  onChange={e => setNewPin(e.target.value)}
-                  placeholder="새 비밀번호 (4자리+)"
-                  className="flex-1 h-8.5 px-2.5 rounded-[3px] border border-[#B8C9DF] text-xs font-mono focus:border-[#132B4F] focus:outline-none bg-white"
-                />
-                <button
-                  type="submit"
-                  className="h-8.5 px-3 rounded-[3px] border border-[#B8C9DF] bg-[#F4F7FC] hover:bg-[#E6EEF8] text-xs font-semibold text-[#132B4F] cursor-pointer shrink-0 transition-colors"
-                >
-                  변경
-                </button>
-              </form>
-              {pinSavedMsg && (
-                <p className="text-[11px] font-semibold text-[#1E3F70]">{pinSavedMsg}</p>
-              )}
-            </section>
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* TAB 4: EXISTING BLOG EXPORT TAB (PRESERVED 100%)                      */}
-      {/* ===================================================================== */}
-      {activeTab === 'blog' && (
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-5">
-          <div className="w-full max-w-[1640px] mx-auto bg-white border border-[#B8C9DF] rounded-[6px] shadow-xs p-4 sm:p-5">
-            <CreatorBlogTab
-              defaultGradeTerm={selectedGradeTerm}
-              defaultUnitId={selectedUnitId}
-              onSelectUnit={(gt, uid) => {
-                setSelectedGradeTerm(gt);
-                setSelectedUnitId(uid);
-              }}
-              onExportUnitPdf={onExportUnitPdf}
-              isExportingUnitPdf={isExportingUnitPdf}
-              unitPdfProgress={unitPdfProgress}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* TAB 5: EXISTING ROADMAP PLAN (PRESERVED 100%)                         */}
-      {/* ===================================================================== */}
-      {activeTab === 'plan' && (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-3xl mx-auto bg-white border border-[#B8C9DF] rounded-[6px] shadow-xs p-5 space-y-3 text-xs text-[#243B5A] leading-relaxed">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#D0DCEB]">
-              <h3 className="text-sm font-bold text-[#102340]">
-                해볼 에듀 운영·배포 기획안
-              </h3>
-              <button
-                type="button"
-                onClick={handleCopyPlan}
-                className="h-7.5 px-2.5 rounded-[3px] border border-[#0E213D] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
-              >
-                {copiedPlan ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedPlan ? '복사됨' : '복사'}</span>
-              </button>
-            </div>
-
-            <section className="p-3 rounded-[4px] bg-[#F4F7FC] border border-[#D0DCEB] space-y-2">
-              <h4 className="font-bold text-[#102340] flex items-center gap-1.5">
-                <Link2 className="w-3.5 h-3.5 text-[#1E3F70] shrink-0" />
-                1. 허브(해볼클래스) 중심 4개 서비스 연결
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                <div className="p-2 rounded-[3px] bg-white border border-[#D0DCEB]">
-                  <span className="font-bold text-[#102340]">① 해볼 한국어</span> · 본계정 공식 배포
-                </div>
-                <div className="p-2 rounded-[3px] bg-white border border-[#D0DCEB]">
-                  <span className="font-bold text-[#102340]">② 해볼 누적연산</span> · 본계정 1~6학년 확장
-                </div>
-                <div className="p-2 rounded-[3px] bg-white border border-[#D0DCEB] sm:col-span-2">
-                  <span className="font-bold text-[#102340]">③ J-man한글 + ④ J-man수학</span> · 부계정 1곳 합본 배포
-                </div>
-              </div>
-            </section>
-
-            <section className="p-3 rounded-[4px] bg-white border border-[#D0DCEB] space-y-1.5">
-              <h4 className="font-bold text-[#102340] flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#1E3F70] shrink-0" />
-                2. 계정·배포 전략
-              </h4>
-              <ul className="space-y-1 text-[#3E5573] list-disc pl-4">
-                <li><strong>본계정(2슬롯)</strong>: 해볼 한국어 + 해볼 누적연산(허브 겸용)</li>
-                <li><strong>부계정(1곳 통합)</strong>: J-man한글 프로젝트 내 J-man수학(개념포카) 합류 · 결제 1곳 최소화</li>
-              </ul>
-            </section>
-
-            <section className="p-3 rounded-[4px] bg-[#F4F7FC] border border-[#D0DCEB] space-y-1">
-              <h4 className="font-bold text-[#102340] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#1E3F70] shrink-0" />
-                3. 쇼츠 스튜디오 연계
-              </h4>
-              <p className="text-[#3E5573]">
-                J-man한글 쇼츠 스튜디오로 J-man수학 개념포카 카드까지 쇼츠화 확장
-              </p>
-            </section>
-
-            <section className="p-3 rounded-[4px] bg-white border border-[#D0DCEB] space-y-1">
-              <h4 className="font-bold text-[#102340] flex items-center gap-1.5">
-                <GitBranch className="w-3.5 h-3.5 text-[#1E3F70] shrink-0" />
-                4. 설계·백업 원칙
-              </h4>
-              <ul className="space-y-1 text-[#3E5573] list-disc pl-4">
-                <li><strong>코드 통일</strong>: 1-1~6-2 학년·단원 번호 일치</li>
-                <li><strong>백업/확장</strong>: GitHub Private 백업 · 5개 이상 시 Vercel 정적 배포</li>
-              </ul>
-            </section>
-          </div>
-        </div>
-      )}
+        )}
+      </main>
     </div>
   );
 };

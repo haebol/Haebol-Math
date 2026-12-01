@@ -21,7 +21,7 @@ import { ScaledA4Sheet } from './ScaledA4Sheet';
 import { renderTextWithFractions } from '../utils/fraction';
 import {
   buildRedSolvingGuide,
-  getFirstTargetProblemId,
+  getExampleProblemIds,
 } from '../services/unit4FractionHelpers';
 import {
   getLocalizedRoleLabel,
@@ -49,6 +49,12 @@ interface WorksheetViewProps {
   setBadgeLabel?: string;
   pregeneratedGrade2Worksheet?: Grade2WorksheetData;
   onRegenerateSingleGrade2Item?: (sectionId: number, itemId: number) => void;
+  /** Optional overrides used for bundled workbooks (e.g. vacation review bundle) */
+  customHeaderTitle?: string;
+  customHeaderRight?: string;
+  pageNumberLabel?: string;
+  /** Forces a specific problem ID (e.g. 1 in vacation bundles) to show red example solution + tip */
+  forcedExampleProblemId?: number | null;
 }
 
 interface ResolvedWorksheetRow {
@@ -188,6 +194,10 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   setBadgeLabel,
   pregeneratedGrade2Worksheet,
   onRegenerateSingleGrade2Item,
+  customHeaderTitle,
+  customHeaderRight,
+  pageNumberLabel,
+  forcedExampleProblemId,
 }) => {
   const { lang } = useI18n();
   const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
@@ -213,6 +223,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
         setBadgeLabel={setBadgeLabel}
         pregeneratedWorksheet={pregeneratedGrade2Worksheet}
         onRegenerateSingleGrade2Item={onRegenerateSingleGrade2Item}
+        customHeaderTitle={customHeaderTitle}
+        customHeaderRight={customHeaderRight}
+        pageNumberLabel={pageNumberLabel}
       />
     );
   }
@@ -281,10 +294,13 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   const sheetHasWord = sheetCardKinds.includes('word');
   const sheetHasVertical = sheetCardKinds.includes('vertical');
 
-  // 전 단원 공통: 첫 '오늘목표' 문항에 빨간 풀이과정 + 파란 정답 예시 표시
-  const firstExampleProblemId = showFirstTargetExample
-    ? getFirstTargetProblemId(problems, target, worksheetMode)
-    : null;
+  // 전 단원 공통: 예시풀이 문항 결정 (다중 예시풀이 지원: 예) unit4_step10 → 1·2번, unit4_step13 → 4번)
+  const exampleProblemIdSet = new Set(
+    getExampleProblemIds(problems, target, worksheetMode, {
+      showFirstTargetExample,
+      forcedExampleProblemId,
+    })
+  );
 
   const defaultModeBrand =
     lang === 'ko'
@@ -301,7 +317,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
     <div
       id={isPrintStaging ? undefined : 'printable-worksheet'}
       data-staged-sheet={isPrintStaging ? 'true' : undefined}
-      className={`worksheet-page unified-worksheet-sheet ${includeTeacherAnswerPrint ? 'has-teacher-answers' : ''} bg-white p-6 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] print:p-0 print:border-none print:shadow-none print:rounded-none`}
+      className={`worksheet-page unified-worksheet-sheet ${includeTeacherAnswerPrint ? 'has-teacher-answers' : ''} flex flex-col bg-white p-6 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] print:p-0 print:border-none print:shadow-none print:rounded-none`}
     >
       {/* Printable Header — Single row matching PC & A4 print */}
       <header className="border-b-2 border-[#132B4F] pt-0.5 pb-2.5 mb-3 print:pt-0 print:pb-1.5 print:mb-1.5 overflow-visible">
@@ -316,10 +332,16 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               } font-bold tracking-tight font-sans leading-snug whitespace-nowrap truncate`}
             >
               <span>
-                {brandSheetPrefix} |{' '}
-                {unitShortLabel ? `${unitShortLabel} ` : ''}
-                {targetNumberPrefix ? `${targetNumberPrefix} ` : ''}
-                {cleanTargetTitle}
+                {customHeaderTitle ? (
+                  customHeaderTitle
+                ) : (
+                  <>
+                    {brandSheetPrefix} |{' '}
+                    {unitShortLabel ? `${unitShortLabel} ` : ''}
+                    {targetNumberPrefix ? `${targetNumberPrefix} ` : ''}
+                    {cleanTargetTitle}
+                  </>
+                )}
               </span>
               {setBadgeLabel && (
                 <span className="ml-1.5 text-xs font-extrabold text-[#3E5573]">
@@ -335,20 +357,37 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
           </div>
 
           <div className="flex items-center gap-3 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
-            {gradeTermLabel && (
-              <span className="font-bold text-[#102340]">
-                {gradeTermLabel}
-              </span>
-            )}
-            <span className="inline-flex items-center">
-              <span>{lang === 'ko' ? '이름 (' : 'Name ('}</span>
-              <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
-              <span>)</span>
-            </span>
-            {autoDateStr && (
-              <span className="text-[11px] font-medium text-[#5A708D]">
-                {autoDateStr}
-              </span>
+            {customHeaderRight ? (
+              <>
+                <span className="font-extrabold text-[#132B4F] tabular-nums">
+                  {customHeaderRight}
+                </span>
+                <span className="inline-flex items-center text-[#3E5573]">
+                  <span>날짜 (</span>
+                  <span className="inline-block w-[30px]">&nbsp;</span>
+                  <span>월</span>
+                  <span className="inline-block w-[30px]">&nbsp;</span>
+                  <span>일)</span>
+                </span>
+              </>
+            ) : (
+              <>
+                {gradeTermLabel && (
+                  <span className="font-bold text-[#102340]">
+                    {gradeTermLabel}
+                  </span>
+                )}
+                <span className="inline-flex items-center">
+                  <span>{lang === 'ko' ? '이름 (' : 'Name ('}</span>
+                  <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
+                  <span>)</span>
+                </span>
+                {autoDateStr && (
+                  <span className="text-[11px] font-medium text-[#5A708D]">
+                    {autoDateStr}
+                  </span>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -359,10 +398,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
         <div id="worksheet-container" className="problems-grid grid-3x3 w-full">
           {problems.map(prob => {
             if (!prob) return null;
-            const exampleGuideText =
-              firstExampleProblemId === prob.id
-                ? buildRedSolvingGuide(prob, target)
-                : undefined;
+            const exampleGuideText = exampleProblemIdSet.has(prob.id)
+              ? buildRedSolvingGuide(prob, target)
+              : undefined;
             return (
               <MasterQuestionCard
                 key={prob.id}
@@ -472,10 +510,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                     : '오늘목표';
                   const roleLabel = getLocalizedRoleLabel(rawRoleLabel, lang);
 
-                  const exampleGuideText =
-                    firstExampleProblemId === prob.id
-                      ? buildRedSolvingGuide(prob, target)
-                      : undefined;
+                  const exampleGuideText = exampleProblemIdSet.has(prob.id)
+                    ? buildRedSolvingGuide(prob, target)
+                    : undefined;
 
                   return (
                     <MasterQuestionCard
@@ -517,8 +554,15 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
       )}
 
       {/* Worksheet Footer Note */}
-      <footer className="mt-2 pt-1.5 border-t border-[#E5EDF6] flex items-center justify-start text-[11px] font-medium text-[#5A708D] print:text-[8.5px] print:mt-1 print:pt-1">
-        <span>해볼수학 haebol.com</span>
+      <footer className="font-body mt-2 pt-1 flex items-center justify-between gap-2 text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] print:mt-1 print:pt-0.5">
+        {pageNumberLabel ? (
+          <span className="font-sans font-bold text-[#132B4F] tabular-nums">
+            {pageNumberLabel}
+          </span>
+        ) : (
+          <span />
+        )}
+        <span>© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산</span>
       </footer>
     </div>
   );

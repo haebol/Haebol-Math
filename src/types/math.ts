@@ -246,6 +246,93 @@ export type MathVisualSpec =
       rightVal?: number;
       /** true: ● (이하), false: ○ (미만) */
       rightInclusive?: boolean;
+    }
+  | {
+      kind: 'solid-3d';
+      shape: 'box' | 'cube' | 'cylinder' | 'sphere' | 'cone' | 'prism' | 'pyramid';
+      baseSides?: 3 | 4 | 5 | 6;
+      labels?: {
+        w?: string;
+        d?: string;
+        h?: string;
+        r?: string;
+        dia?: string;
+        slant?: string;
+      };
+      caption?: string;
+    }
+  | {
+      kind: 'shape-2d-set';
+      variant:
+        | 'compare-bars'
+        | 'area-grid'
+        | 'cup-fill'
+        | 'shape-gallery'
+        | 'triangle-props'
+        | 'quad-props'
+        | 'grid-transform'
+        | 'symmetry'
+        | 'regular-polygon';
+      /** Compare bars / cups / grids */
+      bars?: Array<{ label: string; length: number }>;
+      grids?: Array<{ label: string; cols: number; rows: number }>;
+      cups?: Array<{ label: string; width: number; height: number; fillRatio?: number }>;
+      /** Shape gallery (가, 나, 다, 라) */
+      shapes?: Array<{
+        label: string;
+        type:
+          | 'circle'
+          | 'triangle'
+          | 'square'
+          | 'rect'
+          | 'pentagon'
+          | 'hexagon'
+          | 'box'
+          | 'cylinder'
+          | 'sphere';
+      }>;
+      /** Triangle / Quad props */
+      triType?: 'isosceles' | 'equilateral' | 'right' | 'obtuse' | 'acute';
+      quadType?: 'perpendicular' | 'parallel' | 'trapezoid' | 'parallelogram' | 'rhombus';
+      sideLabels?: string[];
+      angleLabels?: string[];
+      /** Grid transform (4x4 L-shape) */
+      transformOp?: 'slide-right' | 'flip-h' | 'flip-v' | 'rotate-90-cw' | 'rotate-180';
+      /** Symmetry (line or point) */
+      symMode?: 'line' | 'point';
+      symShape?: 'flag' | 'rect' | 'isosceles' | 'parallelogram' | 'hex';
+      symLabels?: { left?: string; right?: string; top?: string; bottom?: string };
+      /** Regular polygon */
+      polySides?: 3 | 4 | 5 | 6 | 8;
+      polySideLabel?: string;
+      showDiagonals?: boolean;
+    }
+  | {
+      kind: 'chart-mini';
+      chartType: 'dot' | 'bar' | 'line' | 'strip' | 'pie';
+      title?: string;
+      unit?: string;
+      yStep?: number;
+      items: Array<{ label: string; value: number }>;
+    }
+  | {
+      kind: 'cube-grid-top';
+      /** 2D grid of stack heights from top view (row 0 = back, last row = front) */
+      grid: number[][];
+      showFrontArrow?: boolean;
+      caption?: string;
+    }
+  | {
+      kind: 'pattern-table';
+      headers: string[];
+      rows: Array<Array<string | number | null>>;
+      caption?: string;
+    }
+  | {
+      kind: 'base-ten-blocks';
+      hundreds?: number;
+      tens: number;
+      ones: number;
     };
 
 export interface NumberLineSpec {

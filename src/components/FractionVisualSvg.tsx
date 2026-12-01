@@ -694,7 +694,8 @@ export const FractionVisualSvg: React.FC<FractionVisualSvgProps> = ({ spec }) =>
   // Enlarged ~1.25x for 3rd-grade friendliness; wider gap when unboxed so students can circle bundles with pencil
   const totalGroups = Math.max(2, spec.totalGroups || 3);
   const groupSize = Math.max(2, spec.groupSize || 3);
-  const partGroups = Math.max(1, spec.partGroups || 1);
+  const partGroups =
+    spec.partGroups !== undefined ? Math.max(0, spec.partGroups) : 1;
   const showBoxes = Boolean(spec.showGroupBoxes);
 
   const itemR = groupSize >= 5 ? 6.4 : 7.1;

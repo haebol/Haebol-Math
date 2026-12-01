@@ -33,6 +33,7 @@ import {
   findStepByGradeAndId,
   findUnitForTarget,
   getGrade2StepsForMode,
+  getUnitsForGrade,
   GRADE_TERM_TABS,
   QuickUnitConfig,
 } from './services/unitCatalog';
@@ -63,11 +64,23 @@ import { WorksheetView } from './components/WorksheetView';
 import { ConceptSheetView } from './components/ConceptSheetView';
 import { PrintOptionsModal, PrintJobOptions } from './components/PrintOptionsModal';
 import { CreatorAdminModal, PdfExportVariant } from './components/CreatorAdminModal';
+import { VacationCoverSheet } from './components/VacationCoverSheet';
+import { VacationBundleExportPayload } from './components/VacationBundleTab';
+import { VacationCoverUnitSummary } from './services/vacationBundle';
 import { UnitPdfProgress } from './components/CreatorBlogTab';
 import {
   AnswerSheetSection,
   ConsolidatedAnswerSheet,
 } from './components/ConsolidatedAnswerSheet';
+
+interface VacationCoverPayload {
+  gradeTerm?: string;
+  gradeTermLabel: string;
+  title: string;
+  subtitle: string;
+  tocGroups: VacationCoverUnitSummary[];
+  totalWorksheetPages: number;
+}
 
 interface StagedWorksheetEntry {
   key: string;
@@ -76,13 +89,20 @@ interface StagedWorksheetEntry {
   grade2Worksheet?: Grade2WorksheetData;
   showAllAnswers: boolean;
   showFirstTargetExample?: boolean;
+  forcedExampleProblemId?: number | null;
   includeTeacherAnswerPrint: boolean;
   isAnswerPrintPage: boolean;
   setBadgeLabel?: string;
+  customHeaderTitle?: string;
+  customHeaderRight?: string;
+  pageNumberLabel?: string;
 }
 
 interface ResolvedPrintJob {
   sheets: StagedWorksheetEntry[];
+  mode?: WorksheetMode;
+  brandLabel?: string;
+  vacationCover?: VacationCoverPayload | null;
   consolidatedTitle?: string;
   consolidatedSections?: AnswerSheetSection[];
 }
@@ -95,6 +115,7 @@ interface UnitPdfJob {
   consolidatedTitle: string;
   consolidatedSections: AnswerSheetSection[];
   conceptSheet?: UnitConceptSheetConfig | null;
+  vacationCover?: VacationCoverPayload | null;
 }
 
 function buildGrade2AnswerItems(ws: Grade2WorksheetData): AnswerSheetSection['answers'] {
@@ -273,7 +294,33 @@ export default function App() {
   const stagingRef = useRef<HTMLDivElement>(null);
 
   // Hidden Password-Protected Creator Admin Console + Catalog Config + PDF Export Staging
-  const [isCreatorModalOpen, setIsCreatorModalOpen] = useState<boolean>(false);
+  const [isCreatorModalOpen, setIsCreatorModalOpenState] = useState<boolean>(() => {
+    try {
+      const hasStudentDeepLink =
+        typeof window !== 'undefined' &&
+        (new URLSearchParams(window.location.search).has('grade') ||
+          new URLSearchParams(window.location.search).has('unit'));
+      if (hasStudentDeepLink) return false;
+      return (
+        sessionStorage.getItem('hb_creator_open_v1') === '1' &&
+        sessionStorage.getItem('hb_creator_unlocked_v1') === '1'
+      );
+    } catch {
+      return false;
+    }
+  });
+  const setIsCreatorModalOpen = (open: boolean) => {
+    setIsCreatorModalOpenState(open);
+    try {
+      if (open) {
+        sessionStorage.setItem('hb_creator_open_v1', '1');
+      } else {
+        sessionStorage.removeItem('hb_creator_open_v1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [adminConfig, setAdminConfig] = useState<AdminCatalogConfig>(() => loadAdminConfig());
   const [activePdfJob, setActivePdfJob] = useState<PdfExportVariant | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
@@ -474,84 +521,11 @@ export default function App() {
     setIsPrintModalOpen(true);
   };
 
-  // Build resolved print sheets for current screen OR custom/full unit bundle (+ concept sheet + consolidated answers)
+  // Build resolved print sheets for current screen (with optional inline or separate answer sheet)
   const handleConfirmPrint = (options: PrintJobOptions) => {
     setIsPrintModalOpen(false);
 
     const includeExample = Boolean(options.includeFirstTargetExample);
-
-    if (options.mode === 'bundle') {
-      const selectedIds = options.selectedStepIds || [];
-      const selectedSteps = selectedIds
-        .map(id => activeUnit.steps.find(s => s.id === id))
-        .filter((s): s is TargetAnalysis => Boolean(s));
-
-      const sheets: StagedWorksheetEntry[] = [];
-      const consolidatedSections: AnswerSheetSection[] = [];
-
-      selectedSteps.forEach((step, idx) => {
-        const isCurrent = step.id === currentTarget.id;
-        const isG2 = step.id.startsWith('g2_');
-        const stepProblems = isG2
-          ? []
-          : isCurrent
-          ? problems
-          : generateProblemsByMode(step, worksheetMode);
-        const stepG2 = isG2
-          ? isCurrent
-            ? grade2Worksheet || getGrade2Worksheet(step.id)
-            : getGrade2Worksheet(step.id)
-          : undefined;
-
-        sheets.push({
-          key: `bundle-${step.id}-${idx}`,
-          target: step,
-          problems: stepProblems,
-          grade2Worksheet: stepG2,
-          showAllAnswers: false,
-          showFirstTargetExample: includeExample,
-          includeTeacherAnswerPrint: false,
-          isAnswerPrintPage: false,
-        });
-
-        consolidatedSections.push({
-          label: `${idx + 1}. ${step.shortLabel || step.title}`,
-          subLabel: activeUnit.shortName,
-          answers: stepG2
-            ? buildGrade2AnswerItems(stepG2)
-            : stepProblems.map(p => ({ num: p.id, answerStr: p.answerStr })),
-        });
-      });
-
-      const includeAnswers = Boolean(
-        options.includeConsolidatedAnswers && consolidatedSections.length > 0
-      );
-      const totalPages = sheets.length + (includeAnswers ? 1 : 0);
-
-      if (totalPages === 0) return;
-
-      const modeKorean = worksheetMode === 'drill' ? '반복연산' : '누적연산';
-      const updatedHistory = recordPrintHistory({
-        gradeTerm: selectedGradeTerm,
-        targetId: currentTarget.id,
-        unitName: activeUnit.shortName,
-        shortLabel: `${activeUnit.shortName} (${totalPages}장 묶음)`,
-        worksheetMode,
-        pageCount: totalPages,
-        summary: `${totalPages}장 인쇄`,
-      });
-      setPrintHistory(updatedHistory);
-
-      setResolvedPrintJob({
-        sheets,
-        consolidatedTitle: includeAnswers
-          ? `${selectedGradeTerm}학기 ${activeUnit.shortName} (${modeKorean} · ${sheets.length}차시)`
-          : undefined,
-        consolidatedSections: includeAnswers ? consolidatedSections : undefined,
-      });
-      return;
-    }
-
     const isG2 = currentTarget.id.startsWith('g2_');
     const g2Data = isG2 ? grade2Worksheet || getGrade2Worksheet(currentTarget.id) : undefined;
     const sheets: StagedWorksheetEntry[] = [
@@ -567,7 +541,7 @@ export default function App() {
       },
     ];
 
-    if (options.includeFilledAnswersPage) {
+    if (options.answerPrintMode === 'inline') {
       sheets.push({
         key: 'single-filled',
         target: currentTarget,
@@ -580,31 +554,38 @@ export default function App() {
       });
     }
 
-    if (options.includeBottomStripPage) {
-      sheets.push({
-        key: 'single-bottom',
-        target: currentTarget,
-        problems,
-        grade2Worksheet: g2Data,
-        showAllAnswers: false,
-        showFirstTargetExample: includeExample,
-        includeTeacherAnswerPrint: true,
-        isAnswerPrintPage: false,
-      });
-    }
+    const separateAnswerSections: AnswerSheetSection[] | undefined =
+      options.answerPrintMode === 'separate'
+        ? [
+            {
+              label: currentTarget.shortLabel || currentTarget.title,
+              subLabel: activeUnit.shortName,
+              answers: g2Data
+                ? buildGrade2AnswerItems(g2Data)
+                : problems.map(p => ({ num: p.id, answerStr: p.answerStr })),
+            },
+          ]
+        : undefined;
 
+    const totalPages = sheets.length + (separateAnswerSections ? 1 : 0);
     const updatedHistory = recordPrintHistory({
       gradeTerm: selectedGradeTerm,
       targetId: currentTarget.id,
       unitName: activeUnit.shortName,
       shortLabel: currentTarget.shortLabel || currentTarget.title,
       worksheetMode,
-      pageCount: sheets.length,
-      summary: `${sheets.length}장 인쇄`,
+      pageCount: totalPages,
+      summary: `${totalPages}장 인쇄`,
     });
     setPrintHistory(updatedHistory);
 
-    setResolvedPrintJob({ sheets });
+    setResolvedPrintJob({
+      sheets,
+      consolidatedTitle: separateAnswerSections
+        ? `${selectedGradeTerm}학기 ${activeUnit.shortName} · ${currentTarget.shortLabel || currentTarget.title}`
+        : undefined,
+      consolidatedSections: separateAnswerSections,
+    });
   };
 
   useEffect(() => {
@@ -681,7 +662,9 @@ export default function App() {
     gradeTerm: string,
     unit: QuickUnitConfig,
     mode: WorksheetMode,
-    includeAnswers = true
+    includeAnswers = true,
+    bundleLabel?: string,
+    customConceptSheet?: UnitConceptSheetConfig
   ) => {
     if (isExportingUnitPdf) return;
     setIsExportingUnitPdf(true);
@@ -718,15 +701,17 @@ export default function App() {
     const modeKorean = mode === 'drill' ? '반복연산' : '누적연산';
     const brandLabel = mode === 'drill' ? '해볼수학 반복연산' : '해볼수학 누적연산';
     const cleanUnit = unit.shortName.replace(/[\s./]+/g, '_');
-    const conceptSheet = getUnitConceptSheet(gradeTerm, unit.id);
+    const defaultConcept = getUnitConceptSheet(gradeTerm, unit.id);
+    const conceptSheet = customConceptSheet !== undefined ? customConceptSheet : defaultConcept;
     const answerTag = includeAnswers ? '+정답지' : '';
     const conceptTag = conceptSheet ? '+개념1장' : '';
-    const fileName = `해볼수학_${gradeTerm}_${cleanUnit}_${modeKorean}_전단원(${unit.steps.length}차시${answerTag}${conceptTag}).pdf`;
+    const scopeTag = bundleLabel ? bundleLabel : '전단원';
+    const fileName = `해볼수학_${gradeTerm}_${cleanUnit}_${modeKorean}_${scopeTag}(${unit.steps.length}차시${answerTag}${conceptTag}).pdf`;
 
     setUnitPdfProgress({
       current: 0,
       total: sheets.length + (includeAnswers ? 1 : 0) + (conceptSheet ? 1 : 0),
-      label: `${gradeTerm} ${unit.shortName} (${modeKorean})`,
+      label: `${gradeTerm} ${unit.shortName} (${modeKorean}${bundleLabel ? ` · ${bundleLabel}` : ''})`,
     });
 
     setUnitPdfJob({
@@ -734,9 +719,105 @@ export default function App() {
       mode,
       brandLabel,
       sheets,
-      consolidatedTitle: `${gradeTerm}학기 ${unit.shortName} (${modeKorean} · 전 ${unit.steps.length}차시)`,
+      consolidatedTitle: `${gradeTerm}학기 ${unit.shortName} (${modeKorean} · ${
+        bundleLabel ? `${bundleLabel} ${unit.steps.length}차시` : `전 ${unit.steps.length}차시`
+      })`,
       consolidatedSections,
       conceptSheet,
+    });
+  };
+
+  const buildVacationStagedBundle = (payload: VacationBundleExportPayload) => {
+    const sheets: StagedWorksheetEntry[] = payload.sheets.map((s, idx) => ({
+      key: `vacation-sheet-${s.stepId}-${idx}`,
+      target: s.target,
+      problems: s.problems,
+      grade2Worksheet: s.grade2Worksheet,
+      showAllAnswers: false,
+      showFirstTargetExample: true,
+      forcedExampleProblemId: 1,
+      includeTeacherAnswerPrint: false,
+      isAnswerPrintPage: false,
+      customHeaderTitle: s.customHeaderTitle,
+      customHeaderRight: s.customHeaderRight,
+      pageNumberLabel: s.pageNumberLabel,
+    }));
+
+    const consolidatedSections: AnswerSheetSection[] =
+      payload.includeAnswers && payload.sheets.length > 0
+        ? payload.sheets.map((s, idx) => ({
+            label: `DAY ${String(idx + 1).padStart(2, '0')} · ${s.target.shortLabel
+              .replace(/^\d-\d\s+[^·]+·\s*/g, '')
+              .replace(/^[①-⑳]\s*(\d+\.\s*)?/, '')
+              .replace(/^\[종합\]\s*/, '')
+              .trim()}`,
+            subLabel: `${s.unitShortName} (${idx + 1}쪽)`,
+            answers: s.grade2Worksheet
+              ? buildGrade2AnswerItems(s.grade2Worksheet)
+              : s.problems.map(p => ({ num: p.id, answerStr: p.answerStr })),
+          }))
+        : [];
+
+    const vacationCover: VacationCoverPayload | null = payload.includeCover
+      ? {
+          gradeTerm: payload.gradeTerm,
+          gradeTermLabel: payload.gradeTermLabel,
+          title: payload.coverTitle,
+          subtitle: payload.coverSubtitle,
+          tocGroups: payload.tocGroups,
+          totalWorksheetPages: payload.sheets.length,
+        }
+      : null;
+
+    return { sheets, consolidatedSections, vacationCover };
+  };
+
+  const handlePrintVacationBundle = (payload: VacationBundleExportPayload) => {
+    const { sheets, consolidatedSections, vacationCover } =
+      buildVacationStagedBundle(payload);
+    if (!vacationCover && sheets.length === 0) return;
+
+    setResolvedPrintJob({
+      sheets,
+      mode: 'cumulative',
+      brandLabel: '해볼수학 방학 총복습',
+      vacationCover,
+      consolidatedTitle: payload.coverTitle,
+      consolidatedSections: consolidatedSections.length > 0 ? consolidatedSections : undefined,
+    });
+  };
+
+  const handleExportVacationBundlePdf = (payload: VacationBundleExportPayload) => {
+    if (isExportingUnitPdf) return;
+    const { sheets, consolidatedSections, vacationCover } =
+      buildVacationStagedBundle(payload);
+    if (!vacationCover && sheets.length === 0) return;
+
+    setIsExportingUnitPdf(true);
+
+    const coverTag = vacationCover ? '표지포함_' : '';
+    const answerTag = consolidatedSections.length > 0 ? '+정답지' : '';
+    const cleanTitle = payload.coverTitle.replace(/[\s/]+/g, '_');
+    const fileName = `해볼수학_${payload.gradeTerm}_${cleanTitle}(${coverTag}${sheets.length}장${answerTag}).pdf`;
+
+    setUnitPdfProgress({
+      current: 0,
+      total:
+        (vacationCover ? 1 : 0) +
+        sheets.length +
+        (consolidatedSections.length > 0 ? 1 : 0),
+      label: payload.coverTitle,
+    });
+
+    setUnitPdfJob({
+      fileName,
+      mode: 'cumulative',
+      brandLabel: '해볼수학 방학 총복습',
+      sheets,
+      consolidatedTitle: payload.coverTitle,
+      consolidatedSections,
+      conceptSheet: null,
+      vacationCover,
     });
   };
 
@@ -807,6 +888,8 @@ export default function App() {
           onUpdateAdminConfig={handleUpdateAdminConfig}
           headerConfig={headerConfig}
           onOpenInLearnerView={handleOpenInLearnerView}
+          onPrintVacationBundle={handlePrintVacationBundle}
+          onExportVacationBundlePdf={handleExportVacationBundlePdf}
         />
       ) : (
         <>
@@ -890,18 +973,12 @@ export default function App() {
             mobileContent={t.footerText}
           />
 
-          {/* Custom / Full Print Options Modal */}
+          {/* Single-Page Print Options Modal */}
           <PrintOptionsModal
             isOpen={isPrintModalOpen}
             onClose={() => setIsPrintModalOpen(false)}
             onConfirmPrint={handleConfirmPrint}
-            worksheetTitle={currentTarget.shortLabel || currentTarget.title}
-            currentTargetId={currentTarget.id}
-            gradeTerm={selectedGradeTerm}
-            activeUnit={activeUnit}
-            worksheetMode={worksheetMode}
             showFirstTargetExampleDefault={showFirstTargetExample}
-            adminConfig={adminConfig}
           />
         </>
       )}
@@ -913,6 +990,17 @@ export default function App() {
           aria-hidden="true"
           className="fixed -left-[99999px] top-0 w-[794px] opacity-0 pointer-events-none no-print"
         >
+          {resolvedPrintJob.vacationCover && (
+            <VacationCoverSheet
+              gradeTerm={resolvedPrintJob.vacationCover.gradeTerm}
+              gradeTermLabel={resolvedPrintJob.vacationCover.gradeTermLabel}
+              title={resolvedPrintJob.vacationCover.title}
+              subtitle={resolvedPrintJob.vacationCover.subtitle}
+              tocGroups={resolvedPrintJob.vacationCover.tocGroups}
+              totalWorksheetPages={resolvedPrintJob.vacationCover.totalWorksheetPages}
+              isPrintStaging={true}
+            />
+          )}
           {resolvedPrintJob.sheets.map(sheet => (
             <WorksheetView
               key={sheet.key}
@@ -920,6 +1008,7 @@ export default function App() {
               target={sheet.target}
               showAllAnswers={sheet.showAllAnswers}
               showFirstTargetExample={sheet.showFirstTargetExample}
+              forcedExampleProblemId={sheet.forcedExampleProblemId}
               setShowAllAnswers={() => {}}
               includeTeacherAnswerPrint={sheet.includeTeacherAnswerPrint}
               setIncludeTeacherAnswerPrint={() => {}}
@@ -928,10 +1017,13 @@ export default function App() {
               onDownloadPdf={() => {}}
               isAnswerPrintPage={sheet.isAnswerPrintPage}
               isPrintStaging={true}
-              worksheetMode={worksheetMode}
+              worksheetMode={resolvedPrintJob.mode || worksheetMode}
               headerConfig={headerConfig}
               setBadgeLabel={sheet.setBadgeLabel}
               pregeneratedGrade2Worksheet={sheet.grade2Worksheet}
+              customHeaderTitle={sheet.customHeaderTitle}
+              customHeaderRight={sheet.customHeaderRight}
+              pageNumberLabel={sheet.pageNumberLabel}
             />
           ))}
 
@@ -941,7 +1033,7 @@ export default function App() {
                 title={resolvedPrintJob.consolidatedTitle || currentTarget.shortLabel}
                 sections={resolvedPrintJob.consolidatedSections}
                 headerConfig={headerConfig}
-                defaultBrandLabel={defaultBrandLabel}
+                defaultBrandLabel={resolvedPrintJob.brandLabel || defaultBrandLabel}
               />
             )}
         </div>
@@ -952,7 +1044,7 @@ export default function App() {
         <div
           ref={pdfStagingRef}
           aria-hidden="true"
-          className="fixed -left-[12000px] top-0 w-[820px] bg-white -z-10 pointer-events-none no-print"
+          className="fixed -left-[12000px] top-0 w-[794px] bg-white -z-10 pointer-events-none no-print"
         >
           <WorksheetView
             problems={problems}
@@ -977,14 +1069,27 @@ export default function App() {
         <div
           ref={unitPdfStagingRef}
           aria-hidden="true"
-          className="fixed -left-[12000px] top-0 w-[820px] bg-white -z-10 pointer-events-none no-print"
+          className="fixed -left-[12000px] top-0 w-[794px] bg-white -z-10 pointer-events-none no-print"
         >
+          {unitPdfJob.vacationCover && (
+            <VacationCoverSheet
+              gradeTerm={unitPdfJob.vacationCover.gradeTerm}
+              gradeTermLabel={unitPdfJob.vacationCover.gradeTermLabel}
+              title={unitPdfJob.vacationCover.title}
+              subtitle={unitPdfJob.vacationCover.subtitle}
+              tocGroups={unitPdfJob.vacationCover.tocGroups}
+              totalWorksheetPages={unitPdfJob.vacationCover.totalWorksheetPages}
+              isPrintStaging={true}
+            />
+          )}
           {unitPdfJob.sheets.map(sheet => (
             <WorksheetView
               key={sheet.key}
               problems={sheet.problems}
               target={sheet.target}
               showAllAnswers={false}
+              showFirstTargetExample={sheet.showFirstTargetExample}
+              forcedExampleProblemId={sheet.forcedExampleProblemId}
               setShowAllAnswers={() => {}}
               includeTeacherAnswerPrint={false}
               setIncludeTeacherAnswerPrint={() => {}}
@@ -996,6 +1101,9 @@ export default function App() {
               worksheetMode={unitPdfJob.mode}
               headerConfig={headerConfig}
               pregeneratedGrade2Worksheet={sheet.grade2Worksheet}
+              customHeaderTitle={sheet.customHeaderTitle}
+              customHeaderRight={sheet.customHeaderRight}
+              pageNumberLabel={sheet.pageNumberLabel}
             />
           ))}
 

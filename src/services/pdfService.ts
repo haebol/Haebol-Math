@@ -9,8 +9,12 @@ import { domToCanvas } from 'modern-screenshot';
 
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
-const A4_MARGIN_MM = 6;
-const CONSOLIDATED_SPLIT_RATIO_THRESHOLD = 1.28;
+const A4_MARGIN_MM = 8;
+const A4_TARGET_WIDTH_PX = 794;
+const A4_TARGET_HEIGHT_PX = Math.round(
+  (A4_TARGET_WIDTH_PX * (A4_HEIGHT_MM - A4_MARGIN_MM * 2)) / (A4_WIDTH_MM - A4_MARGIN_MM * 2)
+);
+const CONSOLIDATED_SPLIT_RATIO_THRESHOLD = 1.04;
 
 const UNSUPPORTED_COLOR_FN_REGEX = /\b(?:oklch|oklab|lab|lch|color-mix|color)\(/i;
 const GRADIENT_COLOR_SPACE_TEST_REGEX = /\bin\s+(?:oklch|oklab|lab|lch|srgb(?:-linear)?|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?|hsl|hwb)(?:\s+(?:shorter|longer|increasing|decreasing)\s+hue)?\s*,/i;
@@ -41,6 +45,7 @@ const TARGET_FONT_FAMILIES = new Set([
   'noto sans kr',
   'nanum gothic',
   'plus jakarta sans',
+  'gowun dodum',
 ]);
 
 const DEFAULT_SVG_FONT_STACK = "'Noto Sans KR', 'Nanum Gothic', 'Plus Jakarta Sans', sans-serif";
@@ -74,11 +79,41 @@ const PDF_CAPTURE_NORMALIZE_CSS = `
 }
 .pdf-capture-sheet.pdf-strip-shadow .worksheet-page {
   box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
   margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: ${A4_TARGET_HEIGHT_PX}px !important;
+  box-sizing: border-box !important;
+}
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > header,
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > footer,
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > .teacher-answer-strip {
+  flex-shrink: 0 !important;
+}
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > footer {
+  margin-top: auto !important;
+  padding-top: 6px !important;
+  border-top: none !important;
+}
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > .worksheet-grid,
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > .problems-grid,
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > .grade2-sections-grid,
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page > .concept-sheet-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}
+.pdf-capture-sheet.pdf-strip-shadow .grade2-sections-grid {
+  align-content: stretch !important;
 }
 .pdf-capture-sheet .worksheet-page footer,
 .pdf-capture-sheet .worksheet-page footer span {
   white-space: nowrap !important;
+}
+.pdf-capture-sheet .font-body {
+  font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 .pdf-capture-sheet .worksheet-grid > .worksheet-row,
 .pdf-capture-sheet .problems-grid.grid-2x5 > .worksheet-row {
@@ -136,10 +171,7 @@ export function computeA4ContainFit(
   const width = safeW * scale;
   const height = safeH * scale;
   const x = marginMm + (availableWidth - width) / 2;
-  const y =
-    height < availableHeight
-      ? marginMm + Math.min((availableHeight - height) / 6, 8)
-      : marginMm;
+  const y = marginMm;
 
   return { x, y, width, height };
 }
@@ -685,6 +717,9 @@ async function renderViaPureForeignObject(
   measureHost.style.margin = '0';
   measureHost.style.padding = '0';
 
+  const targetMinHeight = Math.round(
+    (targetWidth * (A4_HEIGHT_MM - A4_MARGIN_MM * 2)) / (A4_WIDTH_MM - A4_MARGIN_MM * 2)
+  );
   const clonedRoot = element.cloneNode(true) as HTMLElement;
   clonedRoot.removeAttribute('id');
   clonedRoot.style.setProperty('opacity', '1', 'important');
@@ -692,6 +727,9 @@ async function renderViaPureForeignObject(
   clonedRoot.style.setProperty('transform', 'none', 'important');
   clonedRoot.style.setProperty('margin', '0', 'important');
   clonedRoot.style.setProperty('width', `${targetWidth}px`, 'important');
+  if (stripOuterShadow) {
+    clonedRoot.style.setProperty('min-height', `${targetMinHeight}px`, 'important');
+  }
 
   // Remove any scripts or interactive-only buttons if hidden
   clonedRoot.querySelectorAll('script').forEach((s) => s.remove());
@@ -1158,6 +1196,12 @@ async function renderElementToCanvas(
         clonedNode.style.setProperty('margin', '0', 'important');
         if (stripOuterShadow) {
           clonedNode.style.setProperty('box-shadow', 'none', 'important');
+          clonedNode.style.setProperty('border', 'none', 'important');
+          clonedNode.style.setProperty('border-radius', '0', 'important');
+          clonedNode.style.setProperty('padding', '0', 'important');
+          clonedNode.style.setProperty('display', 'flex', 'important');
+          clonedNode.style.setProperty('flex-direction', 'column', 'important');
+          clonedNode.style.setProperty('min-height', `${A4_TARGET_HEIGHT_PX}px`, 'important');
         }
         // Unfreeze width on footer spans so single-line footer never wraps
         clonedNode.querySelectorAll('footer span').forEach((sp) => {
@@ -1251,48 +1295,10 @@ async function addElementWithBoundaryPagination(
     return 1;
   }
 
-  const headerEl = element.querySelector('header');
-  const footerEl = element.querySelector('footer');
-  const cardEls = Array.from(element.querySelectorAll('.break-inside-avoid')) as HTMLElement[];
+  ensureNormalizationStyleTag();
 
-  if (cardEls.length <= 1) {
-    const canvas = await renderElementToCanvas(element, {
-      scale,
-      backgroundColor: '#ffffff',
-      embeddedFontCss,
-      appCss,
-      stripOuterShadow: true,
-    });
-    addCanvasToPdfPage(pdf, canvas, hasAddedAnyPage);
-    return 1;
-  }
-
-  const headerH = headerEl ? headerEl.getBoundingClientRect().height + 16 : 0;
-  const footerH = footerEl ? footerEl.getBoundingClientRect().height + 16 : 0;
-  const verticalPad = 48;
-  const maxBodyHeight = Math.max(400, a4FullHeightPx * 1.04 - headerH - footerH - verticalPad);
-
-  const chunks: number[][] = [];
-  let currentChunk: number[] = [];
-  let currentHeight = 0;
-
-  cardEls.forEach((card, idx) => {
-    const cardH = Math.ceil(card.offsetHeight) + 12;
-    if (currentChunk.length > 0 && currentHeight + cardH > maxBodyHeight) {
-      chunks.push(currentChunk);
-      currentChunk = [idx];
-      currentHeight = cardH;
-    } else {
-      currentChunk.push(idx);
-      currentHeight += cardH;
-    }
-  });
-  if (currentChunk.length > 0) {
-    chunks.push(currentChunk);
-  }
-
-  let addedPages = 0;
   const host = document.createElement('div');
+  host.className = 'pdf-capture-sheet pdf-strip-shadow';
   host.style.position = 'fixed';
   host.style.left = '-12000px';
   host.style.top = '0';
@@ -1302,9 +1308,70 @@ async function addElementWithBoundaryPagination(
   host.style.zIndex = '-1';
   document.body.appendChild(host);
 
+  let addedPages = 0;
+
   try {
+    // Measure exact card heights at stripped-padding PDF width so pagination matches rendered output 1:1
+    const measureClone = element.cloneNode(true) as HTMLElement;
+    measureClone.style.setProperty('width', `${elWidth}px`, 'important');
+    measureClone.style.setProperty('min-height', '0px', 'important');
+    host.appendChild(measureClone);
+    void host.offsetHeight;
+
+    const mHeaderEl = measureClone.querySelector('header');
+    const mFooterEl = measureClone.querySelector('footer');
+    const mCardEls = Array.from(measureClone.querySelectorAll('.break-inside-avoid')) as HTMLElement[];
+
+    if (mCardEls.length <= 1) {
+      const canvas = await renderElementToCanvas(element, {
+        scale,
+        backgroundColor: '#ffffff',
+        embeddedFontCss,
+        appCss,
+        stripOuterShadow: true,
+      });
+      addCanvasToPdfPage(pdf, canvas, hasAddedAnyPage);
+      return 1;
+    }
+
+    const headerH = mHeaderEl ? Math.ceil(mHeaderEl.getBoundingClientRect().height) + 14 : 0;
+    const footerH = mFooterEl ? Math.ceil(mFooterEl.getBoundingClientRect().height) + 10 : 0;
+    const maxBodyHeight = Math.max(400, a4FullHeightPx - headerH - footerH - 8);
+
+    const cardGapPx = 8;
+    const cardHeights = mCardEls.map(card => Math.ceil(card.getBoundingClientRect().height));
+    const totalBodyHeight =
+      cardHeights.reduce((acc, h) => acc + h, 0) + Math.max(0, cardHeights.length - 1) * cardGapPx;
+    const estimatedPages = Math.max(1, Math.ceil(totalBodyHeight / maxBodyHeight));
+    // Balance cards evenly across pages when splitting so no trailing page looks sparse
+    const targetChunkHeight =
+      estimatedPages > 1
+        ? Math.min(maxBodyHeight, Math.ceil(totalBodyHeight / estimatedPages) + 32)
+        : maxBodyHeight;
+
+    const chunks: number[][] = [];
+    let currentChunk: number[] = [];
+    let currentHeight = 0;
+
+    cardHeights.forEach((cardH, idx) => {
+      const addedH = currentChunk.length > 0 ? cardH + cardGapPx : cardH;
+      const limit = chunks.length < estimatedPages - 1 ? targetChunkHeight : maxBodyHeight;
+      if (currentChunk.length > 0 && currentHeight + addedH > limit) {
+        chunks.push(currentChunk);
+        currentChunk = [idx];
+        currentHeight = cardH;
+      } else {
+        currentChunk.push(idx);
+        currentHeight += addedH;
+      }
+    });
+    if (currentChunk.length > 0) {
+      chunks.push(currentChunk);
+    }
+
     for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
-      const keepIndices = new Set(chunks[cIdx]);
+      const chunkIndices = chunks[cIdx];
+      const keepIndices = new Set(chunkIndices);
       const clone = element.cloneNode(true) as HTMLElement;
       const clonedCards = Array.from(clone.querySelectorAll('.break-inside-avoid'));
       clonedCards.forEach((cardNode, idx) => {
@@ -1312,6 +1379,20 @@ async function addElementWithBoundaryPagination(
           cardNode.remove();
         }
       });
+
+      // Gently distribute vertical gap between cards when a page is >= 60% full so the sheet fills A4 cleanly
+      const cardsBody = clone.querySelector('.consolidated-cards-body') as HTMLElement | null;
+      if (cardsBody && chunkIndices.length >= 3) {
+        const cardsSumH = chunkIndices.reduce((sum, i) => sum + cardHeights[i], 0);
+        const freeSpace = maxBodyHeight - cardsSumH;
+        if (freeSpace > 0 && cardsSumH >= maxBodyHeight * 0.55) {
+          const balancedGap = Math.min(
+            26,
+            Math.max(cardGapPx, Math.floor(freeSpace / (chunkIndices.length - 1)))
+          );
+          cardsBody.style.setProperty('gap', `${balancedGap}px`, 'important');
+        }
+      }
 
       host.innerHTML = '';
       host.appendChild(clone);

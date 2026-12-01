@@ -13,30 +13,25 @@
   font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Row 2 J-man gentle right-arm wave animation */
-@keyframes jman-wave {
+/* Row 2 classic stickman (J-man) waving arm animation */
+@keyframes stickmanArmWave {
   0%, 100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-15deg);
+    transform: rotate(-125deg);
   }
   50% {
-    transform: rotate(11deg);
-  }
-  75% {
-    transform: rotate(-11deg);
+    transform: rotate(-155deg);
   }
 }
 
 .jman-wave-arm {
   transform-origin: 0px 0px;
-  animation: jman-wave 2.6s ease-in-out infinite;
+  animation: stickmanArmWave 1.15s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .jman-wave-arm {
     animation: none;
+    transform: rotate(-140deg);
   }
 }
 
@@ -238,7 +233,15 @@
     flex-direction: column !important;
     height: 273mm !important;
     max-height: 273mm !important;
+    width: 100% !important;
+    max-width: 100% !important;
     overflow: hidden !important;
+  }
+
+  .worksheet-page:not(.consolidated-answer-sheet) > .grade2-sections-grid {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    align-content: stretch !important;
   }
 
   .worksheet-page:not(.consolidated-answer-sheet) > header,
@@ -537,3 +540,20 @@ strong {
   font-size: 0.98em;
   line-height: 1;
 }
+
+/* ==========================================================================
+   예시풀이(빨간색) 카드 전용 정답·풀이 색상 통일 (화면·인쇄·PDF 공통)
+   ========================================================================== */
+.problem-card.example-red-card .worksheet-answer-value,
+.problem-card.example-red-card [class*="text-[#1D4ED8]"] {
+  color: #DC2626 !important;
+}
+.problem-card.example-red-card [class*="ring-[#1D4ED8]"] {
+  --tw-ring-color: #DC2626 !important;
+  color: #DC2626 !important;
+  background-color: #FFF5F5 !important;
+}
+.problem-card.example-red-card .frac .den {
+  border-top-color: currentColor;
+}
+
