@@ -11,7 +11,6 @@ import {
   FileText,
   Copy,
   Check,
-  KeyRound,
   PenTool,
   RotateCcw,
   X,
@@ -42,6 +41,10 @@ import {
   AdminCatalogConfig,
   isPublicUnitOpen,
 } from '../services/adminConfig';
+import {
+  purgeLegacyLocalAdminSecrets,
+  verifyAdminPasscode,
+} from '../services/adminAuth';
 import { generateProblemsByMode, WorksheetMode } from '../services/generator';
 import {
   getGrade2Worksheet,
@@ -103,14 +106,11 @@ interface CreatorAdminModalProps {
   onExportVacationBundlePdf?: (payload: VacationBundleExportPayload) => void;
 }
 
-const PIN_STORAGE_KEY = 'hb_creator_pin_v1';
-const ADMIN_UNLOCKED_SESSION_KEY = 'hb_creator_unlocked_v1';
 const ADMIN_ACTIVE_TAB_KEY = 'hb_admin_active_tab_v2';
 const ADMIN_PREVIEW_STATE_KEY = 'hb_admin_preview_state_v1';
 const ADMIN_PREVIEW_MENU_OPEN_KEY = 'hb_admin_preview_menu_open_v1';
 const ADMIN_PLAN_SUBTAB_KEY = 'hb_admin_plan_subtab_v1';
 const ADMIN_PLAN_MEMO_KEY = 'hb_admin_plan_memo_v1';
-const DEFAULT_PIN = '0000';
 
 const DEFAULT_PLAN_TEXT = `[해볼 에듀 통합 제작·배포 기획안]
 
@@ -135,34 +135,6 @@ const DEFAULT_PLAN_TEXT = `[해볼 에듀 통합 제작·배포 기획안]
 - 모든 수학 서비스(누적연산·개념포카)는 학년·학기 ID(1-1~6-2)와 단원 번호 체계를 동일하게 유지
 - GitHub 무료 비공개(Private) 저장소로 정기 백업 및 필요 시 계정 간 통째 이전 활용
 - 추후 앱이 5개 이상 늘어나면 GitHub + Vercel 무료 정적 배포로 공식 주소 제한 해소`;
-
-function getStoredPin(): string {
-  try {
-    return localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
-  } catch {
-    return DEFAULT_PIN;
-  }
-}
-
-function getSessionUnlocked(): boolean {
-  try {
-    return sessionStorage.getItem(ADMIN_UNLOCKED_SESSION_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function setSessionUnlocked(unlocked: boolean): void {
-  try {
-    if (unlocked) {
-      sessionStorage.setItem(ADMIN_UNLOCKED_SESSION_KEY, '1');
-    } else {
-      sessionStorage.removeItem(ADMIN_UNLOCKED_SESSION_KEY);
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
 
 function loadActiveTab(): AdminTabId {
   try {
@@ -262,14 +234,12 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   onPrintVacationBundle,
   onExportVacationBundlePdf,
 }) => {
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => getSessionUnlocked());
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
+  const [isSubmittingAuth, setIsSubmittingAuth] = useState<boolean>(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
 
   const [activeTab, setActiveTab] = useState<AdminTabId>(() => loadActiveTab());
-  const [showPinDrawer, setShowPinDrawer] = useState(false);
-  const [newPin, setNewPin] = useState('');
-  const [pinSavedMsg, setPinSavedMsg] = useState('');
 
   const [planMemo, setPlanMemo] = useState<string>(() => loadPlanMemo());
   const [copiedPlan, setCopiedPlan] = useState(false);
@@ -328,6 +298,11 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     }
   }, [previewMenuOpen]);
 
+  // Purge any legacy localStorage/sessionStorage PIN remnants on mount
+  useEffect(() => {
+    purgeLegacyLocalAdminSecrets();
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem(ADMIN_PLAN_SUBTAB_KEY, planSubTab);
@@ -341,8 +316,6 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     if (!isOpen) {
       setPinInput('');
       setPinError('');
-      setPinSavedMsg('');
-      setShowPinDrawer(false);
     }
   }, [isOpen]);
 
@@ -350,16 +323,12 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (showPinDrawer) {
-          setShowPinDrawer(false);
-        } else {
-          onClose();
-        }
+        onClose();
       }
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, showPinDrawer, onClose]);
+  }, [isOpen, onClose]);
 
   // Resolved Preview Unit, Steps & Concept Sheet
   const previewGradeUnits = useMemo(
@@ -437,42 +406,34 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleUnlockSubmit = (e: React.FormEvent) => {
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const expected = getStoredPin();
-    if (pinInput.trim() === expected) {
-      setSessionUnlocked(true);
-      setIsUnlocked(true);
-      setPinInput('');
-      setPinError('');
-    } else {
-      setPinError('비밀번호가 일치하지 않습니다.');
-      setPinInput('');
-    }
-  };
-
-  const handleSaveNewPin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newPin.trim();
-    if (trimmed.length < 4) {
-      setPinSavedMsg('비밀번호는 4자리 이상 입력해 주세요.');
+    if (isSubmittingAuth) return;
+    const trimmed = pinInput.trim();
+    if (!trimmed) {
+      setPinError('비밀번호를 입력해 주세요.');
       return;
     }
+    setIsSubmittingAuth(true);
+    setPinError('');
     try {
-      localStorage.setItem(PIN_STORAGE_KEY, trimmed);
-      setNewPin('');
-      setPinSavedMsg('비밀번호가 변경되었습니다.');
-      setTimeout(() => {
-        setPinSavedMsg('');
-        setShowPinDrawer(false);
-      }, 1500);
+      const result = await verifyAdminPasscode(trimmed);
+      if (result.ok) {
+        setIsUnlocked(true);
+        setPinInput('');
+        setPinError('');
+      } else {
+        setPinError(result.error);
+        setPinInput('');
+      }
     } catch {
-      setPinSavedMsg('브라우저 저장소에 저장할 수 없습니다.');
+      setPinError('서버 인증 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setIsSubmittingAuth(false);
     }
   };
 
   const handleLock = () => {
-    setSessionUnlocked(false);
     setIsUnlocked(false);
     setPinInput('');
     setPinError('');
@@ -553,7 +514,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   const isPlanCustomized = planMemo !== DEFAULT_PLAN_TEXT;
 
   // ---------------------------------------------------------------------------
-  // Locked View: Clean Full-Screen PIN Gate
+  // Locked View: Cloudflare Pages Functions ADMIN_PASSCODE Gate
   // ---------------------------------------------------------------------------
   if (!isUnlocked) {
     return (
@@ -580,39 +541,27 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
               <Lock className="w-4 h-4 text-[#BFD4F0]" />
               <h2 className="text-sm font-bold">관리자 잠금 해제</h2>
             </div>
+
             <form onSubmit={handleUnlockSubmit} className="p-5 space-y-4">
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-[#102340]">비밀번호 입력</p>
-                <p className="text-xs text-[#5A708D]">입력 완료 시 자동으로 열립니다</p>
+                <p className="text-xs text-[#5A708D]">
+                  관리자 비밀번호를 입력하고 열기를 눌러 주세요
+                </p>
               </div>
               <div className="space-y-1.5">
                 <input
                   type="password"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
+                  autoComplete="current-password"
                   autoFocus
-                  maxLength={Math.max(4, getStoredPin().length)}
+                  maxLength={128}
                   value={pinInput}
                   onChange={e => {
-                    const nextVal = e.target.value;
-                    const expected = getStoredPin();
-                    if (nextVal.trim() === expected) {
-                      setSessionUnlocked(true);
-                      setIsUnlocked(true);
-                      setPinInput('');
-                      setPinError('');
-                      return;
-                    }
-                    if (nextVal.length >= expected.length) {
-                      setPinError('비밀번호가 일치하지 않습니다.');
-                      setPinInput('');
-                      return;
-                    }
-                    setPinInput(nextVal);
+                    setPinInput(e.target.value);
                     if (pinError) setPinError('');
                   }}
-                  placeholder="비밀번호 입력"
-                  className="w-full h-11 px-3 rounded-[5px] border border-[#B8C9DF] focus:border-[#132B4F] focus:outline-none text-base font-mono tracking-[0.35em] text-center text-[#102340] bg-white"
+                  placeholder="비밀번호 입력 후 Enter"
+                  className="w-full h-11 px-3 rounded-[5px] border border-[#B8C9DF] focus:border-[#132B4F] focus:outline-none text-base font-mono tracking-[0.2em] text-center text-[#102340] bg-white"
                 />
                 {pinError && (
                   <p className="text-xs font-semibold text-rose-600">{pinError}</p>
@@ -628,9 +577,10 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-10 px-4 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+                  disabled={isSubmittingAuth}
+                  className="flex-1 h-10 px-4 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  열기
+                  {isSubmittingAuth ? '확인 중...' : '열기'}
                 </button>
               </div>
             </form>
@@ -694,25 +644,8 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
             })}
           </nav>
 
-          {/* Right: PIN Change Toggle + Lock */}
+          {/* Right: Lock */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setShowPinDrawer(prev => !prev);
-                setPinSavedMsg('');
-              }}
-              className={`h-9 px-2.5 sm:px-3 rounded-[5px] border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                showPinDrawer
-                  ? 'bg-white text-[#132B4F] border-white'
-                  : 'border-white/25 bg-white/10 hover:bg-white/20 text-white'
-              }`}
-              title="관리자 비밀번호 변경"
-            >
-              <KeyRound className="w-3.5 h-3.5 shrink-0" />
-              <span>비번</span>
-            </button>
-
             <button
               type="button"
               onClick={handleLock}
@@ -751,50 +684,6 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
           })}
         </nav>
 
-        {/* Inline Slide-Down PIN Change Bar (accessible from ANY tab without losing place) */}
-        {showPinDrawer && (
-          <div className="bg-[#F4F7FC] text-[#102340] border-t border-[#CBD8EA] px-3 sm:px-5 py-2.5">
-            <form
-              onSubmit={handleSaveNewPin}
-              className="max-w-[1480px] mx-auto flex flex-wrap items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2 flex-1 min-w-[220px]">
-                <KeyRound className="w-4 h-4 text-[#132B4F] shrink-0" />
-                <span className="text-xs font-bold text-[#132B4F] whitespace-nowrap">
-                  새 비밀번호
-                </span>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  autoFocus
-                  value={newPin}
-                  onChange={e => setNewPin(e.target.value)}
-                  placeholder="4자리 이상 숫자"
-                  className="flex-1 max-w-[190px] h-9 px-2.5 rounded-[4px] border border-[#B8C9DF] bg-white text-xs font-mono focus:border-[#132B4F] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="h-9 px-3.5 rounded-[4px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  변경
-                </button>
-              </div>
-              <div className="flex items-center gap-2">
-                {pinSavedMsg && (
-                  <span className="text-xs font-semibold text-[#1D4ED8]">{pinSavedMsg}</span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowPinDrawer(false)}
-                  aria-label="비밀번호 변경 닫기"
-                  className="w-8 h-8 rounded-[4px] hover:bg-[#E2EAF4] text-[#475569] inline-flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
       </header>
 
       {/* Main Content Viewport */}
