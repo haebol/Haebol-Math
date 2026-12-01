@@ -42,8 +42,10 @@ import {
   isPublicUnitOpen,
 } from '../services/adminConfig';
 import {
+  fetchAdminAuthStatus,
+  loginAdminPasscode,
+  logoutAdminSession,
   purgeLegacyLocalAdminSecrets,
-  verifyAdminPasscode,
 } from '../services/adminAuth';
 import { generateProblemsByMode, WorksheetMode } from '../services/generator';
 import {
@@ -234,7 +236,11 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   onPrintVacationBundle,
   onExportVacationBundlePdf,
 }) => {
+  const [adminToken, setAdminToken] = useState<string | null>(null);
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [cfManagedNotice, setCfManagedNotice] = useState<boolean>(false);
+  const [authStatusRefreshTick, setAuthStatusRefreshTick] = useState<number>(0);
   const [isSubmittingAuth, setIsSubmittingAuth] = useState<boolean>(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
@@ -298,10 +304,40 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     }
   }, [previewMenuOpen]);
 
-  // Purge any legacy localStorage/sessionStorage PIN remnants on mount
+  // Purge any legacy localStorage/sessionStorage PIN remnants and verify auth status on open
   useEffect(() => {
     purgeLegacyLocalAdminSecrets();
-  }, []);
+    if (!isOpen) return;
+    let cancelled = false;
+    setAuthLoading(true);
+    setPinError('');
+    fetchAdminAuthStatus(adminToken)
+      .then(status => {
+        if (cancelled) return;
+        setCfManagedNotice(Boolean(status.cfManagedNotice));
+        if (status.configured && status.authenticated) {
+          setIsUnlocked(true);
+        } else {
+          setIsUnlocked(false);
+          if (adminToken && !status.authenticated) {
+            setAdminToken(null);
+          }
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setIsUnlocked(false);
+        setCfManagedNotice(false);
+        setPinError('서버 인증 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      })
+      .finally(() => {
+        if (!cancelled) setAuthLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, authStatusRefreshTick]);
 
   useEffect(() => {
     try {
@@ -417,12 +453,17 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     setIsSubmittingAuth(true);
     setPinError('');
     try {
-      const result = await verifyAdminPasscode(trimmed);
+      const result = await loginAdminPasscode(trimmed);
       if (result.ok) {
+        setAdminToken(result.token);
+        setCfManagedNotice(false);
         setIsUnlocked(true);
         setPinInput('');
         setPinError('');
       } else {
+        if (result.code === 'CF_ENV_MISSING') {
+          setCfManagedNotice(true);
+        }
         setPinError(result.error);
         setPinInput('');
       }
@@ -433,10 +474,13 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     }
   };
 
-  const handleLock = () => {
+  const handleLock = async () => {
+    const tokenToClear = adminToken;
+    setAdminToken(null);
     setIsUnlocked(false);
     setPinInput('');
     setPinError('');
+    await logoutAdminSession(tokenToClear);
     onClose();
   };
 
@@ -514,7 +558,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   const isPlanCustomized = planMemo !== DEFAULT_PLAN_TEXT;
 
   // ---------------------------------------------------------------------------
-  // Locked View: Cloudflare Pages Functions ADMIN_PASSCODE Gate
+  // Locked View: Cloudflare Workers ADMIN_PASSCODE Gate
   // ---------------------------------------------------------------------------
   if (!isUnlocked) {
     return (
@@ -539,51 +583,94 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
           <div className="w-full max-w-sm bg-white border border-[#B8C9DF] rounded-[6px] shadow-[0_8px_24px_rgba(19,43,79,0.1)] overflow-hidden">
             <div className="px-4 py-3 bg-[#132B4F] text-white flex items-center gap-2">
               <Lock className="w-4 h-4 text-[#BFD4F0]" />
-              <h2 className="text-sm font-bold">관리자 잠금 해제</h2>
+              <h2 className="text-sm font-bold">
+                {authLoading
+                  ? '인증 상태 확인 중'
+                  : cfManagedNotice
+                    ? '환경 변수 설정 필요'
+                    : '관리자 잠금 해제'}
+              </h2>
             </div>
 
-            <form onSubmit={handleUnlockSubmit} className="p-5 space-y-4">
-              <div className="space-y-0.5">
-                <p className="text-sm font-bold text-[#102340]">비밀번호 입력</p>
-                <p className="text-xs text-[#5A708D]">
-                  관리자 비밀번호를 입력하고 열기를 눌러 주세요
+            {authLoading ? (
+              <div className="p-6 text-center">
+                <p className="text-xs font-semibold text-[#5A708D]">
+                  관리자 인증 상태를 확인하고 있습니다...
                 </p>
               </div>
-              <div className="space-y-1.5">
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  autoFocus
-                  maxLength={128}
-                  value={pinInput}
-                  onChange={e => {
-                    setPinInput(e.target.value);
-                    if (pinError) setPinError('');
-                  }}
-                  placeholder="비밀번호 입력 후 Enter"
-                  className="w-full h-11 px-3 rounded-[5px] border border-[#B8C9DF] focus:border-[#132B4F] focus:outline-none text-base font-mono tracking-[0.2em] text-center text-[#102340] bg-white"
-                />
-                {pinError && (
-                  <p className="text-xs font-semibold text-rose-600">{pinError}</p>
-                )}
+            ) : cfManagedNotice ? (
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <p className="text-sm font-bold text-[#102340]">
+                    관리자 비밀번호가 설정되지 않았습니다
+                  </p>
+                  <p className="text-xs text-[#3E5573] leading-relaxed">
+                    Cloudflare <span className="font-bold text-[#132B4F]">설정 → 변수 및 비밀</span>
+                    에 <span className="font-mono font-bold text-[#132B4F]">ADMIN_PASSCODE</span>를
+                    추가해 주세요.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="h-10 px-4 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#3E5573] cursor-pointer whitespace-nowrap"
+                  >
+                    돌아가기
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthStatusRefreshTick(t => t + 1)}
+                    className="flex-1 h-10 px-4 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    다시 확인
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="h-10 px-4 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#3E5573] cursor-pointer whitespace-nowrap"
-                >
-                  돌아가기
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingAuth}
-                  className="flex-1 h-10 px-4 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  {isSubmittingAuth ? '확인 중...' : '열기'}
-                </button>
-              </div>
-            </form>
+            ) : (
+              <form onSubmit={handleUnlockSubmit} className="p-5 space-y-4">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-[#102340]">비밀번호 입력</p>
+                  <p className="text-xs text-[#5A708D]">
+                    관리자 비밀번호를 입력하고 열기를 눌러 주세요
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    autoFocus
+                    maxLength={64}
+                    value={pinInput}
+                    onChange={e => {
+                      setPinInput(e.target.value);
+                      if (pinError) setPinError('');
+                    }}
+                    placeholder="비밀번호 입력 후 Enter"
+                    className="w-full h-11 px-3 rounded-[5px] border border-[#B8C9DF] focus:border-[#132B4F] focus:outline-none text-base font-mono tracking-[0.2em] text-center text-[#102340] bg-white"
+                  />
+                  {pinError && (
+                    <p className="text-xs font-semibold text-rose-600">{pinError}</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="h-10 px-4 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#3E5573] cursor-pointer whitespace-nowrap"
+                  >
+                    돌아가기
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingAuth}
+                    className="flex-1 h-10 px-4 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    {isSubmittingAuth ? '확인 중...' : '열기'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </div>
