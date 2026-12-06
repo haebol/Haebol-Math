@@ -26,7 +26,6 @@ export const CURRICULUM_DOMAINS: readonly CurriculumDomainInfo[] = [
  */
 export const PUBLIC_OPEN_UNIT_KEYS: readonly string[] = [
   '2-2::2', // 2학년 2학기 2. 곱셈구구
-  '3-2::2', // 3학년 2학기 2. 나눗셈
   '3-2::4', // 3학년 2학기 4. 분수
 ];
 

@@ -14,9 +14,10 @@ import { eunNeun } from '../utils/koreanJosa';
      * 3~4번 [선수학습]: 두 수의 합 (cm 길이 합치기 직결 덧셈)
      * 5~6번 [누적복습]: 직전 차시 누적 복습
      * 7~10번 [오늘목표]: 해당 차시 핵심 길이 재기 4문항
-   - 6~7차시 ([종합] 9문항, 3x3 그리드):
+   - 6~8차시 ([종합] 9문항, 3x3 그리드):
      * 6차시: [종합] 자로 길이 재기 · 중간 눈금
-     * 7차시: [종합] 4단원 길이 재기 전체
+     * 7차시: [종합] 길이 어림하기와 크기 비교 · 합과 차
+     * 8차시: [종합] 4단원 길이 재기 전체
    ========================================================================== */
 
 export const UNIT_2_1_4_LEVELS = [
@@ -54,11 +55,17 @@ export const UNIT_2_1_4_LEVELS = [
     id: 6,
     title: '⑥ [종합] 자로 길이 재기 · 중간 눈금',
     shortLabel: '[종합] 자로 길이 재기',
-    example: '0 시작 자 · 중간 눈금 자 · 약 몇 cm',
+    example: '임의 단위 · 0 시작 자 · 중간 눈금 자 읽기',
   },
   {
     id: 7,
-    title: '⑦ [종합] 4단원 길이 재기 전체',
+    title: '⑦ [종합] 길이 어림하기와 크기 비교 · 합과 차',
+    shortLabel: '[종합] 길이 어림·비교·합차',
+    example: '약 몇 cm 어림하기 + cm 길이 비교와 합·차',
+  },
+  {
+    id: 8,
+    title: '⑧ [종합] 4단원 길이 재기 전체',
     shortLabel: '[종합] 4단원 길이 재기 전체',
     example: '임의 단위 · 눈금자 · 어림 · cm 합차 종합',
   },
@@ -489,14 +496,21 @@ export function generateUnit_2_1_4_Problems(stepId: string): Problem[] {
 
   // 6차시 [종합] 자로 길이 재기 · 중간 눈금 (3x3, 9문항)
   if (stepNum === 6) {
-    const p1to3 = makeStep2Items(3, 1, 5, '종합');
-    const p4to6 = makeStep3Items(3, 4, 5, '종합');
-    const p7to9 = makeStep4Items(3, 7, 5, '종합');
-    return [...p1to3, ...p4to6, ...p7to9].map((p, idx) => ({ ...p, id: idx + 1 }));
+    const p1 = makeStep1Items(1, 1, 5, '종합');
+    const p2to5 = makeStep2Items(4, 2, 5, '종합');
+    const p6to9 = makeStep3Items(4, 6, 5, '종합');
+    return [...p1, ...p2to5, ...p6to9].map((p, idx) => ({ ...p, id: idx + 1 }));
   }
 
-  // 7차시 [종합] 4단원 길이 재기 전체 (3x3, 9문항)
+  // 7차시 [종합] 길이 어림하기와 크기 비교 · 합과 차 (3x3, 9문항)
   if (stepNum === 7) {
+    const p1to4 = makeStep4Items(4, 1, 5, '종합');
+    const p5to9 = makeStep5Items(5, 5, 5, '종합');
+    return [...p1to4, ...p5to9].map((p, idx) => ({ ...p, id: idx + 1 }));
+  }
+
+  // 8차시 [종합] 4단원 길이 재기 전체 (3x3, 9문항)
+  if (stepNum >= 8) {
     const p1 = makeStep1Items(1, 1, 5, '종합');
     const p2to3 = makeStep2Items(2, 2, 5, '종합');
     const p4to5 = makeStep3Items(2, 4, 5, '종합');

@@ -12,12 +12,21 @@ import { handleCfAdminAuthRequest } from './shared/cfAdminAuth.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
-const isProduction = process.env.NODE_ENV === 'production';
+const distDir = path.resolve(__dirname, 'dist');
+const indexHtmlPath = path.join(distDir, 'index.html');
+const isDev = process.env.NODE_ENV === 'development';
+const useProductionStatic =
+  process.env.NODE_ENV === 'production' ||
+  (!isDev && fs.existsSync(indexHtmlPath));
 
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '16kb' }));
+
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.status(200).json({ ok: true });
+});
 
 /**
  * Local dev & preview adapter delegating `/api/admin/auth/*` directly to the
@@ -69,7 +78,7 @@ app.use('/api/admin/auth', async (req: Request, res: Response) => {
 });
 
 async function startServer(): Promise<void> {
-  if (!isProduction) {
+  if (!useProductionStatic) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -77,11 +86,9 @@ async function startServer(): Promise<void> {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    const indexHtmlPath = path.join(distDir, 'index.html');
     app.use(express.static(distDir));
     app.use((req: Request, res: Response, next) => {
-      if (req.method !== 'GET' || req.path.startsWith('/api/')) {
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || req.path.startsWith('/api/')) {
         next();
         return;
       }

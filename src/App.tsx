@@ -10,15 +10,6 @@ import {
   getGrade2Worksheet,
   Grade2WorksheetData,
 } from './services/multiplicationGrade2';
-import { UNIT1_3_1_STEPS } from './services/unit1AdditionSubtraction';
-import { UNIT_1_1_3_STEPS } from './services/unit1_1_3_AdditionSubtraction';
-import { UNIT_1_2_2_STEPS } from './services/unit1_2_2_AdditionSubtraction';
-import { UNIT_2_1_3_STEPS } from './services/unit2_1_3_AdditionSubtraction';
-import { UNIT1_4_2_STEPS } from './services/unit1FractionAddSub4_2';
-import { UNIT_5_1_2_STEPS } from './services/unit2_5_1_DivisorsMultiples';
-import { UNIT_5_2_2_STEPS } from './services/unit2_5_2_FractionMul';
-import { UNIT_6_1_1_STEPS } from './services/unit1_6_1_FractionDivNat';
-import { UNIT_6_2_1_STEPS } from './services/unit1_6_2_FractionDivFrac';
 import {
   generateProblemsByMode,
   WorksheetMode,
@@ -64,20 +55,35 @@ import { WorksheetView } from './components/WorksheetView';
 import { ConceptSheetView } from './components/ConceptSheetView';
 import { PrintOptionsModal, PrintJobOptions } from './components/PrintOptionsModal';
 import { CreatorAdminModal, PdfExportVariant } from './components/CreatorAdminModal';
+import { hasStoredAdminToken } from './services/adminAuth';
 import { VacationCoverSheet } from './components/VacationCoverSheet';
 import { VacationBundleExportPayload } from './components/VacationBundleTab';
-import { VacationCoverUnitSummary } from './services/vacationBundle';
+import {
+  VacationCoverStyleId,
+  VacationCoverUnitSummary,
+} from './services/vacationBundle';
 import { UnitPdfProgress } from './components/CreatorBlogTab';
 import {
   AnswerSheetSection,
   ConsolidatedAnswerSheet,
+  ConsolidatedAnswerVariant,
 } from './components/ConsolidatedAnswerSheet';
+import { QrAnswerKeyView } from './components/QrAnswerKeyView';
+import {
+  DecodedQrAnswerKey,
+  isAnswerQrPilotWorksheet,
+  parseAnswerQrFromSearch,
+} from './services/qrAnswerKey';
 
 interface VacationCoverPayload {
   gradeTerm?: string;
   gradeTermLabel: string;
   title: string;
   subtitle: string;
+  coverStyle: VacationCoverStyleId;
+  gradeLabel: string;
+  showNameLine: boolean;
+  showJman: boolean;
   tocGroups: VacationCoverUnitSummary[];
   totalWorksheetPages: number;
 }
@@ -96,6 +102,7 @@ interface StagedWorksheetEntry {
   customHeaderTitle?: string;
   customHeaderRight?: string;
   pageNumberLabel?: string;
+  includeAnswerQr?: boolean;
 }
 
 interface ResolvedPrintJob {
@@ -105,6 +112,7 @@ interface ResolvedPrintJob {
   vacationCover?: VacationCoverPayload | null;
   consolidatedTitle?: string;
   consolidatedSections?: AnswerSheetSection[];
+  consolidatedVariant?: ConsolidatedAnswerVariant;
 }
 
 interface UnitPdfJob {
@@ -114,6 +122,7 @@ interface UnitPdfJob {
   sheets: StagedWorksheetEntry[];
   consolidatedTitle: string;
   consolidatedSections: AnswerSheetSection[];
+  consolidatedVariant?: ConsolidatedAnswerVariant;
   conceptSheet?: UnitConceptSheetConfig | null;
   vacationCover?: VacationCoverPayload | null;
 }
@@ -265,6 +274,16 @@ function resolveInitialRouteState(): InitialRouteState {
 
 export default function App() {
   const { lang, t } = useI18n();
+  const [qrAnswerKey, setQrAnswerKey] = useState<DecodedQrAnswerKey | null>(() =>
+    typeof window !== 'undefined' ? parseAnswerQrFromSearch(window.location.search) : null
+  );
+  const [isQrFromUrl, setIsQrFromUrl] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? Boolean(parseAnswerQrFromSearch(window.location.search)) : false
+  );
+  const handleOpenInAppAnswerQr = (data: DecodedQrAnswerKey) => {
+    setIsQrFromUrl(false);
+    setQrAnswerKey(data);
+  };
   const initialRoute = useMemo(() => resolveInitialRouteState(), []);
 
   // Start directly on Grade 3 Term 2, Unit 4 (분수) or URL query deep-link target
@@ -303,7 +322,7 @@ export default function App() {
       if (hasStudentDeepLink) return false;
       return (
         sessionStorage.getItem('hb_creator_open_v1') === '1' &&
-        sessionStorage.getItem('hb_creator_unlocked_v1') === '1'
+        hasStoredAdminToken()
       );
     } catch {
       return false;
@@ -374,44 +393,22 @@ export default function App() {
 
     setIsConceptView(false);
     setSelectedGradeTerm(gradeTerm);
-    let initialTarget: TargetAnalysis = UNIT4_STEPS[0];
-    if (gradeTerm === '1-1') {
-      initialTarget = UNIT_1_1_3_STEPS[0];
-    } else if (gradeTerm === '1-2') {
-      initialTarget = UNIT_1_2_2_STEPS[0];
-    } else if (gradeTerm === '2-1') {
-      initialTarget = UNIT_2_1_3_STEPS[0];
-    } else if (gradeTerm === '2-2') {
-      initialTarget = getGrade2StepsForMode(worksheetMode)[0];
-    } else if (gradeTerm === '3-1') {
-      initialTarget = UNIT1_3_1_STEPS[0];
-    } else if (gradeTerm === '3-2') {
-      initialTarget = UNIT4_STEPS[0];
-    } else if (gradeTerm === '4-2') {
-      initialTarget = UNIT1_4_2_STEPS[0];
-    } else if (gradeTerm === '5-1') {
-      initialTarget = UNIT_5_1_2_STEPS[0];
-    } else if (gradeTerm === '5-2') {
-      initialTarget = UNIT_5_2_2_STEPS[0];
-    } else if (gradeTerm === '6-1') {
-      initialTarget = UNIT_6_1_1_STEPS[0];
-    } else if (gradeTerm === '6-2') {
-      initialTarget = UNIT_6_2_1_STEPS[0];
-    }
 
     const orderedUnits = applyUnitOrder(gradeTerm, publicUnits, adminConfig);
     const hasCustomOrder = (adminConfig.unitOrderByGrade[gradeTerm]?.length || 0) > 0;
-    const defaultUnit = orderedUnits.find(u => u.steps.some(s => s.id === initialTarget.id));
-
-    if (hasCustomOrder || !defaultUnit) {
-      const firstUnit = orderedUnits[0];
-      const orderedSteps = applyStepOrder(
-        makeUnitKey(gradeTerm, firstUnit.id),
-        firstUnit.steps,
-        adminConfig
-      );
-      initialTarget = orderedSteps[0] || firstUnit.steps[0];
-    }
+    const preferredUnit =
+      !hasCustomOrder && gradeTerm === '3-2'
+        ? orderedUnits.find(u => u.id === 4) || orderedUnits[0]
+        : orderedUnits[0];
+    const orderedSteps = applyStepOrder(
+      makeUnitKey(gradeTerm, preferredUnit.id),
+      preferredUnit.steps,
+      adminConfig
+    );
+    const initialTarget =
+      gradeTerm === '2-2' && preferredUnit.id === 2 && !hasCustomOrder
+        ? getGrade2StepsForMode(worksheetMode)[0] || orderedSteps[0]
+        : orderedSteps[0] || preferredUnit.steps[0];
 
     loadProblemsForTarget(initialTarget, worksheetMode);
   };
@@ -526,6 +523,7 @@ export default function App() {
     setIsPrintModalOpen(false);
 
     const includeExample = Boolean(options.includeFirstTargetExample);
+    const includeAnswerQr = Boolean(options.includeAnswerQr);
     const isG2 = currentTarget.id.startsWith('g2_');
     const g2Data = isG2 ? grade2Worksheet || getGrade2Worksheet(currentTarget.id) : undefined;
     const sheets: StagedWorksheetEntry[] = [
@@ -538,6 +536,7 @@ export default function App() {
         showFirstTargetExample: includeExample,
         includeTeacherAnswerPrint: false,
         isAnswerPrintPage: false,
+        includeAnswerQr,
       },
     ];
 
@@ -601,6 +600,7 @@ export default function App() {
           html: node.innerHTML,
           hasTeacherAnswers: node.classList.contains('has-teacher-answers'),
           isConsolidatedAnswer: node.classList.contains('consolidated-answer-sheet'),
+          isSinglePageAnswer: node.classList.contains('single-page-answer-sheet'),
         }));
 
         if (pages.length > 0) {
@@ -752,6 +752,7 @@ export default function App() {
               .replace(/^\[종합\]\s*/, '')
               .trim()}`,
             subLabel: `${s.unitShortName} (${idx + 1}쪽)`,
+            pageLabel: `${idx + 1}쪽`,
             answers: s.grade2Worksheet
               ? buildGrade2AnswerItems(s.grade2Worksheet)
               : s.problems.map(p => ({ num: p.id, answerStr: p.answerStr })),
@@ -764,6 +765,10 @@ export default function App() {
           gradeTermLabel: payload.gradeTermLabel,
           title: payload.coverTitle,
           subtitle: payload.coverSubtitle,
+          coverStyle: payload.coverStyle,
+          gradeLabel: payload.coverGradeLabel,
+          showNameLine: payload.showCoverNameLine,
+          showJman: payload.showCoverJman,
           tocGroups: payload.tocGroups,
           totalWorksheetPages: payload.sheets.length,
         }
@@ -784,6 +789,7 @@ export default function App() {
       vacationCover,
       consolidatedTitle: payload.coverTitle,
       consolidatedSections: consolidatedSections.length > 0 ? consolidatedSections : undefined,
+      consolidatedVariant: 'vacation_compact',
     });
   };
 
@@ -816,6 +822,7 @@ export default function App() {
       sheets,
       consolidatedTitle: payload.coverTitle,
       consolidatedSections,
+      consolidatedVariant: 'vacation_compact',
       conceptSheet: null,
       vacationCover,
     });
@@ -869,8 +876,41 @@ export default function App() {
   const defaultBrandLabel =
     worksheetMode === 'drill' ? '해볼수학 반복연산' : '해볼수학 누적연산';
 
+  const handleCloseAnswerQr = () => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('ak')) {
+        url.searchParams.delete('ak');
+        window.history.replaceState({}, '', url.pathname + url.search);
+      }
+    } catch {
+      // ignore history errors
+    }
+    setIsQrFromUrl(false);
+    setQrAnswerKey(null);
+  };
+
+  if (qrAnswerKey && isQrFromUrl) {
+    return (
+      <QrAnswerKeyView
+        data={qrAnswerKey}
+        onGoHome={handleCloseAnswerQr}
+        isInAppPreview={false}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen print:min-h-0 print:h-auto print:bg-white bg-[#EFF4FA] text-[#102340] font-sans flex flex-col selection:bg-[#D5E2F2]">
+      {qrAnswerKey && !isQrFromUrl && (
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#F3F6FB] no-print">
+          <QrAnswerKeyView
+            data={qrAnswerKey}
+            onGoHome={handleCloseAnswerQr}
+            isInAppPreview={true}
+          />
+        </div>
+      )}
       {isCreatorModalOpen ? (
         /* Full-Screen 3-Pane Admin Console (replaces popup; keeps hidden PDF staging mounted below) */
         <CreatorAdminModal
@@ -890,6 +930,7 @@ export default function App() {
           onOpenInLearnerView={handleOpenInLearnerView}
           onPrintVacationBundle={handlePrintVacationBundle}
           onExportVacationBundlePdf={handleExportVacationBundlePdf}
+          onOpenAnswerQr={handleOpenInAppAnswerQr}
         />
       ) : (
         <>
@@ -960,6 +1001,7 @@ export default function App() {
                 headerConfig={headerConfig}
                 pregeneratedGrade2Worksheet={grade2Worksheet}
                 onRegenerateSingleGrade2Item={handleRegenerateSingleGrade2Item}
+                onOpenAnswerQr={handleOpenInAppAnswerQr}
               />
             )}
           </main>
@@ -979,6 +1021,7 @@ export default function App() {
             onClose={() => setIsPrintModalOpen(false)}
             onConfirmPrint={handleConfirmPrint}
             showFirstTargetExampleDefault={showFirstTargetExample}
+            supportsAnswerQr={isAnswerQrPilotWorksheet(currentTarget.id, worksheetMode)}
           />
         </>
       )}
@@ -995,7 +1038,10 @@ export default function App() {
               gradeTerm={resolvedPrintJob.vacationCover.gradeTerm}
               gradeTermLabel={resolvedPrintJob.vacationCover.gradeTermLabel}
               title={resolvedPrintJob.vacationCover.title}
-              subtitle={resolvedPrintJob.vacationCover.subtitle}
+              coverStyle={resolvedPrintJob.vacationCover.coverStyle}
+              gradeLabel={resolvedPrintJob.vacationCover.gradeLabel}
+              showNameLine={resolvedPrintJob.vacationCover.showNameLine}
+              showJman={resolvedPrintJob.vacationCover.showJman}
               tocGroups={resolvedPrintJob.vacationCover.tocGroups}
               totalWorksheetPages={resolvedPrintJob.vacationCover.totalWorksheetPages}
               isPrintStaging={true}
@@ -1024,6 +1070,7 @@ export default function App() {
               customHeaderTitle={sheet.customHeaderTitle}
               customHeaderRight={sheet.customHeaderRight}
               pageNumberLabel={sheet.pageNumberLabel}
+              includeAnswerQr={sheet.includeAnswerQr}
             />
           ))}
 
@@ -1034,6 +1081,7 @@ export default function App() {
                 sections={resolvedPrintJob.consolidatedSections}
                 headerConfig={headerConfig}
                 defaultBrandLabel={resolvedPrintJob.brandLabel || defaultBrandLabel}
+                variant={resolvedPrintJob.consolidatedVariant || 'default'}
               />
             )}
         </div>
@@ -1076,7 +1124,10 @@ export default function App() {
               gradeTerm={unitPdfJob.vacationCover.gradeTerm}
               gradeTermLabel={unitPdfJob.vacationCover.gradeTermLabel}
               title={unitPdfJob.vacationCover.title}
-              subtitle={unitPdfJob.vacationCover.subtitle}
+              coverStyle={unitPdfJob.vacationCover.coverStyle}
+              gradeLabel={unitPdfJob.vacationCover.gradeLabel}
+              showNameLine={unitPdfJob.vacationCover.showNameLine}
+              showJman={unitPdfJob.vacationCover.showJman}
               tocGroups={unitPdfJob.vacationCover.tocGroups}
               totalWorksheetPages={unitPdfJob.vacationCover.totalWorksheetPages}
               isPrintStaging={true}
@@ -1113,6 +1164,7 @@ export default function App() {
               sections={unitPdfJob.consolidatedSections}
               headerConfig={headerConfig}
               defaultBrandLabel={unitPdfJob.brandLabel}
+              variant={unitPdfJob.consolidatedVariant || 'default'}
             />
           )}
 

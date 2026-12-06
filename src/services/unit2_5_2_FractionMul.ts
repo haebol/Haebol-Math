@@ -25,15 +25,69 @@ export const Unit_5_2_2_Data = {
   unitId: '5-2-2',
   unitTitle: '2. 분수의 곱셈',
   levels: [
-    { id: 1, title: '① (진분수) × (자연수)', isComp: false },
-    { id: 2, title: '② (대분수) × (자연수)', isComp: false },
-    { id: 3, title: '③ (자연수) × (진분수)', isComp: false },
-    { id: 4, title: '④ (자연수) × (대분수)', isComp: false },
-    { id: 5, title: '⑤ (진분수) × (진분수)', isComp: false },
-    { id: 6, title: '⑥ (대분수) × (대분수) · 세 분수의 곱', isComp: false },
-    { id: 7, title: '⑦ [종합] 분수 × 자연수 집중', isComp: true },
-    { id: 8, title: '⑧ [종합] 분수 × 분수 집중', isComp: true },
-    { id: 9, title: '⑨ [종합] 2단원 분수의 곱셈 총괄', isComp: true },
+    {
+      id: 1,
+      title: '① (진분수) × (자연수)',
+      description: '분자에 자연수를 곱하고 약분하여 기약분수 또는 대분수로 나타냅니다.',
+      example: '2/3 × 4 = 2와 2/3',
+      isComp: false,
+    },
+    {
+      id: 2,
+      title: '② (대분수) × (자연수)',
+      description: '대분수를 가분수로 바꾸거나 자연수·진분수 부분으로 나누어 자연수를 곱합니다.',
+      example: '1과 2/5 × 3 = 4와 1/5',
+      isComp: false,
+    },
+    {
+      id: 3,
+      title: '③ (자연수) × (진분수)',
+      description: '자연수의 분수 배 의미를 이해하고 약분하여 계산합니다.',
+      example: '6 × 3/4 = 4와 1/2',
+      isComp: false,
+    },
+    {
+      id: 4,
+      title: '④ (자연수) × (대분수)',
+      description: '대분수를 가분수로 고치거나 분배하여 자연수 × 대분수를 계산합니다.',
+      example: '4 × 1과 3/8 = 5와 1/2',
+      isComp: false,
+    },
+    {
+      id: 5,
+      title: '⑤ (진분수) × (진분수)',
+      description: '분모는 분모끼리, 분자는 분자끼리 곱하며 계산 과정에서 미리 약분합니다.',
+      example: '3/4 × 2/5 = 3/10',
+      isComp: false,
+    },
+    {
+      id: 6,
+      title: '⑥ (대분수) × (대분수) · 세 분수의 곱셈',
+      description: '대분수를 가분수로 바꾼 곱셈과 세 분수의 연쇄 약분 곱셈을 익힙니다.',
+      example: '1과 1/2 × 1과 1/3 = 2',
+      isComp: false,
+    },
+    {
+      id: 7,
+      title: '⑦ [종합] 분수 × 자연수 집중',
+      description: '진분수·대분수와 자연수의 곱셈 전 유형 9문항을 종합 점검합니다.',
+      example: '분수 × 자연수, 자연수 × 분수 종합 (9문항)',
+      isComp: true,
+    },
+    {
+      id: 8,
+      title: '⑧ [종합] 분수 × 분수 집중',
+      description: '진분수×진분수, 대분수×대분수, 세 분수의 곱셈 9문항을 종합 점검합니다.',
+      example: '분수 × 분수 · 세 분수의 곱셈 종합 (9문항)',
+      isComp: true,
+    },
+    {
+      id: 9,
+      title: '⑨ [종합] 2단원 분수의 곱셈 총괄',
+      description: '5학년 2학기 2단원 분수의 곱셈 전 유형 9문항을 총괄 점검합니다.',
+      example: '1~6단계 분수 곱셈 총괄 (9문항)',
+      isComp: true,
+    },
   ],
 };
 
@@ -50,9 +104,9 @@ export const UNIT_5_2_2_STEPS: TargetAnalysis[] = Unit_5_2_2_Data.levels.map((lv
   borrowing: 'none',
   zeroInDividend: false,
   zeroInQuotient: false,
-  description: lvl.title,
-  example: lvl.title,
-  prerequisiteDescription: '약분·가분수 변환(1~2번), 이분모 덧뺄셈(3~4번), 직전 분수 곱셈 누적(5~6번)',
+  description: lvl.description,
+  example: lvl.example,
+  prerequisiteDescription: '약분·가분수 변환(1~2번), 대분수 변환·단위분수×자연수(3~4번), 직전 분수 곱셈 누적(5~6번)',
   prerequisiteRule: {
     stage4Type: `unit_5_2_2_step${String(Math.max(1, lvl.id - 1)).padStart(2, '0')}`,
     stage4Description: lvl.title,
@@ -224,35 +278,59 @@ function generateTargetQuestion(levelId: number, qIndex: number): RawUnit522Ques
       };
     }
 
-    // ⑤ (진분수) × (진분수)
+    // ⑤ (진분수) × (진분수) — 약분 후 분모가 36 이하인 초등 적정 수준 유지
     case 5: {
-      const [n1, d1] = pick(PROPER_FRACS.slice(0, 16));
-      const [n2, d2] = pick(PROPER_FRACS.slice(0, 16));
-      return {
-        q: `${n1}/${d1} × ${n2}/${d2} =`,
-        ansStr: formatSimplifiedFraction(n1 * n2, d1 * d2),
-      };
+      for (let t = 0; t < 30; t++) {
+        const [n1, d1] = pick(PROPER_FRACS.slice(0, 16));
+        const [n2, d2] = pick(PROPER_FRACS.slice(0, 16));
+        const num = n1 * n2;
+        const den = d1 * d2;
+        const g = gcd(num, den);
+        if (den / g <= 36) {
+          return {
+            q: `${n1}/${d1} × ${n2}/${d2} =`,
+            ansStr: formatSimplifiedFraction(num, den),
+          };
+        }
+      }
+      return { q: '3/4 × 2/5 =', ansStr: '3/10' };
     }
 
-    // ⑥ (대분수) × (대분수) · 세 분수의 곱셈
+    // ⑥ (대분수) × (대분수) · 세 분수의 곱셈 — 중간 약분 유도, 결과 분모 36 이하
     case 6: {
       if (qIndex === 10) {
+        for (let t = 0; t < 40; t++) {
+          const [n1, d1] = pick(PROPER_FRACS.slice(0, 11));
+          const [n2, d2] = pick(PROPER_FRACS.slice(0, 11));
+          const [n3, d3] = pick(PROPER_FRACS.slice(0, 11));
+          const num = n1 * n2 * n3;
+          const den = d1 * d2 * d3;
+          const g = gcd(num, den);
+          if (g > 1 && den / g <= 36) {
+            return {
+              q: `${n1}/${d1} × ${n2}/${d2} × ${n3}/${d3} =`,
+              ansStr: formatSimplifiedFraction(num, den),
+            };
+          }
+        }
+        return { q: '2/3 × 3/4 × 4/5 =', ansStr: '2/5' };
+      }
+      for (let t = 0; t < 40; t++) {
         const [n1, d1] = pick(PROPER_FRACS.slice(0, 11));
         const [n2, d2] = pick(PROPER_FRACS.slice(0, 11));
-        const [n3, d3] = pick(PROPER_FRACS.slice(0, 11));
-        return {
-          q: `${n1}/${d1} × ${n2}/${d2} × ${n3}/${d3} =`,
-          ansStr: formatSimplifiedFraction(n1 * n2 * n3, d1 * d2 * d3),
-        };
+        const w1 = randInt(1, 2);
+        const w2 = randInt(1, 2);
+        const num = (w1 * d1 + n1) * (w2 * d2 + n2);
+        const den = d1 * d2;
+        const g = gcd(num, den);
+        if (den / g <= 30) {
+          return {
+            q: `${fmtMixed(w1, n1, d1)} × ${fmtMixed(w2, n2, d2)} =`,
+            ansStr: formatSimplifiedFraction(num, den),
+          };
+        }
       }
-      const [n1, d1] = pick(PROPER_FRACS.slice(0, 11));
-      const [n2, d2] = pick(PROPER_FRACS.slice(0, 11));
-      const w1 = randInt(1, 2);
-      const w2 = randInt(1, 2);
-      return {
-        q: `${fmtMixed(w1, n1, d1)} × ${fmtMixed(w2, n2, d2)} =`,
-        ansStr: formatSimplifiedFraction((w1 * d1 + n1) * (w2 * d2 + n2), d1 * d2),
-      };
+      return { q: '1과 1/2 × 1과 1/3 =', ansStr: '2' };
     }
 
     default:
@@ -289,7 +367,7 @@ function generateComprehensive9(levelId: number): Problem[] {
     problems.push({
       id: no,
       stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
-      stageName: `[${no}번] ${stageTitle}`,
+      stageName: stageTitle,
       stageSubtitle: Unit_5_2_2_Data.levels.find(l => l.id === lvl)?.title || '2단원 종합',
       stageColor: 'amber',
       type: 'multiplication',

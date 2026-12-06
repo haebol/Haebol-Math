@@ -164,9 +164,11 @@ export const HaebolFamilyMenuMobile: React.FC<HaebolFamilyMenuMobileProps> = ({
               onClick={() => onClickSound?.()}
               className="w-full px-2.5 py-1.5 text-[11.5px] flex items-center justify-between gap-3 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
             >
-              <span className="font-semibold whitespace-nowrap">{channel.name}</span>
+              <span className="font-semibold whitespace-nowrap">
+                {lang === 'ko' ? channel.name : channel.nameEn}
+              </span>
               <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
-                {channel.subLabel}
+                {lang === 'ko' ? channel.subLabel : channel.subLabelEn}
               </span>
             </a>
           ))}

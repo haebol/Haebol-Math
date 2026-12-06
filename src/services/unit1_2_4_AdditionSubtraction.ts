@@ -15,9 +15,10 @@ import { Problem, TargetAnalysis, ProblemStage, MathVisualSpec } from '../types/
      * [3~4번]: 2단원 올림·내림 없는 두 자리 덧뺄셈 누적 복습
      * [5~6번]: 누적 복습 (1단계는 2단원 두 자리, 2단계 이상은 세 수의 계산)
      * [7~10번]: 4단원 당일 목표
-   - 6~7단계 (종합 9문항, 3×3 그리드):
-     * ⑥ [종합] 10 만들기·10에서 빼기
-     * ⑦ [종합] 4단원 총괄
+   - 6~8단계 (종합 9문항, 3×3 그리드):
+     * ⑥ [종합] 세 수의 덧셈과 뺄셈
+     * ⑦ [종합] 10 만들기·10에서 빼기
+     * ⑧ [종합] 4단원 총괄
    ========================================================================== */
 
 export const Unit_1_2_4_Data = {
@@ -29,8 +30,9 @@ export const Unit_1_2_4_Data = {
     { id: 3, title: '③ 10이 되는 더하기 (10 만들기)', isComp: false },
     { id: 4, title: '④ 10에서 빼기', isComp: false },
     { id: 5, title: '⑤ 10을 만들어 세 수 더하기', isComp: false },
-    { id: 6, title: '⑥ [종합] 10 만들기·10에서 빼기', isComp: true },
-    { id: 7, title: '⑦ [종합] 4단원 총괄', isComp: true },
+    { id: 6, title: '⑥ [종합] 세 수의 덧셈과 뺄셈', isComp: true },
+    { id: 7, title: '⑦ [종합] 10 만들기·10에서 빼기', isComp: true },
+    { id: 8, title: '⑧ [종합] 4단원 총괄', isComp: true },
   ],
 };
 
@@ -265,13 +267,16 @@ export function generateUnit4TargetQuestion(levelId: number, qIndex: number): Un
   }
 }
 
-// 6~7단계: 종합 9문항 생성기 (3×3 그리드 전용)
+// 6~8단계: 종합 9문항 생성기 (3×3 그리드 전용)
 export function generateUnit4Comprehensive9(levelId: number): Problem[] {
   const problems: Problem[] = [];
   let subPool: number[] = [];
   let stageTitle = '';
 
   if (levelId === 6) {
+    stageTitle = '세 수의 덧셈과 뺄셈 종합';
+    subPool = [1, 1, 1, 1, 2, 2, 2, 2, 2];
+  } else if (levelId === 7) {
     stageTitle = '10 만들기·10에서 빼기 종합';
     subPool = [3, 4, 5, 3, 4, 5, 3, 4, 5];
   } else {
@@ -321,7 +326,7 @@ export function generateUnit_1_2_4_Problems(targetIdOrNumber: string | number): 
       levelId = parseInt(match[1], 10);
     }
   }
-  if (levelId < 1 || levelId > 7) levelId = 1;
+  if (levelId < 1 || levelId > 8) levelId = 1;
 
   if (levelId >= 6) return generateUnit4Comprehensive9(levelId);
 

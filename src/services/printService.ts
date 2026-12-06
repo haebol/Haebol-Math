@@ -6,7 +6,9 @@
 export interface PrintablePagePayload {
   html: string;
   hasTeacherAnswers: boolean;
+  isUnifiedWorksheet?: boolean;
   isConsolidatedAnswer?: boolean;
+  isSinglePageAnswer?: boolean;
 }
 
 /**
@@ -41,9 +43,9 @@ export function triggerMultiPagePrint(pages: PrintablePagePayload[]) {
       const pagesHtml = pages
         .map(
           (page, idx) => `
-    <div class="worksheet-page print-sheet-page${page.hasTeacherAnswers ? ' has-teacher-answers' : ''}${
+    <div class="worksheet-page print-sheet-page${page.isUnifiedWorksheet ? ' unified-worksheet-sheet' : ''}${page.hasTeacherAnswers ? ' has-teacher-answers' : ''}${
             page.isConsolidatedAnswer ? ' consolidated-answer-sheet' : ''
-          }${idx === pages.length - 1 ? ' is-last-page' : ''}">
+          }${page.isSinglePageAnswer ? ' single-page-answer-sheet' : ''}${idx === pages.length - 1 ? ' is-last-page' : ''}">
       ${page.html}
     </div>`
         )
@@ -98,7 +100,7 @@ export function triggerMultiPagePrint(pages: PrintablePagePayload[]) {
             : 'page-break-after: avoid !important; break-after: avoid !important;'
         }
       }
-      .print-sheet-page.consolidated-answer-sheet {
+      .print-sheet-page.consolidated-answer-sheet:not(.single-page-answer-sheet) {
         display: block !important;
         height: auto !important;
         max-height: none !important;
@@ -144,15 +146,18 @@ export function triggerMultiPagePrint(pages: PrintablePagePayload[]) {
 
       setTimeout(() => {
         try {
-          // Final runtime overflow guard: proportionally scale any single sheet that still overflows its 273mm frame
+          // Final runtime overflow guard: proportionally scale any single sheet (including single-page answer sheets) that still overflows its 273mm frame
           const sheetNodes = Array.from(
-            iframeDoc.querySelectorAll('.print-sheet-page:not(.consolidated-answer-sheet)')
+            iframeDoc.querySelectorAll(
+              '.print-sheet-page:not(.consolidated-answer-sheet), .print-sheet-page.single-page-answer-sheet'
+            )
           ) as HTMLElement[];
           for (const sheet of sheetNodes) {
             const clientH = sheet.clientHeight;
             const scrollH = sheet.scrollHeight;
             if (clientH > 0 && scrollH > clientH + 2) {
-              const ratio = Math.max(0.82, (clientH - 2) / scrollH);
+              const minScale = sheet.classList.contains('single-page-answer-sheet') ? 0.48 : 0.82;
+              const ratio = Math.max(minScale, (clientH - 2) / scrollH);
               sheet.style.transformOrigin = 'top left';
               sheet.style.transform = `scale(${ratio.toFixed(4)})`;
               sheet.style.width = `${(100 / ratio).toFixed(2)}%`;
@@ -196,6 +201,7 @@ export function triggerDirectPrint() {
       {
         html: printable.innerHTML,
         hasTeacherAnswers: printable.classList.contains('has-teacher-answers'),
+        isUnifiedWorksheet: printable.classList.contains('unified-worksheet-sheet'),
       },
     ]);
     return;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   Lock,
@@ -27,6 +27,9 @@ import {
   PanelLeftOpen,
   PanelLeftClose,
   ClipboardList,
+  FileCheck2,
+  Printer,
+  List,
 } from 'lucide-react';
 import {
   GRADE_TERM_TABS,
@@ -42,10 +45,14 @@ import {
   isPublicUnitOpen,
 } from '../services/adminConfig';
 import {
+  ADMIN_SESSION_STORAGE_KEY,
+  clearStoredAdminToken,
   fetchAdminAuthStatus,
+  getStoredAdminToken,
   loginAdminPasscode,
   logoutAdminSession,
   purgeLegacyLocalAdminSecrets,
+  saveStoredAdminToken,
 } from '../services/adminAuth';
 import { generateProblemsByMode, WorksheetMode } from '../services/generator';
 import {
@@ -64,12 +71,16 @@ import {
   VacationBundleExportPayload,
   VacationBundleTab,
 } from './VacationBundleTab';
+import { saveSelectedVacationGradeTerm } from '../services/vacationBundle';
 import { WorksheetView } from './WorksheetView';
 import { ConceptSheetView } from './ConceptSheetView';
 import { CurriculumMasterPaper } from './CurriculumMasterPaper';
+import { SemesterSummaryTab } from './SemesterSummaryTab';
+import { triggerMultiPagePrint } from '../services/printService';
+import { DecodedQrAnswerKey } from '../services/qrAnswerKey';
 
 export type PdfExportVariant = 'blank' | 'filled_answers' | 'bottom_strip';
-type AdminTabId = 'preview' | 'vacation' | 'blog' | 'pdf' | 'plan';
+type AdminTabId = 'preview' | 'vacation' | 'summary' | 'blog' | 'pdf' | 'plan';
 type G2ConceptVariant = 'default' | '2-5' | '6-9';
 type PlanSubTabId = 'paper' | 'memo';
 
@@ -106,6 +117,7 @@ interface CreatorAdminModalProps {
   onOpenInLearnerView?: (gradeTerm: string, target: TargetAnalysis, mode: WorksheetMode) => void;
   onPrintVacationBundle?: (payload: VacationBundleExportPayload) => void;
   onExportVacationBundlePdf?: (payload: VacationBundleExportPayload) => void;
+  onOpenAnswerQr?: (data: DecodedQrAnswerKey) => void;
 }
 
 const ADMIN_ACTIVE_TAB_KEY = 'hb_admin_active_tab_v2';
@@ -144,6 +156,7 @@ function loadActiveTab(): AdminTabId {
     if (
       saved === 'preview' ||
       saved === 'vacation' ||
+      saved === 'summary' ||
       saved === 'blog' ||
       saved === 'pdf' ||
       saved === 'plan'
@@ -215,6 +228,7 @@ const ADMIN_TABS: Array<{
 }> = [
   { id: 'preview', label: '학습지 검수', mobileLabel: '검수', icon: SearchCheck },
   { id: 'vacation', label: '방학용 묶음', mobileLabel: '방학', icon: BookOpen },
+  { id: 'summary', label: '학기 총정리', mobileLabel: '총정리', icon: FileCheck2 },
   { id: 'blog', label: '블로그', mobileLabel: '블로그', icon: PenTool },
   { id: 'pdf', label: 'PDF 저장', mobileLabel: 'PDF', icon: Download },
   { id: 'plan', label: '현황·메모', mobileLabel: '현황', icon: ClipboardList },
@@ -235,8 +249,9 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   onOpenInLearnerView,
   onPrintVacationBundle,
   onExportVacationBundlePdf,
+  onOpenAnswerQr,
 }) => {
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(() => getStoredAdminToken());
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [cfManagedNotice, setCfManagedNotice] = useState<boolean>(false);
@@ -246,6 +261,25 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   const [pinError, setPinError] = useState('');
 
   const [activeTab, setActiveTab] = useState<AdminTabId>(() => loadActiveTab());
+  const [summaryJumpGradeTerm, setSummaryJumpGradeTerm] = useState<string | null>(null);
+  const [vacationJumpTick, setVacationJumpTick] = useState<number>(0);
+  const previewSheetContainerRef = useRef<HTMLDivElement>(null);
+
+  const handlePrintAdminPreview = () => {
+    const container = previewSheetContainerRef.current;
+    if (!container) return;
+    const sheetEls = Array.from(
+      container.querySelectorAll('.worksheet-page')
+    ) as HTMLElement[];
+    if (sheetEls.length === 0) return;
+    triggerMultiPagePrint(
+      sheetEls.map(sheetEl => ({
+        html: sheetEl.innerHTML,
+        hasTeacherAnswers: sheetEl.classList.contains('has-teacher-answers'),
+        isUnifiedWorksheet: sheetEl.classList.contains('unified-worksheet-sheet'),
+      }))
+    );
+  };
 
   const [planMemo, setPlanMemo] = useState<string>(() => loadPlanMemo());
   const [copiedPlan, setCopiedPlan] = useState(false);
@@ -285,6 +319,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     initialPreview.g2ConceptVariant
   );
   const [previewShowAnswers, setPreviewShowAnswers] = useState<boolean>(false);
+  const [previewContinuous, setPreviewContinuous] = useState<boolean>(false);
   const [previewSeed, setPreviewSeed] = useState<number>(0);
 
   // Persist active tab, left menu toggle & plan subtab across refreshes & learner round-trips
@@ -304,22 +339,25 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     }
   }, [previewMenuOpen]);
 
-  // Purge any legacy localStorage/sessionStorage PIN remnants and verify auth status on open
+  // Purge any legacy PIN remnants and verify stored 12h signed token against server on open
   useEffect(() => {
     purgeLegacyLocalAdminSecrets();
     if (!isOpen) return;
     let cancelled = false;
+    const tokenToVerify = getStoredAdminToken() ?? adminToken;
     setAuthLoading(true);
     setPinError('');
-    fetchAdminAuthStatus(adminToken)
+    fetchAdminAuthStatus(tokenToVerify)
       .then(status => {
         if (cancelled) return;
         setCfManagedNotice(Boolean(status.cfManagedNotice));
-        if (status.configured && status.authenticated) {
+        if (status.configured && status.authenticated && tokenToVerify) {
+          setAdminToken(tokenToVerify);
           setIsUnlocked(true);
         } else {
           setIsUnlocked(false);
-          if (adminToken && !status.authenticated) {
+          if (tokenToVerify && !status.authenticated) {
+            clearStoredAdminToken();
             setAdminToken(null);
           }
         }
@@ -338,6 +376,22 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, authStatusRefreshTick]);
+
+  // Sync immediate lock across tabs if '관리자 잠금' is clicked in another tab
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== ADMIN_SESSION_STORAGE_KEY) return;
+      if (!e.newValue) {
+        setAdminToken(null);
+        setIsUnlocked(false);
+        if (isOpen) {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     try {
@@ -429,7 +483,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     problems: Problem[];
     grade2Worksheet?: Grade2WorksheetData;
   }>(() => {
-    if (activeTab !== 'preview' || previewIsConcept || !activePreviewStep) {
+    if (activeTab !== 'preview' || previewIsConcept || previewContinuous || !activePreviewStep) {
       return { problems: [] };
     }
     void previewSeed;
@@ -438,7 +492,31 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
       problems: generateProblemsByMode(activePreviewStep, previewMode),
       grade2Worksheet: isG2 ? getGrade2Worksheet(activePreviewStep.id) : undefined,
     };
-  }, [activeTab, previewIsConcept, activePreviewStep, previewMode, previewSeed]);
+  }, [activeTab, previewIsConcept, previewContinuous, activePreviewStep, previewMode, previewSeed]);
+
+  // Generate all steps of the currently selected unit when continuous view is active
+  const previewContinuousSheets = useMemo<
+    Array<{
+      step: TargetAnalysis;
+      index: number;
+      problems: Problem[];
+      grade2Worksheet?: Grade2WorksheetData;
+    }>
+  >(() => {
+    if (activeTab !== 'preview' || previewIsConcept || !previewContinuous) {
+      return [];
+    }
+    void previewSeed;
+    return previewSteps.map((step, index) => {
+      const isG2 = step.id.startsWith('g2_');
+      return {
+        step,
+        index,
+        problems: generateProblemsByMode(step, previewMode),
+        grade2Worksheet: isG2 ? getGrade2Worksheet(step.id) : undefined,
+      };
+    });
+  }, [activeTab, previewIsConcept, previewContinuous, previewSteps, previewMode, previewSeed]);
 
   if (!isOpen) return null;
 
@@ -455,6 +533,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
     try {
       const result = await loginAdminPasscode(trimmed);
       if (result.ok) {
+        saveStoredAdminToken(result.token);
         setAdminToken(result.token);
         setCfManagedNotice(false);
         setIsUnlocked(true);
@@ -475,7 +554,8 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   };
 
   const handleLock = async () => {
-    const tokenToClear = adminToken;
+    const tokenToClear = adminToken ?? getStoredAdminToken();
+    clearStoredAdminToken();
     setAdminToken(null);
     setIsUnlocked(false);
     setPinInput('');
@@ -731,24 +811,24 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
             })}
           </nav>
 
-          {/* Right: Lock */}
+          {/* Right: Explicit Admin Lock (for shared PCs) */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleLock}
-              className="h-9 px-2.5 sm:px-3 rounded-[5px] border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-              title="잠금 후 학습자 화면으로 이동"
+              className="h-9 px-2.5 sm:px-3 rounded-[5px] border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              title="관리자 인증을 즉시 해제하고 학습자 화면으로 이동"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>잠금</span>
+              <span>관리자 잠금</span>
             </button>
           </div>
         </div>
 
-        {/* Mobile 5-Column Tab Strip (zero clipping, 44px touch targets) */}
+        {/* Mobile 6-Column Tab Strip (zero clipping, 44px touch targets) */}
         <nav
           aria-label="관리자 모바일 메뉴"
-          className="md:hidden grid grid-cols-5 bg-white border-t border-[#CBD8EA]"
+          className="md:hidden grid grid-cols-6 bg-white border-t border-[#CBD8EA]"
         >
           {ADMIN_TABS.map(tab => {
             const Icon = tab.icon;
@@ -1072,7 +1152,14 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                           disabled={previewIsConcept || activePreviewStepIndex <= 0}
                           onClick={() => {
                             const prev = previewSteps[activePreviewStepIndex - 1];
-                            if (prev) setPreviewStepId(prev.id);
+                            if (prev) {
+                              setPreviewStepId(prev.id);
+                              if (previewContinuous) {
+                                document
+                                  .getElementById(`admin-continuous-step-${prev.id}`)
+                                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              }
+                            }
                           }}
                           aria-label="이전 차시"
                           className="w-9 h-10 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#EDF3FB] text-[#132B4F] flex items-center justify-center shrink-0 disabled:opacity-35 cursor-pointer"
@@ -1083,8 +1170,14 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                           disabled={previewIsConcept}
                           value={activePreviewStep?.id || ''}
                           onChange={e => {
-                            setPreviewStepId(e.target.value);
+                            const nextId = e.target.value;
+                            setPreviewStepId(nextId);
                             setPreviewIsConcept(false);
+                            if (previewContinuous) {
+                              document
+                                .getElementById(`admin-continuous-step-${nextId}`)
+                                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
                           }}
                           className="flex-1 min-w-0 h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none disabled:bg-[#F1F5F9] disabled:text-[#64748B]"
                         >
@@ -1102,7 +1195,14 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                           }
                           onClick={() => {
                             const next = previewSteps[activePreviewStepIndex + 1];
-                            if (next) setPreviewStepId(next.id);
+                            if (next) {
+                              setPreviewStepId(next.id);
+                              if (previewContinuous) {
+                                document
+                                  .getElementById(`admin-continuous-step-${next.id}`)
+                                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              }
+                            }
                           }}
                           aria-label="다음 차시"
                           className="w-9 h-10 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#EDF3FB] text-[#132B4F] flex items-center justify-center shrink-0 disabled:opacity-35 cursor-pointer"
@@ -1188,6 +1288,23 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
 
                       <button
                         type="button"
+                        onClick={() => setPreviewContinuous(prev => !prev)}
+                        className={`h-9 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                          previewContinuous
+                            ? 'bg-[#132B4F] border-[#0E213D] text-white'
+                            : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF]'
+                        }`}
+                      >
+                        {previewContinuous ? (
+                          <FileText className="w-3.5 h-3.5" />
+                        ) : (
+                          <List className="w-3.5 h-3.5 text-[#132B4F]" />
+                        )}
+                        <span>{previewContinuous ? '한장씩보기' : '연속보기'}</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setPreviewSeed(s => s + 1)}
                         className="h-9 px-3 rounded-[5px] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
@@ -1196,6 +1313,15 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                       </button>
                     </>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={handlePrintAdminPreview}
+                    className="h-9 px-3 rounded-[5px] border border-[#0E213D] bg-[#132B4F] hover:bg-[#1E3F70] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>인쇄</span>
+                  </button>
 
                   {isPreviewUnitPublic && onOpenInLearnerView && activePreviewStep && (
                     <button
@@ -1215,12 +1341,71 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
             </section>
 
             {/* Full-Width Crisp A4 Live Worksheet or Concept Sheet Preview (uses ScaledA4Sheet natively) */}
-            <div className="w-full">
+            <div ref={previewSheetContainerRef} className="w-full">
               {previewIsConcept && activeConceptSheet ? (
                 <ConceptSheetView
                   sheet={activeConceptSheet}
                   headerConfig={headerConfig}
                 />
+              ) : previewContinuous ? (
+                <div className="space-y-6">
+                  <div className="bg-[#EEF4FC] border border-[#C6D6EA] rounded-[6px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-[#132B4F]">
+                      {previewGradeTerm} · {previewUnit.shortName} 전체 {previewSteps.length}차시 연속보기
+                      <span className="ml-2 font-medium text-[#4A6282]">
+                        (아래로 스크롤하며 전 차시를 한 번에 검수할 수 있습니다)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewContinuous(false)}
+                      className="h-8 px-2.5 rounded-[4px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-[#132B4F] text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>한장씩보기로 돌아가기</span>
+                    </button>
+                  </div>
+
+                  {previewContinuousSheets.map(item => (
+                    <div
+                      key={item.step.id}
+                      id={`admin-continuous-step-${item.step.id}`}
+                      className="space-y-2 scroll-mt-4"
+                    >
+                      <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-[5px] bg-white border border-[#D0DCEB]">
+                        <span className="text-xs font-extrabold text-[#132B4F] tabular-nums">
+                          {item.index + 1}차시 / {previewSteps.length} · {item.step.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPreviewStepId(item.step.id);
+                            setPreviewContinuous(false);
+                          }}
+                          className="h-7 px-2.5 rounded-[4px] border border-[#CBD8EA] bg-[#F8FAFD] hover:bg-[#EDF3FB] text-[11px] font-bold text-[#1E3F70] cursor-pointer whitespace-nowrap"
+                        >
+                          이 차시만 보기
+                        </button>
+                      </div>
+                      <WorksheetView
+                        problems={item.problems}
+                        target={item.step}
+                        showAllAnswers={previewShowAnswers}
+                        setShowAllAnswers={setPreviewShowAnswers}
+                        includeTeacherAnswerPrint={false}
+                        setIncludeTeacherAnswerPrint={() => {}}
+                        onRegenerate={() => setPreviewSeed(s => s + 1)}
+                        onPrint={handlePrintAdminPreview}
+                        onDownloadPdf={() => {}}
+                        isExportingPdf={false}
+                        worksheetMode={previewMode}
+                        headerConfig={headerConfig}
+                        pregeneratedGrade2Worksheet={item.grade2Worksheet}
+                        onOpenAnswerQr={onOpenAnswerQr}
+                      />
+                    </div>
+                  ))}
+                </div>
               ) : (
                 activePreviewStep && (
                   <WorksheetView
@@ -1231,12 +1416,13 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                     includeTeacherAnswerPrint={false}
                     setIncludeTeacherAnswerPrint={() => {}}
                     onRegenerate={() => setPreviewSeed(s => s + 1)}
-                    onPrint={() => {}}
+                    onPrint={handlePrintAdminPreview}
                     onDownloadPdf={() => {}}
                     isExportingPdf={false}
                     worksheetMode={previewMode}
                     headerConfig={headerConfig}
                     pregeneratedGrade2Worksheet={previewData.grade2Worksheet}
+                    onOpenAnswerQr={onOpenAnswerQr}
                   />
                 )
               )}
@@ -1248,6 +1434,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
         {/* TAB 2: VACATION WORKBOOK BUNDLE STUDIO (All 12 Grade-Terms Auto-Bundle + Live Preview + Add/Remove + Print/PDF) */}
         {activeTab === 'vacation' && (
           <VacationBundleTab
+            key={vacationJumpTick}
             initialGradeTerm={currentGradeTerm}
             headerConfig={headerConfig}
             isExportingPdf={isExportingUnitPdf}
@@ -1261,6 +1448,15 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
           />
         )}
 
+        {/* TAB 2.5: 12-SEMESTER ONE-PAGE SUMMARY SHEETS + 3×3 EVALUATION WORKSHEETS */}
+        {activeTab === 'summary' && (
+          <SemesterSummaryTab
+            key={summaryJumpGradeTerm || currentGradeTerm}
+            initialGradeTerm={summaryJumpGradeTerm || currentGradeTerm}
+            headerConfig={headerConfig}
+          />
+        )}
+
         {/* TAB 3: BLOG WORKSPACE */}
         {activeTab === 'blog' && (
           <CreatorBlogTab
@@ -1269,6 +1465,15 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
             onExportUnitPdf={onExportUnitPdf}
             isExportingUnitPdf={isExportingUnitPdf}
             unitPdfProgress={unitPdfProgress}
+            onOpenVacationTab={gradeTerm => {
+              saveSelectedVacationGradeTerm(gradeTerm);
+              setVacationJumpTick(t => t + 1);
+              setActiveTab('vacation');
+            }}
+            onOpenSummaryTab={gradeTerm => {
+              setSummaryJumpGradeTerm(gradeTerm);
+              setActiveTab('summary');
+            }}
           />
         )}
 

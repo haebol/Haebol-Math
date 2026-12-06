@@ -13,9 +13,10 @@ import { Problem, TargetAnalysis, ProblemStage } from '../types/math';
      * 3~4번 [선수학습]: 360 − □ 및 세 수의 합 (사각형 360° 직결)
      * 5~6번 [누적복습]: 직전 차시 누적 복습 (1차시는 3-1 직각·직각삼각형 복습)
      * 7~10번 [오늘목표]: 해당 차시 핵심 각도 문항 4문항
-   - 7~8차시 ([종합] 9문항, 3x3 그리드):
+   - 7~9차시 ([종합] 9문항, 3x3 그리드):
      * 7차시: [종합] 각도기 읽기와 예각·직각·둔각
-     * 8차시: [종합] 2단원 각도 전체 (각도기·합차·삼각형·사각형)
+     * 8차시: [종합] 각도의 합·차와 삼각형·사각형
+     * 9차시: [종합] 2단원 각도 전체 (각도기·합차·삼각형·사각형)
    ========================================================================== */
 
 export const UNIT_4_1_2_LEVELS = [
@@ -59,11 +60,17 @@ export const UNIT_4_1_2_LEVELS = [
     id: 7,
     title: '⑦ [종합] 각도기 읽기와 예각·직각·둔각',
     shortLabel: '[종합] 각도기·예각·둔각',
-    example: '예각·둔각 분류 + 양쪽 각도기 + 각도 합차',
+    example: '예각·직각·둔각 분류 + 안쪽·바깥쪽 각도기 읽기',
   },
   {
     id: 8,
-    title: '⑧ [종합] 2단원 각도 전체 (각도기·합차·도형)',
+    title: '⑧ [종합] 각도의 합·차와 삼각형·사각형',
+    shortLabel: '[종합] 각도 합차·삼각형·사각형',
+    example: '일직선 180° · 삼각형 세 각 180° · 사각형 네 각 360°',
+  },
+  {
+    id: 9,
+    title: '⑨ [종합] 2단원 각도 전체 (각도기·합차·도형)',
     shortLabel: '[종합] 2단원 각도 전체',
     example: '각도기 · 일직선 · 삼각형 180° · 사각형 360°',
   },
@@ -468,17 +475,27 @@ export function generateUnit_4_1_2_Problems(stepId: string): Problem[] {
   // 7차시 [종합] 각도기 읽기와 예각·직각·둔각 (3x3, 9문항)
   if (stepNum === 7) {
     const p1to3 = makeStep1Items(3, 1, 5, '종합');
-    const p4to5 = makeStep2Items(2, 4, 5, '종합');
-    const p6to7 = makeStep3Items(2, 6, 5, '종합');
-    const p8to9 = makeStep4Items(2, 8, 5, '종합');
-    return [...p1to3, ...p4to5, ...p6to7, ...p8to9].map((p, idx) => ({
+    const p4to6 = makeStep2Items(3, 4, 5, '종합');
+    const p7to9 = makeStep3Items(3, 7, 5, '종합');
+    return [...p1to3, ...p4to6, ...p7to9].map((p, idx) => ({
       ...p,
       id: idx + 1,
     }));
   }
 
-  // 8차시 [종합] 2단원 각도 전체 (3x3, 9문항)
+  // 8차시 [종합] 각도의 합·차와 삼각형·사각형 (3x3, 9문항)
   if (stepNum === 8) {
+    const p1to3 = makeStep4Items(3, 1, 5, '종합');
+    const p4to6 = makeStep5Items(3, 4, 5, '종합');
+    const p7to9 = makeStep6Items(3, 7, 5, '종합');
+    return [...p1to3, ...p4to6, ...p7to9].map((p, idx) => ({
+      ...p,
+      id: idx + 1,
+    }));
+  }
+
+  // 9차시 [종합] 2단원 각도 전체 (3x3, 9문항)
+  if (stepNum >= 9) {
     const p1 = makeStep1Items(1, 1, 5, '종합');
     const p2 = makeStep2Items(1, 2, 5, '종합');
     const p3 = makeStep3Items(1, 3, 5, '종합');

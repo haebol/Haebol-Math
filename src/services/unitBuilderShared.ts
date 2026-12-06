@@ -145,6 +145,8 @@ export function reindexProblems(list: Problem[]): Problem[] {
 
 /**
  * Generates up to `count` distinct items from a generator callback.
+ * Advances the effective index on collision retries so pool-based generators
+ * immediately explore unseen items rather than repeating the same slot.
  */
 export function generateUniqueItems(
   count: number,
@@ -154,8 +156,8 @@ export function generateUniqueItems(
   const seen = new Set<string>();
   for (let i = 0; i < count; i++) {
     let chosen: Problem | null = null;
-    for (let att = 0; att < 35; att++) {
-      const cand = factory(i, att);
+    for (let att = 0; att < 40; att++) {
+      const cand = factory(i + att, att);
       const key = `${cand.questionText ?? cand.displayStr}__${cand.answerStr}__${JSON.stringify(
         cand.mathVisual ?? null
       )}`;
@@ -169,6 +171,27 @@ export function generateUniqueItems(
     if (chosen) result.push(chosen);
   }
   return result;
+}
+
+/**
+ * Builds Q5~Q6 (누적복습) and Q7~Q10 (오늘목표) without cross-stage duplicates on step 1.
+ */
+export function splitReviewAndTarget(
+  makeTarget: (stepNo: number, count: number, stage: ProblemStage, stageName: string) => Problem[],
+  stepNo: number
+): Problem[] {
+  if (stepNo === 1) {
+    const combined = makeTarget(1, 6, 5, '오늘목표');
+    return combined.map((p, idx) =>
+      idx < 2
+        ? { ...p, stage: 3 as ProblemStage, stageName: '누적복습', stageColor: 'indigo' }
+        : { ...p, stage: 5 as ProblemStage, stageName: '오늘목표', stageColor: 'emerald' }
+    );
+  }
+  return [
+    ...makeTarget(stepNo - 1, 2, 3, '누적복습'),
+    ...makeTarget(stepNo, 4, 5, '오늘목표'),
+  ];
 }
 
 /**

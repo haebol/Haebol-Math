@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Problem, TargetAnalysis } from '../types/math';
 import { Grade2WorksheetData } from '../services/multiplicationGrade2';
 import { findUnitMetaByTargetId, getGrade2StepsForMode } from '../services/unitCatalog';
@@ -29,6 +29,13 @@ import {
   getLocalizedUnitShortName,
   useI18n,
 } from '../services/i18n';
+import {
+  buildAnswerQrUrl,
+  buildDecodedQrAnswerKey,
+  buildQrSvgData,
+  DecodedQrAnswerKey,
+  isAnswerQrPilotWorksheet,
+} from '../services/qrAnswerKey';
 
 interface WorksheetViewProps {
   problems: Problem[];
@@ -55,6 +62,10 @@ interface WorksheetViewProps {
   pageNumberLabel?: string;
   /** Forces a specific problem ID (e.g. 1 in vacation bundles) to show red example solution + tip */
   forcedExampleProblemId?: number | null;
+  /** Optional toggle for pilot top-right answer-verification QR (defaults to true on pilot step) */
+  includeAnswerQr?: boolean;
+  /** Opens the in-app mobile answer-key screen when the user clicks the QR on screen */
+  onOpenAnswerQr?: (data: DecodedQrAnswerKey) => void;
 }
 
 interface ResolvedWorksheetRow {
@@ -81,7 +92,7 @@ function hasRowNaturalDivVertical(pair: (Problem | undefined)[]): boolean {
 }
 
 /**
- * Automatic content-driven row height & layout resolver for all 32 units.
+ * Automatic content-driven row height & layout resolver for all 71 units.
  * Replaces per-unit hardcoded layout tables while preserving exact A4 1-page print fit.
  */
 function resolveWorksheetRows(
@@ -198,9 +209,28 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   customHeaderRight,
   pageNumberLabel,
   forcedExampleProblemId,
+  includeAnswerQr = true,
+  onOpenAnswerQr,
 }) => {
   const { lang } = useI18n();
   const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
+
+  const showPilotAnswerQr =
+    !target.id.startsWith('g2_') &&
+    includeAnswerQr !== false &&
+    !showAllAnswers &&
+    !isAnswerPrintPage &&
+    problems.length > 0 &&
+    isAnswerQrPilotWorksheet(target.id, worksheetMode);
+
+  const pilotAnswerQr = useMemo(() => {
+    if (!showPilotAnswerQr) return null;
+    const url = buildAnswerQrUrl(target.id, problems);
+    return {
+      url,
+      svg: buildQrSvgData(url),
+    };
+  }, [showPilotAnswerQr, target.id, problems]);
 
   // Grade 2 Term 2 곱셈구구 uses its dedicated compact drill/cumulative view
   if (target.id.startsWith('g2_')) {
@@ -208,7 +238,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
       <Grade2WorksheetView
         target={target}
         showAllAnswers={showAllAnswers}
-        showFirstTargetExample={showFirstTargetExample}
+        showFirstTargetExample={showFirstTargetExample || showAllAnswers}
         setShowAllAnswers={setShowAllAnswers}
         includeTeacherAnswerPrint={includeTeacherAnswerPrint}
         setIncludeTeacherAnswerPrint={setIncludeTeacherAnswerPrint}
@@ -232,6 +262,26 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
 
   const matchedMeta = findUnitMetaByTargetId(target.id);
   const matchedUnit = matchedMeta?.unit || null;
+  const matchedUnitKey =
+    matchedMeta && matchedUnit ? `${matchedMeta.gradeTerm}::${matchedUnit.id}` : '';
+  const isPinsetArithmeticUnit =
+    matchedMeta?.gradeTerm === '3-2' &&
+    (matchedUnit?.id === 1 || matchedUnit?.id === 2);
+  // 자연수 순수 사칙연산 단원(소수·분수 제외): 풀이팁 박스 없이 세로셈 전체 풀이 + 받아올림/받아내림으로 직관 안내
+  const isPureNaturalArithmeticUnit = [
+    '1-1::3',
+    '1-2::2',
+    '1-2::4',
+    '1-2::6',
+    '2-1::3',
+    '2-2::2',
+    '3-1::1',
+    '3-1::3',
+    '3-1::4',
+    '3-2::1',
+    '3-2::2',
+    '4-1::3',
+  ].includes(matchedUnitKey);
   const unitShortLabel =
     matchedUnit && matchedMeta
       ? lang === 'ko'
@@ -297,7 +347,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   // 전 단원 공통: 예시풀이 문항 결정 (다중 예시풀이 지원: 예) unit4_step10 → 1·2번, unit4_step13 → 4번)
   const exampleProblemIdSet = new Set(
     getExampleProblemIds(problems, target, worksheetMode, {
-      showFirstTargetExample,
+      showFirstTargetExample: showFirstTargetExample || showAllAnswers,
       forcedExampleProblemId,
     })
   );
@@ -320,8 +370,14 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
       className={`worksheet-page unified-worksheet-sheet ${includeTeacherAnswerPrint ? 'has-teacher-answers' : ''} flex flex-col bg-white p-6 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] print:p-0 print:border-none print:shadow-none print:rounded-none`}
     >
       {/* Printable Header — Single row matching PC & A4 print */}
-      <header className="border-b-2 border-[#132B4F] pt-0.5 pb-2.5 mb-3 print:pt-0 print:pb-1.5 print:mb-1.5 overflow-visible">
-        <div className="flex items-center justify-between gap-3 text-[#102340] overflow-visible">
+      <header
+        className={`border-b-2 border-[#132B4F] ${
+          pilotAnswerQr
+            ? 'pt-0 pb-1.5 mb-2.5 print:pt-0 print:pb-1 print:mb-1.5'
+            : 'pt-0.5 pb-2.5 mb-3 print:pt-0 print:pb-1.5 print:mb-1.5'
+        } overflow-visible`}
+      >
+        <div className="flex items-center justify-between gap-2.5 text-[#102340] overflow-visible">
           <div className="flex items-center gap-1.5 min-w-0 overflow-visible">
             <ManduMascot variant="worksheet" isStatic={isPrintStaging} />
             <div
@@ -356,7 +412,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
+          <div className="flex items-center gap-2.5 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
             {customHeaderRight ? (
               <>
                 <span className="font-extrabold text-[#132B4F] tabular-nums">
@@ -379,7 +435,15 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                 )}
                 <span className="inline-flex items-center">
                   <span>{lang === 'ko' ? '이름 (' : 'Name ('}</span>
-                  <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
+                  <span
+                    className={`inline-block ${
+                      pilotAnswerQr
+                        ? 'w-[66px] print:w-[62px]'
+                        : 'w-[84px] print:w-[80px]'
+                    }`}
+                  >
+                    &nbsp;
+                  </span>
                   <span>)</span>
                 </span>
                 {autoDateStr && (
@@ -388,6 +452,54 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                   </span>
                 )}
               </>
+            )}
+
+            {/* Answer-Check QR in top-right header (div instead of button so @media print never hides it) */}
+            {pilotAnswerQr && (
+              <div
+                role={!isPrintStaging && onOpenAnswerQr ? 'button' : undefined}
+                tabIndex={!isPrintStaging && onOpenAnswerQr ? 0 : undefined}
+                onClick={() => {
+                  if (!isPrintStaging && onOpenAnswerQr) {
+                    onOpenAnswerQr(buildDecodedQrAnswerKey(target.id, problems));
+                  }
+                }}
+                onKeyDown={e => {
+                  if (
+                    !isPrintStaging &&
+                    onOpenAnswerQr &&
+                    (e.key === 'Enter' || e.key === ' ')
+                  ) {
+                    e.preventDefault();
+                    onOpenAnswerQr(buildDecodedQrAnswerKey(target.id, problems));
+                  }
+                }}
+                title="정답 확인 QR코드 (클릭해서 미리보기 · 인쇄 후 스캔)"
+                className={`answer-qr-badge inline-flex items-center gap-1 pl-1 pr-0.5 py-0.5 rounded-[4px] border border-[#CBD8EA] bg-white shrink-0 ${
+                  !isPrintStaging && onOpenAnswerQr
+                    ? 'cursor-pointer hover:border-[#132B4F] transition-colors'
+                    : 'cursor-default'
+                }`}
+              >
+                <span className="flex flex-col items-center justify-center text-[8px] print:text-[6.5px] font-extrabold text-[#3E5573] leading-[1.08] select-none">
+                  <span>정</span>
+                  <span>답</span>
+                </span>
+                <svg
+                  viewBox={`0 0 ${pilotAnswerQr.svg.viewBoxSize} ${pilotAnswerQr.svg.viewBoxSize}`}
+                  className="w-[34px] h-[34px] print:w-[10mm] print:h-[10mm] block shrink-0"
+                  role="img"
+                  aria-label="정답 확인 QR코드"
+                  shapeRendering="crispEdges"
+                >
+                  <rect
+                    width={pilotAnswerQr.svg.viewBoxSize}
+                    height={pilotAnswerQr.svg.viewBoxSize}
+                    fill="#FFFFFF"
+                  />
+                  <path d={pilotAnswerQr.svg.path} fill="#102340" />
+                </svg>
+              </div>
             )}
           </div>
         </div>
@@ -398,9 +510,11 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
         <div id="worksheet-container" className="problems-grid grid-3x3 w-full">
           {problems.map(prob => {
             if (!prob) return null;
-            const exampleGuideText = exampleProblemIdSet.has(prob.id)
-              ? buildRedSolvingGuide(prob, target)
-              : undefined;
+            const isExampleCard = exampleProblemIdSet.has(prob.id);
+            const exampleGuideText =
+              isExampleCard && !isPureNaturalArithmeticUnit
+                ? buildRedSolvingGuide(prob, target)
+                : undefined;
             return (
               <MasterQuestionCard
                 key={prob.id}
@@ -409,7 +523,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                 sheetHasWord={sheetHasWord}
                 sheetHasVertical={sheetHasVertical}
                 showAllAnswers={showAllAnswers}
+                isExampleCard={isExampleCard}
                 exampleGuideText={exampleGuideText}
+                pinsetArithmetic={isPinsetArithmeticUnit}
                 studentAnswer={studentAnswers[prob.id]}
                 onAnswerChange={val => handleAnswerChange(prob.id, val)}
               />
@@ -454,6 +570,8 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               sheetHasDivRows && !sheetHasTwoByTwoMul
                 ? rowHasDivVert
                   ? 'div-row'
+                  : !rowHasVisual && rowIsHorizOnly
+                  ? 'compact-for-div-row-horiz'
                   : !rowHasVisual
                   ? 'compact-for-div-row'
                   : ''
@@ -510,9 +628,11 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                     : '오늘목표';
                   const roleLabel = getLocalizedRoleLabel(rawRoleLabel, lang);
 
-                  const exampleGuideText = exampleProblemIdSet.has(prob.id)
-                    ? buildRedSolvingGuide(prob, target)
-                    : undefined;
+                  const isExampleCard = exampleProblemIdSet.has(prob.id);
+                  const exampleGuideText =
+                    isExampleCard && !isPureNaturalArithmeticUnit
+                      ? buildRedSolvingGuide(prob, target)
+                      : undefined;
 
                   return (
                     <MasterQuestionCard
@@ -523,7 +643,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                       sheetHasWord={sheetHasWord}
                       sheetHasVertical={sheetHasVertical}
                       showAllAnswers={showAllAnswers}
+                      isExampleCard={isExampleCard}
                       exampleGuideText={exampleGuideText}
+                      pinsetArithmetic={isPinsetArithmeticUnit}
                       minHeightPx={effectiveMinHeightPx}
                       studentAnswer={studentAnswers[prob.id]}
                       onAnswerChange={val => handleAnswerChange(prob.id, val)}

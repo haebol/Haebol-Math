@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, ZoomIn } from 'lucide-react';
+import QRCode from 'qrcode';
 import { ConceptCardItem, UnitConceptSheetConfig } from '../services/conceptSheets';
 import {
   DEFAULT_HEADER_CONFIG,
@@ -14,6 +15,26 @@ import {
 import { ScaledA4Sheet } from './ScaledA4Sheet';
 import { ManduMascot } from './ManduMascot';
 import { useI18n } from '../services/i18n';
+
+const JMAN_CONCEPT_QR_URL = 'https://jm.haebol.com';
+
+const JMAN_QR_SVG = (() => {
+  const qr = QRCode.create(JMAN_CONCEPT_QR_URL, { errorCorrectionLevel: 'M' });
+  const size = qr.modules.size;
+  const quiet = 2;
+  const parts: string[] = [];
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (qr.modules.get(row, col)) {
+        parts.push(`M${col + quiet},${row + quiet}h1v1h-1z`);
+      }
+    }
+  }
+  return {
+    viewBoxSize: size + quiet * 2,
+    path: parts.join(''),
+  };
+})();
 
 interface ConceptSheetViewProps {
   sheet: UnitConceptSheetConfig;
@@ -131,11 +152,47 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
               메모
             </span>
           </div>
-          <div className="flex-1 flex flex-col justify-evenly gap-3 py-1">
-            <div className="border-b border-dotted border-[#C8D8EC]" />
-            <div className="border-b border-dotted border-[#C8D8EC]" />
-            <div className="border-b border-dotted border-[#C8D8EC]" />
-            <div className="border-b border-dotted border-[#C8D8EC]" />
+          <div className="flex-1 flex items-end gap-3 min-h-0">
+            <div className="flex-1 flex flex-col justify-between h-full min-h-[68px] print:min-h-[58px] pt-1">
+              <div className="flex-1 flex flex-col justify-evenly gap-2.5">
+                <div className="border-b border-dotted border-[#C8D8EC]" />
+                <div className="border-b border-dotted border-[#C8D8EC]" />
+                <div className="border-b border-dotted border-[#C8D8EC]" />
+              </div>
+              <div className="pt-1.5 text-[10.5px] print:text-[9px] text-[#3E5573] leading-tight">
+                <span>
+                  더 많은 수학 개념 카드를 보고 싶다면,{' '}
+                  <strong className="font-bold text-[#132B4F]">J-man수학</strong>
+                  <span className="ml-1 text-[9.5px] print:text-[8px] text-[#64748B]">
+                    (jm.haebol.com)
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {/* Bottom-right compact scannable QR code linking to J-man Math */}
+            <a
+              href={JMAN_CONCEPT_QR_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="J-man수학 (jm.haebol.com)"
+              className="shrink-0 self-end bg-white border border-[#D0DCEB] rounded-[4px] p-0.5 print:p-[1.5px] hover:border-[#132B4F] transition-colors"
+            >
+              <svg
+                viewBox={`0 0 ${JMAN_QR_SVG.viewBoxSize} ${JMAN_QR_SVG.viewBoxSize}`}
+                className="w-[48px] h-[48px] print:w-[13mm] print:h-[13mm] block"
+                role="img"
+                aria-label="J-man수학 QR 코드 (jm.haebol.com)"
+                shapeRendering="crispEdges"
+              >
+                <rect
+                  width={JMAN_QR_SVG.viewBoxSize}
+                  height={JMAN_QR_SVG.viewBoxSize}
+                  fill="#FFFFFF"
+                />
+                <path d={JMAN_QR_SVG.path} fill="#102340" />
+              </svg>
+            </a>
           </div>
         </div>
       </div>

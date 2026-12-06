@@ -27,7 +27,7 @@ interface AnswerBoxSpec {
 }
 
 const SIMPLE_UNITS_PATTERN =
-  '(개|묶음|명|장|자루|봉지|조각|마리|권|송이|병|컵|배|시|분|초|cm|mm|m|km|mL|L|g|kg|t)';
+  '(개|묶음|명|장|자루|봉지|조각|마리|권|송이|병|컵|배|원|%|살|회|층|칸|곳|시|분|초|cm|mm|m|km|mL|L|g|kg|t)';
 
 /**
  * Automatically determines the best answer box shape & unit suffix
@@ -225,8 +225,13 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
   //    - Multi-line prompt + equation: e.g. "대분수로 바꾸기\n3/2 ="
   if (isEquationEndingWithEqual && !hasInlineBlank) {
     const eqLines = trimmed.split('\n').map(l => l.trim()).filter(Boolean);
-    const numericEqSizeClass = `${unifiedEqSize} font-medium text-[#111827]`;
-    const numericEqAnsClass = `text-[#1D4ED8] font-medium ${unifiedEqSize}`;
+    const targetEqLine = eqLines[eqLines.length - 1] || trimmed;
+    const isLongCompactEq = isCompact3x3 && targetEqLine.length >= 18;
+    const effectiveEqSize = isLongCompactEq
+      ? 'text-[15px] sm:text-[15.5px] print:text-[13px]'
+      : unifiedEqSize;
+    const numericEqSizeClass = `${effectiveEqSize} font-medium text-[#111827]`;
+    const numericEqAnsClass = `text-[#1D4ED8] font-medium ${effectiveEqSize}`;
 
     if (eqLines.length > 1) {
       const promptLines = eqLines.slice(0, -1);
@@ -318,9 +323,96 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
     );
   }
 
-  // 4. Question with inline blanks (e.g. 5 km = [ ] m, 검산식, 문장제 with embedded [ ])
+  // 4. Question with inline blanks (e.g. 1t 300kg = □kg, 2300kg = □t □kg, 검산식, 문장제 with embedded [ ])
   //    Always uses natural line wrapping (never whitespace-nowrap) to guarantee zero right-edge clipping
   if (hasInlineBlank) {
+    // 4-A. Pure unit-conversion equation without prose (e.g. "1t 300kg = □kg", "2300kg = □t □kg", "4t = □kg")
+    // - Sizes each □ box tightly to its exact answer length (+ comfortable handwriting margin)
+    // - In 3x3 layout, moves '=' cleanly onto line 2 whenever the single-line equation would feel cramped or wrap awkwardly
+    const isPureUnitConversionEq =
+      !rawText.includes('\n') &&
+      !/[가-힣]/.test(rawText) &&
+      rawText.includes('=') &&
+      Boolean(problem.answerTemplate && problem.answerTemplate.slots.length > 0) &&
+      !problem.fractionVisual &&
+      !problem.mathVisual &&
+      !problem.customSvg;
+
+    if (isPureUnitConversionEq && problem.answerTemplate) {
+      const lhsText = rawText.slice(0, rawText.indexOf('=')).trim();
+      const slots = problem.answerTemplate.slots;
+
+      const getFittedUnitBlankWidth = (slotAns: string) => {
+        const len = String(slotAns || '').trim().length;
+        if (len <= 1) return 'w-[28px] sm:w-[30px] print:w-[24px]';
+        if (len === 2) return 'w-[38px] sm:w-[40px] print:w-[33px]';
+        if (len === 3) return 'w-[48px] sm:w-[52px] print:w-[43px]';
+        if (len === 4) return 'w-[60px] sm:w-[64px] print:w-[53px]';
+        return 'w-[72px] sm:w-[76px] print:w-[64px]';
+      };
+
+      const lhsHasCompoundUnits = /\s/.test(lhsText);
+      const estLhsPx = lhsText.length * 10;
+      const estRhsPx = slots.reduce(
+        (sum, s) => sum + (String(s.answer).trim().length * 10 + 22) + s.unit.length * 10 + 8,
+        0
+      );
+      const shouldBreakBeforeEqual =
+        isCompact3x3 &&
+        (lhsHasCompoundUnits || slots.length >= 2 || estLhsPx + 22 + estRhsPx > 152);
+
+      const renderUnitSlots = () => (
+        <span className="inline-flex items-center gap-2">
+          {slots.map((slot, sIdx) => (
+            <span key={sIdx} className="inline-flex items-center whitespace-nowrap">
+              <span
+                className={`inline-flex items-center justify-center rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] h-[30px] sm:h-[32px] print:h-[26px] leading-none ${getFittedUnitBlankWidth(
+                  slot.answer
+                )}`}
+              >
+                {showAnswer ? (
+                  <span className={`${WORKSHEET_STYLE.answerText} ${unifiedEqSize} leading-none`}>
+                    {slot.answer}
+                  </span>
+                ) : (
+                  <span className="select-none text-transparent">&nbsp;</span>
+                )}
+              </span>
+              <span className="ml-[3px]">{slot.unit}</span>
+            </span>
+          ))}
+        </span>
+      );
+
+      if (shouldBreakBeforeEqual) {
+        return (
+          <div
+            className={`w-full flex-1 flex flex-col justify-start py-1 gap-2 min-w-0 font-sans tabular-nums font-medium tracking-normal text-[#111827] ${unifiedEqSize}`}
+          >
+            <div className="whitespace-nowrap leading-snug">{lhsText}</div>
+            <div className="inline-flex items-center whitespace-nowrap leading-none">
+              <span className="mr-2 select-none">=</span>
+              {renderUnitSlots()}
+            </div>
+            <div className="calc-space flex-1 w-full pointer-events-none min-h-[12px] print:min-h-[4mm]" />
+          </div>
+        );
+      }
+
+      return (
+        <div
+          className={`w-full flex-1 flex flex-col justify-start py-1.5 min-w-0 font-sans tabular-nums font-medium tracking-normal text-[#111827] ${unifiedEqSize}`}
+        >
+          <div className="inline-flex items-center whitespace-nowrap leading-none">
+            <span>{lhsText}</span>
+            <span className="mx-2 select-none">=</span>
+            {renderUnitSlots()}
+          </div>
+          <div className="calc-space flex-1 w-full pointer-events-none min-h-[16px] print:min-h-[6mm]" />
+        </div>
+      );
+    }
+
     const rawLines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
     // Tokenize stacked fraction-with-blank-numerator (e.g. "2와 [ ]/5", "[ ]/6") before plain blanks
     const inlineTokenRegex =
@@ -328,8 +420,13 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
     const parts = rawText.split(inlineTokenRegex);
 
     // Multi-blank answer extraction
-    let ansTokens = [answerStr];
-    if (answerStr.includes('kg') && answerStr.includes('g')) {
+    let ansTokens =
+      problem.answerTemplate && problem.answerTemplate.slots.length > 0
+        ? problem.answerTemplate.slots.map(s => s.answer)
+        : [answerStr];
+    if (problem.answerTemplate && problem.answerTemplate.slots.length > 0) {
+      // Already populated from answerTemplate slots
+    } else if (answerStr.includes('kg') && answerStr.includes('g')) {
       const m = answerStr.match(/(\d+)\s*kg\s*(\d+)\s*g/);
       if (m) ansTokens = [m[1], m[2]];
     } else if (answerStr.includes('L') && answerStr.includes('mL')) {
@@ -662,12 +759,16 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
           className={`shrink-0 w-full rounded-[4px] border border-[#D0DCEB] bg-[#F8FAFD] px-2.5 py-2 flex flex-wrap items-center justify-around gap-x-3 gap-y-1.5 font-sans tabular-nums font-medium text-[#111827] ${unifiedTextSize}`}
         >
           {(() => {
-            const answerSet = new Set(
-              answerStr
-                .split(',')
-                .map(s => s.trim())
-                .filter(Boolean)
-            );
+            const trimmedAnswer = answerStr.trim();
+            const hasExactChoice = problem.choiceItems.some(c => c.trim() === trimmedAnswer);
+            const answerSet = hasExactChoice
+              ? new Set([trimmedAnswer])
+              : new Set(
+                  trimmedAnswer
+                    .split(',')
+                    .map(s => s.trim())
+                    .filter(Boolean)
+                );
             return problem.choiceItems.map((choice, cIdx) => {
               const isCorrectChoice = showAnswer && answerSet.has(choice.trim());
               return (

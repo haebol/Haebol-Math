@@ -16,9 +16,10 @@ import { makeSpecialBase, makeSpecialTarget, pickUnique } from './specials/share
      * 5~6번 [누적복습]: 직전 차시 핵심 2문항 (1차시는 직사각형 넓이·1 m = 100 cm 복습)
      * 7~10번 [오늘목표]: 해당 차시 핵심 부피·겉넓이 4문항
    - [특화] (2x4, 8문항): 부피(cm³) vs 겉넓이(cm²) · m³ 0개수 · 5면 상자 함정
-   - 7~8차시 ([종합] 9문항, 3x3 그리드):
+   - 7~9차시 ([종합] 9문항, 3x3 그리드):
      * 7차시: [종합] 직육면체·정육면체의 부피와 단위(cm³·m³)
-     * 8차시: [종합] 6단원 직육면체의 부피와 겉넓이 전체
+     * 8차시: [종합] 정육면체·직육면체의 겉넓이
+     * 9차시: [종합] 6단원 직육면체의 부피와 겉넓이 전체
    ========================================================================== */
 
 export const UNIT_6_1_6_LEVELS = [
@@ -66,7 +67,13 @@ export const UNIT_6_1_6_LEVELS = [
   },
   {
     id: 8,
-    title: '⑧ [종합] 6단원 직육면체의 부피와 겉넓이 전체',
+    title: '⑧ [종합] 정육면체 · 직육면체의 겉넓이',
+    shortLabel: '[종합] 정육면체·직육면체 겉넓이',
+    example: '정육면체(×6) + 직육면체(세 면 합×2) + 뚜껑 없는 상자',
+  },
+  {
+    id: 9,
+    title: '⑨ [종합] 6단원 직육면체의 부피와 겉넓이 전체',
     shortLabel: '[종합] 부피와 겉넓이 전체',
     example: '부피·단위 변환·정육면체/직육면체 겉넓이 총정리',
   },
@@ -739,8 +746,18 @@ export function generateUnit_6_1_6_Problems(stepId: string): Problem[] {
     return list.map((p, idx) => ({ ...p, id: idx + 1 }));
   }
 
-  // 8차시 [종합]: 6단원 직육면체의 부피와 겉넓이 전체 (3x3, 9문항)
-  if (stepNo >= 8) {
+  // 8차시 [종합]: 정육면체·직육면체의 겉넓이 (3x3, 9문항)
+  if (stepNo === 8) {
+    const list: Problem[] = [
+      ...makeStep4Items(3, 1, 5, '종합평가'),
+      ...makeStep5Items(3, 4, 5, '종합평가'),
+      ...makeStep6Items(3, 7, 5, '종합평가'),
+    ];
+    return list.map((p, idx) => ({ ...p, id: idx + 1 }));
+  }
+
+  // 9차시 [종합]: 6단원 직육면체의 부피와 겉넓이 전체 (3x3, 9문항)
+  if (stepNo >= 9) {
     const list: Problem[] = [
       ...makeStep1Items(1, 1, 5, '단원종합'),
       ...makeStep2Items(1, 2, 5, '단원종합'),

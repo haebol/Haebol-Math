@@ -6,7 +6,12 @@
 import React from 'react';
 import { getGradeTermKorean } from '../services/blogContent';
 
-export type BlogThumbnailVariant = 'intro' | 'unit_cumulative' | 'unit_drill';
+export type BlogThumbnailVariant =
+  | 'intro'
+  | 'unit_cumulative'
+  | 'unit_drill'
+  | 'vacation'
+  | 'summary';
 export type BlogThumbnailThemeId = 'sky' | 'butter' | 'mint' | 'peach';
 
 export interface BlogThumbnailTheme {
@@ -71,6 +76,8 @@ export const BLOG_THUMBNAIL_THEMES: Record<BlogThumbnailThemeId, BlogThumbnailTh
 export function getDefaultThemeForVariant(variant: BlogThumbnailVariant): BlogThumbnailThemeId {
   if (variant === 'intro') return 'butter';
   if (variant === 'unit_cumulative') return 'sky';
+  if (variant === 'vacation') return 'peach';
+  if (variant === 'summary') return 'butter';
   return 'mint';
 }
 
@@ -97,7 +104,20 @@ export interface BlogThumbnailCardProps {
   gradeTerm?: string;
   unitShortName?: string;
   stepCount?: number;
+  vacationSheetCount?: number;
+  summaryUnitCount?: number;
+  customMainTitle?: string;
+  customSubText?: string;
   themeId?: BlogThumbnailThemeId;
+}
+
+function getDynamicTitleFontSize(text: string): number {
+  const len = text.trim().length;
+  if (len <= 3) return 68;
+  if (len <= 5) return 54;
+  if (len <= 7) return 45;
+  if (len <= 9) return 38;
+  return 33;
 }
 
 function getThumbnailCopy({
@@ -105,6 +125,10 @@ function getThumbnailCopy({
   gradeTerm = '3-2',
   unitShortName = '4. 분수',
   stepCount = 13,
+  vacationSheetCount = 10,
+  summaryUnitCount = 6,
+  customMainTitle,
+  customSubText,
 }: BlogThumbnailCardProps) {
   const gradeLabel = getGradeTermKorean(gradeTerm);
   const cleanUnitTitle = unitShortName.replace(/^\d+\.\s*/, '').trim();
@@ -113,45 +137,79 @@ function getThumbnailCopy({
 
   const isIntro = variant === 'intro';
   const isCumulative = variant === 'unit_cumulative';
+  const isVacation = variant === 'vacation';
+  const isSummary = variant === 'summary';
 
   const topStickerTitle = isIntro
     ? '해볼 수학'
+    : isVacation
+    ? '해볼 방학연산'
+    : isSummary
+    ? '해볼 총정리'
     : isCumulative
     ? '해볼 누적연산'
     : '해볼 반복연산';
 
   const footerBadgeText = isIntro
     ? '무료사용'
+    : isVacation
+    ? '방학특강'
+    : isSummary
+    ? '학기총정리'
     : isCumulative
     ? '누적연산'
     : '반복연산';
 
   const footerGuideText = isIntro
     ? 'A4 한 장 10문항 · 무한 재생성'
+    : isVacation
+    ? '잉크절약 표지 · 핵심 종합 엄선'
+    : isSummary
+    ? '개념·예시·주의함정 한눈에'
     : isCumulative
     ? '선수학습 → 누적복습 → 오늘목표'
     : '오늘목표 10문항 반복 · 정답지 포함';
 
-  const unitFontSize =
-    cleanUnitTitle.length <= 3
-      ? 68
-      : cleanUnitTitle.length <= 5
-      ? 54
-      : cleanUnitTitle.length <= 7
-      ? 45
-      : cleanUnitTitle.length <= 9
-      ? 38
-      : 33;
+  const trimmedCustomTitle = customMainTitle?.trim() || '';
+  const trimmedCustomSub = customSubText?.trim() || '';
+
+  const displayUnitTitle = trimmedCustomTitle || cleanUnitTitle;
+  const displayUnitSub = trimmedCustomSub || `전 ${stepCount}차시 무료 PDF 공유`;
+
+  const displayVacationTitle = trimmedCustomTitle || '방학연산 묶음';
+  const displayVacationSub =
+    trimmedCustomSub || `표지 + 핵심 ${vacationSheetCount}장 + 1장 정답지`;
+
+  const displaySummaryTitle = trimmedCustomTitle || '핵심 총정리표';
+  const displaySummarySub =
+    trimmedCustomSub || `전 ${summaryUnitCount}단원 A4 1장 + 총괄 9문항`;
+
+  const displayIntroSub = trimmedCustomSub || '잊어도 괜찮아, 매일 다시 만나니까';
+
+  const unitFontSize = getDynamicTitleFontSize(displayUnitTitle);
+  const vacationFontSize = trimmedCustomTitle ? getDynamicTitleFontSize(trimmedCustomTitle) : 48;
+  const summaryFontSize = trimmedCustomTitle ? getDynamicTitleFontSize(trimmedCustomTitle) : 48;
 
   return {
     gradeLabel,
-    cleanUnitTitle,
+    cleanUnitTitle: displayUnitTitle,
+    displayUnitSub,
+    displayVacationTitle,
+    displayVacationSub,
+    displaySummaryTitle,
+    displaySummarySub,
+    displayIntroSub,
+    customIntroTitle: trimmedCustomTitle,
     unitBadgeText,
     isIntro,
+    isVacation,
+    isSummary,
     topStickerTitle,
     footerBadgeText,
     footerGuideText,
     unitFontSize,
+    vacationFontSize,
+    summaryFontSize,
     stepCount,
   };
 }
@@ -306,9 +364,14 @@ export async function exportBlogThumbnailToPng(
       ctx.fillText('초등 무료 프린트 연산 학습지 웹', centerX, cardY + 62);
 
       ctx.fillStyle = theme.ink;
-      ctx.font = `900 54px ${fontFamily}`;
-      ctx.fillText('하루 한 장', centerX, cardY + 132);
-      ctx.fillText('해볼 수학', centerX, cardY + 198);
+      if (copy.customIntroTitle) {
+        ctx.font = `900 ${getDynamicTitleFontSize(copy.customIntroTitle)}px ${fontFamily}`;
+        ctx.fillText(copy.customIntroTitle, centerX, cardY + 162, cardW - 44);
+      } else {
+        ctx.font = `900 54px ${fontFamily}`;
+        ctx.fillText('하루 한 장', centerX, cardY + 132);
+        ctx.fillText('해볼 수학', centerX, cardY + 198);
+      }
 
       drawRoundedRectPath(ctx, centerX - 28, cardY + 244, 56, 3.5, 2);
       ctx.fillStyle = theme.divider;
@@ -316,7 +379,39 @@ export async function exportBlogThumbnailToPng(
 
       ctx.fillStyle = theme.subInk;
       ctx.font = `700 17px ${fontFamily}`;
-      ctx.fillText('잊어도 괜찮아, 매일 다시 만나니까', centerX, cardY + 278);
+      ctx.fillText(copy.displayIntroSub, centerX, cardY + 278, cardW - 36);
+    } else if (copy.isVacation) {
+      ctx.fillStyle = theme.subInk;
+      ctx.font = `800 22px ${fontFamily}`;
+      ctx.fillText(`${copy.gradeLabel} · 무료 PDF`, centerX, cardY + 74);
+
+      ctx.fillStyle = theme.ink;
+      ctx.font = `900 ${copy.vacationFontSize}px ${fontFamily}`;
+      ctx.fillText(copy.displayVacationTitle, centerX, cardY + 160, cardW - 44);
+
+      drawRoundedRectPath(ctx, centerX - 28, cardY + 224, 56, 3.5, 2);
+      ctx.fillStyle = theme.divider;
+      ctx.fill();
+
+      ctx.fillStyle = theme.subInk;
+      ctx.font = `800 18.5px ${fontFamily}`;
+      ctx.fillText(copy.displayVacationSub, centerX, cardY + 266, cardW - 36);
+    } else if (copy.isSummary) {
+      ctx.fillStyle = theme.subInk;
+      ctx.font = `800 22px ${fontFamily}`;
+      ctx.fillText(`${copy.gradeLabel} · 무료 PDF`, centerX, cardY + 74);
+
+      ctx.fillStyle = theme.ink;
+      ctx.font = `900 ${copy.summaryFontSize}px ${fontFamily}`;
+      ctx.fillText(copy.displaySummaryTitle, centerX, cardY + 160, cardW - 44);
+
+      drawRoundedRectPath(ctx, centerX - 28, cardY + 224, 56, 3.5, 2);
+      ctx.fillStyle = theme.divider;
+      ctx.fill();
+
+      ctx.fillStyle = theme.subInk;
+      ctx.font = `800 18px ${fontFamily}`;
+      ctx.fillText(copy.displaySummarySub, centerX, cardY + 266, cardW - 36);
     } else {
       ctx.fillStyle = theme.subInk;
       ctx.font = `800 22px ${fontFamily}`;
@@ -332,7 +427,7 @@ export async function exportBlogThumbnailToPng(
 
       ctx.fillStyle = theme.subInk;
       ctx.font = `800 19.5px ${fontFamily}`;
-      ctx.fillText(`전 ${copy.stepCount}차시 무료 PDF 공유`, centerX, cardY + 266);
+      ctx.fillText(copy.displayUnitSub, centerX, cardY + 266, cardW - 36);
     }
 
     // 6. Bottom Solid Accent Footer Bar (Mathematically Centered Yellow Pill + White Text)
@@ -570,7 +665,9 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
 
               <div
                 style={{
-                  fontSize: 54,
+                  fontSize: copy.customIntroTitle
+                    ? getDynamicTitleFontSize(copy.customIntroTitle)
+                    : 54,
                   fontWeight: 900,
                   color: theme.ink,
                   lineHeight: 1.24,
@@ -578,9 +675,15 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
                   wordBreak: 'keep-all',
                 }}
               >
-                하루 한 장
-                <br />
-                해볼 수학
+                {copy.customIntroTitle ? (
+                  copy.customIntroTitle
+                ) : (
+                  <>
+                    하루 한 장
+                    <br />
+                    해볼 수학
+                  </>
+                )}
               </div>
 
               <div
@@ -600,7 +703,99 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
                   letterSpacing: '-0.02em',
                 }}
               >
-                잊어도 괜찮아, 매일 다시 만나니까
+                {copy.displayIntroSub}
+              </div>
+            </>
+          ) : copy.isVacation ? (
+            <>
+              <div
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: theme.subInk,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                {copy.gradeLabel} · 무료 PDF
+              </div>
+
+              <div
+                style={{
+                  fontSize: copy.vacationFontSize,
+                  fontWeight: 900,
+                  color: theme.ink,
+                  lineHeight: 1.15,
+                  letterSpacing: '-0.035em',
+                  wordBreak: 'keep-all',
+                }}
+              >
+                {copy.displayVacationTitle}
+              </div>
+
+              <div
+                style={{
+                  width: 56,
+                  height: 3.5,
+                  backgroundColor: theme.divider,
+                  borderRadius: 99,
+                }}
+              />
+
+              <div
+                style={{
+                  fontSize: 18.5,
+                  fontWeight: 800,
+                  color: theme.subInk,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                {copy.displayVacationSub}
+              </div>
+            </>
+          ) : copy.isSummary ? (
+            <>
+              <div
+                style={{
+                  fontSize: 22,
+                  fontWeight: 800,
+                  color: theme.subInk,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                {copy.gradeLabel} · 무료 PDF
+              </div>
+
+              <div
+                style={{
+                  fontSize: copy.summaryFontSize,
+                  fontWeight: 900,
+                  color: theme.ink,
+                  lineHeight: 1.15,
+                  letterSpacing: '-0.035em',
+                  wordBreak: 'keep-all',
+                }}
+              >
+                {copy.displaySummaryTitle}
+              </div>
+
+              <div
+                style={{
+                  width: 56,
+                  height: 3.5,
+                  backgroundColor: theme.divider,
+                  borderRadius: 99,
+                }}
+              />
+
+              <div
+                style={{
+                  fontSize: 18,
+                  fontWeight: 800,
+                  color: theme.subInk,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                {copy.displaySummarySub}
               </div>
             </>
           ) : (
@@ -646,7 +841,7 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
                   letterSpacing: '-0.02em',
                 }}
               >
-                전 {copy.stepCount}차시 무료 PDF 공유
+                {copy.displayUnitSub}
               </div>
             </>
           )}

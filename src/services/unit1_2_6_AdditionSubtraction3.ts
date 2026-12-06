@@ -24,15 +24,69 @@ export const Unit_1_2_6_Data = {
   unitId: '1-2-6',
   unitTitle: '6. 덧셈과 뺄셈(3)',
   levels: [
-    { id: 1, title: '① 10을 만들어 더하기 (원리)', isComp: false },
-    { id: 2, title: '② 올림이 있는 (몇) + (몇) (8·9 중심)', isComp: false },
-    { id: 3, title: '③ 올림이 있는 (몇) + (몇) (전체)', isComp: false },
-    { id: 4, title: '④ 10을 이용하여 빼기 (원리)', isComp: false },
-    { id: 5, title: '⑤ 내림이 있는 (십몇) − (몇) (11~14)', isComp: false },
-    { id: 6, title: '⑥ 내림이 있는 (십몇) − (몇) (전체)', isComp: false },
-    { id: 7, title: '⑦ [종합] 받아올림 덧셈 집중', isComp: true },
-    { id: 8, title: '⑧ [종합] 받아내림 뺄셈 집중', isComp: true },
-    { id: 9, title: '⑨ [종합] 6단원 총괄', isComp: true },
+    {
+      id: 1,
+      title: '① 10을 만들어 더하기 (원리)',
+      description: '10의 짝꿍수(보수)로 뒷 수를 갈라 10을 만든 뒤 더하는 원리를 익힙니다.',
+      example: '8 + 5 = 8 + 2 + 3 = 13',
+      isComp: false,
+    },
+    {
+      id: 2,
+      title: '② 받아올림이 있는 (몇) + (몇) (8·9 중심)',
+      description: '앞 수가 8 또는 9인 받아올림 덧셈을 10을 만들어 빠르게 계산합니다.',
+      example: '9 + 4 = 13, 8 + 6 = 14',
+      isComp: false,
+    },
+    {
+      id: 3,
+      title: '③ 받아올림이 있는 (몇) + (몇) (전체)',
+      description: '합이 11~18인 모든 받아올림 (몇) + (몇) 덧셈을 능숙하게 계산합니다.',
+      example: '7 + 5 = 12, 6 + 8 = 14',
+      isComp: false,
+    },
+    {
+      id: 4,
+      title: '④ 10을 이용하여 빼기 (원리)',
+      description: '빼는 수를 갈라 먼저 10을 만든 뒤 나머지를 빼는 받아내림 원리를 익힙니다.',
+      example: '13 − 5 = 13 − 3 − 2 = 8',
+      isComp: false,
+    },
+    {
+      id: 5,
+      title: '⑤ 받아내림이 있는 (십몇) − (몇) (11~14)',
+      description: '11~14에서 한 자리 수를 빼는 받아내림 뺄셈을 집중 연습합니다.',
+      example: '12 − 5 = 7, 14 − 8 = 6',
+      isComp: false,
+    },
+    {
+      id: 6,
+      title: '⑥ 받아내림이 있는 (십몇) − (몇) (전체)',
+      description: '11~18에서 한 자리 수를 빼는 모든 받아내림 뺄셈을 능숙하게 계산합니다.',
+      example: '15 − 7 = 8, 17 − 9 = 8',
+      isComp: false,
+    },
+    {
+      id: 7,
+      title: '⑦ [종합] 받아올림 덧셈 집중',
+      description: '합이 11~18인 받아올림 덧셈 전 유형 9문항을 종합 점검합니다.',
+      example: '받아올림 (몇) + (몇) 종합 (9문항)',
+      isComp: true,
+    },
+    {
+      id: 8,
+      title: '⑧ [종합] 받아내림 뺄셈 집중',
+      description: '11~18에서 빼는 받아내림 뺄셈 전 유형 9문항을 종합 점검합니다.',
+      example: '받아내림 (십몇) − (몇) 종합 (9문항)',
+      isComp: true,
+    },
+    {
+      id: 9,
+      title: '⑨ [종합] 6단원 총괄',
+      description: '1학년 2학기 6단원 받아올림 덧셈과 받아내림 뺄셈을 통합 점검합니다.',
+      example: '받아올림 덧셈 · 받아내림 뺄셈 총괄 (9문항)',
+      isComp: true,
+    },
   ],
 };
 
@@ -46,11 +100,11 @@ export const UNIT_1_2_6_STEPS: TargetAnalysis[] = Unit_1_2_6_Data.levels.map((lv
   dividendForm: 'twoDigit',
   divisorDigits: 1,
   remainder: 'none',
-  borrowing: 'none',
+  borrowing: lvl.id >= 4 ? 'exists' : 'none',
   zeroInDividend: false,
   zeroInQuotient: false,
-  description: lvl.title,
-  example: lvl.title,
+  description: lvl.description,
+  example: lvl.example,
   prerequisiteDescription: '10 보수(1~2번), 4단원 세 수 계산(3~4번), 직전 단원·단계 누적(5~6번)',
   prerequisiteRule: {
     stage4Type: `unit_1_2_6_step${String(Math.max(1, lvl.id - 1)).padStart(2, '0')}`,
@@ -226,9 +280,9 @@ export function generateUnit126TargetQuestion(
       };
     }
 
-    // ③ 올림이 있는 (몇) + (몇) — 전체 (합 11~18)
+    // ③ 받아올림이 있는 (몇) + (몇) — 전체 (합 11~18)
     case 3: {
-      const a = randInt(3, 9);
+      const a = randInt(2, 9);
       const b = randInt(Math.max(2, 11 - a), 9);
       return {
         q: `${a} + ${b} =`,
@@ -341,7 +395,7 @@ function generateUnit6Comprehensive9(levelId: number): Problem[] {
     problems.push({
       id: no,
       stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
-      stageName: `[${no}번] ${stageTitle}`,
+      stageName: stageTitle,
       stageSubtitle: Unit_1_2_6_Data.levels.find(l => l.id === lvl)?.title || '6단원 종합',
       stageColor: 'amber',
       type: raw.type,

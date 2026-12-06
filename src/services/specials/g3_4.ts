@@ -4,7 +4,7 @@
  */
 
 import { Problem } from '../../types/math';
-import { gwaWa } from '../../utils/koreanJosa';
+import { gwaWa, iGa, eunNeun } from '../../utils/koreanJosa';
 import {
   randInt,
   shuffle,
@@ -112,6 +112,15 @@ export const SPECIAL_TARGETS_G3_4 = {
     '[특화] 그림그래프 읽기와 합·차',
     '큰 그림(10명)·작은 그림(1명) 그림그래프 표를 읽고 합·차·비교까지 한 번에 훈련',
     '그림그래프 보고 항목 수·합·차 구하기'
+  ),
+  unit_4_1_1_special: makeSpecialTarget(
+    'unit_4_1_1_special',
+    4101,
+    7,
+    '[특화] 0이 숨은 큰 수 읽고 쓰기와 자릿값 함정',
+    '[특화] 0 함정 큰 수·자릿값',
+    '네 자리씩 끊는 자릿값 표 읽기·쓰기, 중간에 0이 숨은 큰 수 쓰기, 같은 숫자의 자릿값·배수 비교, 자릿수 함정 크기 비교와 경계 뛰어 세기 집중 훈련',
+    '3억 508만 40 → 305080040, 9850000 ○ 10200000'
   ),
   unit_4_1_2_special: makeSpecialTarget(
     'unit_4_1_2_special',
@@ -894,10 +903,18 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
         1
       )[0];
 
+      const makeMixedAcc = (w: number, n: number, d: number) => [
+        fmtMixed(w, n, d),
+        `${w}과 ${n}/${d}`,
+        `${w}와 ${n}/${d}`,
+        `${w} ${n}/${d}`,
+      ];
+
       const p3 = base(3, '자연수 − 진분수', {
         questionText: `${p3Item.w} − ${p3Item.n}/${p3Item.d} =`,
         displayStr: `${p3Item.w} − ${p3Item.n}/${p3Item.d} =`,
         answerStr: fmtMixed(p3Item.w - 1, p3Item.d - p3Item.n, p3Item.d),
+        acceptedAnswers: makeMixedAcc(p3Item.w - 1, p3Item.d - p3Item.n, p3Item.d),
         fractionVisual: {
           kind: 'fraction-sub-bars',
           denom: p3Item.d,
@@ -912,6 +929,7 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
         questionText: `${p4Item.w} − ${fmtMixed(p4Item.w2, p4Item.n, p4Item.d)} =`,
         displayStr: `${p4Item.w} − ${fmtMixed(p4Item.w2, p4Item.n, p4Item.d)} =`,
         answerStr: fmtMixed(p4Item.w - 1 - p4Item.w2, p4Item.d - p4Item.n, p4Item.d),
+        acceptedAnswers: makeMixedAcc(p4Item.w - 1 - p4Item.w2, p4Item.d - p4Item.n, p4Item.d),
         fractionVisual: {
           kind: 'fraction-sub-bars',
           denom: p4Item.d,
@@ -943,6 +961,7 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
           questionText: q,
           displayStr: q,
           answerStr: ans,
+          acceptedAnswers: remW === 0 ? [ans] : makeMixedAcc(remW, remN, it.d),
         });
       });
 
@@ -964,6 +983,7 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
         questionText: q7,
         displayStr: q7,
         answerStr: fmtMixed(addBlank.ansW, addBlank.ansN, addBlank.d),
+        acceptedAnswers: makeMixedAcc(addBlank.ansW, addBlank.ansN, addBlank.d),
       });
 
       const subBlank = pickUnique(
@@ -982,6 +1002,7 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
         questionText: q8,
         displayStr: q8,
         answerStr: fmtMixed(subBlank.ansW, subBlank.ansN, subBlank.d),
+        acceptedAnswers: makeMixedAcc(subBlank.ansW, subBlank.ansN, subBlank.d),
       });
 
       return [p1, p2, p3, p4, ...p5to6, p7, p8];
@@ -1299,6 +1320,199 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
           })
         ),
       ];
+    }
+
+    case 'unit_4_1_1_special': {
+      const addCommas = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+      // 1번: 네 자리씩 끊은 자릿값 표 → 숫자로 쓰기 (중간 0 빠뜨림 방지 시각 발판)
+      const tableToDigitPool = [
+        { eok: '3', man: '0508', one: '0040', digits: '305080040' },
+        { eok: '2', man: '0070', one: '0300', digits: '200700300' },
+        { eok: '5', man: '0400', one: '0090', digits: '504000090' },
+        { eok: '4', man: '0035', one: '0800', digits: '400350800' },
+        { eok: '6', man: '0902', one: '0007', digits: '609020007' },
+        { eok: '7', man: '0080', one: '0050', digits: '700800050' },
+      ];
+      const t1 = pickUnique(tableToDigitPool, 1)[0];
+      const p1 = base(1, '4자리 자릿값 표 → 숫자', {
+        questionText: '네 자리씩 끊은 표를 보고 큰 수를 숫자로 쓰세요.',
+        displayStr: `자릿값 표 (${t1.eok}|${t1.man}|${t1.one})`,
+        answerStr: t1.digits,
+        acceptedAnswers: [t1.digits, addCommas(t1.digits)],
+        mathVisual: {
+          kind: 'pattern-table',
+          caption: '네 자리씩 끊은 자릿값 표',
+          headers: ['자리 묶음', '억', '만', '일'],
+          rows: [['숫자', t1.eok, t1.man, t1.one]],
+        },
+      });
+
+      // 2번: 네 자리씩 끊은 자릿값 표 → 단위 붙여 읽기 (앞의 0 생략하고 읽기)
+      const tableToReadPool = [
+        { eok: '4', man: '0070', one: '0300', read: '4억 70만 300' },
+        { eok: '2', man: '0600', one: '0050', read: '2억 600만 50' },
+        { eok: '8', man: '0045', one: '0200', read: '8억 45만 200' },
+        { eok: '3', man: '0809', one: '0040', read: '3억 809만 40' },
+        { eok: '5', man: '0030', one: '0080', read: '5억 30만 80' },
+        { eok: '9', man: '0500', one: '0006', read: '9억 500만 6' },
+      ].filter(item => !(item.eok === t1.eok && item.man === t1.man));
+      const t2 = pickUnique(tableToReadPool, 1)[0];
+      const p2 = base(2, '4자리 자릿값 표 → 읽기', {
+        questionText: "표를 보고 큰 수를 '○억 ○만 ○' 꼴로 쓰세요.",
+        displayStr: `자릿값 표 읽기 (${t2.eok}|${t2.man}|${t2.one})`,
+        answerStr: t2.read,
+        acceptedAnswers: [t2.read, t2.read.replace(/\s+/g, '')],
+        mathVisual: {
+          kind: 'pattern-table',
+          caption: '네 자리씩 끊은 자릿값 표',
+          headers: ['자리 묶음', '억', '만', '일'],
+          rows: [['숫자', t2.eok, t2.man, t2.one]],
+        },
+      });
+
+      // 3번: 표 없이 만 단위 중간 0 함정 쓰기
+      const manZeroTraps = pickUnique(
+        [
+          { text: '308만 50', digits: '3080050' },
+          { text: '5040만 70', digits: '50400070' },
+          { text: '7005만 300', digits: '70050300' },
+          { text: '2090만 6', digits: '20900006' },
+          { text: '460만 80', digits: '4600080' },
+          { text: '8030만 90', digits: '80300090' },
+        ],
+        1
+      )[0];
+      const p3 = base(3, '중간 0 함정 쓰기 (만)', {
+        questionText: `중간에 0을 빠뜨리지 말고 숫자로 쓰세요.\n${manZeroTraps.text} = [   ]`,
+        displayStr: `${manZeroTraps.text} = [   ]`,
+        answerStr: manZeroTraps.digits,
+        acceptedAnswers: [manZeroTraps.digits, addCommas(manZeroTraps.digits)],
+      });
+
+      // 4번: 표 없이 억 단위 중간 0 함정 쓰기 (천만·백만·천·백 자리 0 채우기)
+      const eokZeroTraps = pickUnique(
+        [
+          { text: '2억 50만 400', digits: '200500400' },
+          { text: '5억 800만 30', digits: '508000030' },
+          { text: '3억 406만 9', digits: '304060009' },
+          { text: '7억 90만 60', digits: '700900060' },
+          { text: '4억 700만 500', digits: '407000500' },
+          { text: '6억 205만 80', digits: '602050080' },
+        ],
+        1
+      )[0];
+      const p4 = base(4, '중간 0 함정 쓰기 (억)', {
+        questionText: `네 자리씩(억·만·일) 끊어 생각하며 숫자로 쓰세요.\n${eokZeroTraps.text} = [   ]`,
+        displayStr: `${eokZeroTraps.text} = [   ]`,
+        answerStr: eokZeroTraps.digits,
+        acceptedAnswers: [eokZeroTraps.digits, addCommas(eokZeroTraps.digits)],
+      });
+
+      // 5번: 특정 숫자가 나타내는 값 (자릿값 함정 점검)
+      const placeValItem = pickUnique(
+        [
+          { numStr: '45082000', digit: 5, valDigits: '5000000', valKor: '500만' },
+          { numStr: '73069000', digit: 3, valDigits: '3000000', valKor: '300만' },
+          { numStr: '28405000', digit: 8, valDigits: '8000000', valKor: '800만' },
+          { numStr: '61904000', digit: 6, valDigits: '60000000', valKor: '6000만' },
+          { numStr: '390710000', digit: 9, valDigits: '90000000', valKor: '9000만' },
+          { numStr: '520840000', digit: 5, valDigits: '500000000', valKor: '5억' },
+        ],
+        1
+      )[0];
+      const p5 = base(5, '자릿값 오개념 점검', {
+        questionText: `${placeValItem.numStr}에서 숫자 ${placeValItem.digit}${iGa(placeValItem.digit)} 나타내는 값은 얼마인가요?`,
+        displayStr: `${placeValItem.numStr}에서 숫자 ${placeValItem.digit}의 값`,
+        answerStr: placeValItem.valDigits,
+        acceptedAnswers: [
+          placeValItem.valDigits,
+          addCommas(placeValItem.valDigits),
+          placeValItem.valKor,
+        ],
+      });
+
+      // 6번: 같은 숫자가 두 번 들어간 수에서 왼쪽 숫자가 오른쪽 숫자의 몇 배인지 비교
+      const multItem = pickUnique(
+        [
+          { numStr: '6306000', digit: 6, mult: 1000 },
+          { numStr: '4240000', digit: 4, mult: 100 },
+          { numStr: '75007000', digit: 7, mult: 10000 },
+          { numStr: '81800000', digit: 8, mult: 100 },
+          { numStr: '59050000', digit: 5, mult: 1000 },
+          { numStr: '30030000', digit: 3, mult: 1000 },
+        ],
+        1
+      )[0];
+      const p6 = base(6, '같은 숫자의 배수 비교', {
+        questionText: `${multItem.numStr}에서 왼쪽 ${multItem.digit}${eunNeun(multItem.digit)} 오른쪽 ${multItem.digit}의 몇 배인가요?`,
+        displayStr: `${multItem.numStr} 왼쪽 ${multItem.digit} ÷ 오른쪽 ${multItem.digit}`,
+        answerStr: `${multItem.mult}배`,
+        acceptedAnswers: [`${multItem.mult}배`, `${multItem.mult}`],
+      });
+
+      // 7번: 자릿수 함정 크기 비교 (앞자리 숫자가 크지만 자릿수가 적은 함정)
+      const cmpTrap = pickUnique(
+        [
+          { left: '9850000', right: '10200000', sym: '<' },
+          { left: '10450000', right: '9780000', sym: '>' },
+          { left: '89900000', right: '101000000', sym: '<' },
+          { left: '103000000', right: '96500000', sym: '>' },
+          { left: '9870만', right: '1억 20만', sym: '<' },
+          { left: '1억 50만', right: '9940만', sym: '>' },
+        ],
+        1
+      )[0];
+      const p7 = base(7, '자릿수 함정 크기 비교', {
+        questionText: `자릿수를 먼저 세어 크기를 비교하세요.\n${cmpTrap.left}  ○  ${cmpTrap.right}`,
+        displayStr: `${cmpTrap.left}  ○  ${cmpTrap.right}`,
+        answerStr: cmpTrap.sym,
+      });
+
+      // 8번: 만→억 / 억→조 단위 경계를 넘는 뛰어 세기
+      const jumpItem = pickUnique(
+        [
+          {
+            seq: '9800만 → 9900만 → [   ] → 1억 100만',
+            ans: '1억',
+            acc: ['1억', '10000만', '100000000'],
+          },
+          {
+            seq: '9900만 → 1억 → [   ] → 1억 200만',
+            ans: '1억 100만',
+            acc: ['1억 100만', '1억100만', '101000000'],
+          },
+          {
+            seq: '9980만 → 9990만 → [   ] → 1억 10만',
+            ans: '1억',
+            acc: ['1억', '10000만', '100000000'],
+          },
+          {
+            seq: '9700억 → 9800억 → 9900억 → [   ]',
+            ans: '1조',
+            acc: ['1조', '10000억'],
+          },
+          {
+            seq: '9900억 → 1조 → [   ] → 1조 200억',
+            ans: '1조 100억',
+            acc: ['1조 100억', '1조100억'],
+          },
+          {
+            seq: '8000만 → 9000만 → [   ] → 1억 1000만',
+            ans: '1억',
+            acc: ['1억', '10000만', '100000000'],
+          },
+        ],
+        1
+      )[0];
+      const p8 = base(8, '경계 넘기 뛰어 세기', {
+        questionText: `규칙을 찾아 빈칸에 알맞은 큰 수를 쓰세요.\n${jumpItem.seq}`,
+        displayStr: jumpItem.seq,
+        answerStr: jumpItem.ans,
+        acceptedAnswers: jumpItem.acc,
+      });
+
+      return [p1, p2, p3, p4, p5, p6, p7, p8];
     }
 
     default:

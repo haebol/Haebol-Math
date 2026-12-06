@@ -99,25 +99,34 @@ export const UNIT3_4_2_DATA: Unit3_4_2_Level[] = [
   {
     id: 10,
     targetId: 'unit3_4_2_step10',
-    title: '⑩ [종합] 소수의 개념과 덧셈',
-    shortLabel: '[종합] 소수 개념·덧셈',
-    description: '소수 두·세 자리 수, 크기 비교, 10배·1/10 관계와 소수 덧셈 전 유형 9문항을 점검합니다.',
-    example: '1~6단계 종합 (9문항)',
+    title: '⑩ [종합] 소수의 자릿값 · 크기 비교 · 10배와 1/10',
+    shortLabel: '[종합] 소수 자릿값·크기 비교',
+    description: '소수 두·세 자리 수 자릿값, 크기 비교, 10배·1/10 관계 전 유형 9문항을 종합 점검합니다.',
+    example: '1~3단계 종합 (9문항)',
     isComprehensive: true,
   },
   {
     id: 11,
     targetId: 'unit3_4_2_step11',
-    title: '⑪ [종합] 소수의 뺄셈',
+    title: '⑪ [종합] 소수의 덧셈',
+    shortLabel: '[종합] 소수의 덧셈',
+    description: '소수 한 자리·두 자리·자릿수가 다른 소수의 덧셈 전 유형 9문항을 종합 점검합니다.',
+    example: '4~6단계 종합 (9문항)',
+    isComprehensive: true,
+  },
+  {
+    id: 12,
+    targetId: 'unit3_4_2_step12',
+    title: '⑫ [종합] 소수의 뺄셈',
     shortLabel: '[종합] 소수의 뺄셈',
     description: '소수 한 자리·두 자리·자릿수가 다른 소수의 뺄셈 전 유형 9문항을 종합 점검합니다.',
     example: '7~9단계 종합 (9문항)',
     isComprehensive: true,
   },
   {
-    id: 12,
-    targetId: 'unit3_4_2_step12',
-    title: '⑫ [종합] 3단원 소수의 덧셈과 뺄셈',
+    id: 13,
+    targetId: 'unit3_4_2_step13',
+    title: '⑬ [종합] 3단원 소수의 덧셈과 뺄셈',
     shortLabel: '[종합] 3단원 총괄',
     description: '4학년 2학기 3단원 소수의 덧셈과 뺄셈 9개 핵심 차시를 1문제씩 총괄 점검합니다.',
     example: '1~9단계 전 유형 종합 (9문항)',
@@ -903,16 +912,19 @@ function generateUniqueDecimalItem(
 }
 
 /**
- * Generates 9-problem 3x3 comprehensive worksheets (Steps 10, 11, 12).
+ * Generates 9-problem 3x3 comprehensive worksheets (Steps 10, 11, 12, 13).
  */
 function generateComprehensive(levelId: number): Problem[] {
   const usedKeys = new Set<string>();
   let sequence: number[];
 
   if (levelId === 10) {
-    // 소수의 개념과 덧셈 종합 (1~6단계)
-    sequence = [1, 2, 3, 4, 4, 5, 5, 6, 6];
+    // 소수의 자릿값 · 크기 비교 · 10배와 1/10 종합 (1~3단계)
+    sequence = [1, 1, 1, 2, 2, 2, 3, 3, 3];
   } else if (levelId === 11) {
+    // 소수의 덧셈 종합 (4~6단계)
+    sequence = [4, 4, 4, 5, 5, 5, 6, 6, 6];
+  } else if (levelId === 12) {
     // 소수의 뺄셈 종합 (7~9단계)
     sequence = [7, 7, 7, 8, 8, 8, 9, 9, 9];
   } else {

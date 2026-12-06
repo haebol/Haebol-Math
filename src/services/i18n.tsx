@@ -4,6 +4,9 @@
  */
 
 import React, { createContext, useContext, useEffect, useId, useMemo, useState } from 'react';
+import { STEP_TITLES_EN_G1_2 } from './i18n/steps_g1_2';
+import { STEP_TITLES_EN_G3_4 } from './i18n/steps_g3_4';
+import { STEP_TITLES_EN_G5_6 } from './i18n/steps_g5_6';
 
 export type LangCode = 'ko' | 'en' | 'vi' | 'bn';
 
@@ -277,6 +280,7 @@ export const CircularFlagIcon: React.FC<{ lang: LangCode; size?: number; classNa
 
 export interface UiMessages {
   // Header
+  brandTitle: string;
   prevTerm: string;
   nextTerm: string;
   selectGradeTermTitle: string;
@@ -324,6 +328,9 @@ export interface UiMessages {
   conceptShortcutSub: string;
   g2DrillHeader: string;
   g2CumulativeHeader: string;
+  g2PartFront: (dan: number) => string;
+  g2PartBack: (dan: number) => string;
+  g2PartAll: (dan: number) => string;
   totalStepsCount: (n: number) => string;
   conceptCardTooltip: (titles: string) => string;
   jmanMathLinkTitle: string;
@@ -331,23 +338,13 @@ export interface UiMessages {
   // PrintOptionsModal
   printModalTitle: string;
   closeAria: string;
-  modeBadgeCumulative: string;
-  modeBadgeDrill: string;
-  optExampleSolution: string;
-  optFilledAnswers: string;
-  optBottomStrip: string;
-  basketTitle: string;
-  basketSub: string;
-  selectAll: string;
-  selectCurrentOnly: string;
-  clearAll: string;
-  selectedPagesCount: (n: number) => string;
-  optConsolidatedAnswers: string;
-  currentStepBadge: string;
-  printCurrentSingle: string;
-  printCurrentMulti: (n: number) => string;
-  printSelectedBtn: (n: number) => string;
-  printFullBtn: (n: number) => string;
+  printSectionWorksheet: string;
+  printOptExample1: string;
+  printSectionAnswer: string;
+  printOptInlineAnswer: string;
+  printOptSeparateAnswer: string;
+  printCurrentPageBtn: string;
+  printUnitBlogPdfBtn: string;
 
   // Concept lightbox UI chrome
   zoomCardTitle: (title: string) => string;
@@ -369,6 +366,7 @@ function parseGradeTerm(gt: string): [string, string] {
 
 export const UI_MESSAGES: Record<LangCode, UiMessages> = {
   ko: {
+    brandTitle: '해볼수학',
     prevTerm: '이전 학기',
     nextTerm: '다음 학기',
     selectGradeTermTitle: '학년·학기 선택',
@@ -421,29 +419,22 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     conceptShortcutSub: '선생님이 없어도 혼자 풀 수 있어요 (A4 1장)',
     g2DrillHeader: '반복연산 · 한 단씩 연습 (2~9단 + 특화)',
     g2CumulativeHeader: '누적연산 · 누적 구구단 (묶음·특화·종합)',
+    g2PartFront: dan => `${dan}단 앞`,
+    g2PartBack: dan => `${dan}단 뒤`,
+    g2PartAll: dan => `${dan}단 전체`,
     totalStepsCount: n => `총 ${n}차시`,
     conceptCardTooltip: titles => `개념 1장 포카 수록: ${titles} (클릭하면 개념 1장으로 이동)`,
     jmanMathLinkTitle: 'J-man수학 바로가기',
 
     printModalTitle: '학습지 인쇄',
     closeAria: '닫기',
-    modeBadgeCumulative: '누적연산',
-    modeBadgeDrill: '반복연산',
-    optExampleSolution: '첫 오늘목표 예시풀이 포함 (빨간 풀이 + 파란 답)',
-    optFilledAnswers: '원본 정답지 함께 인쇄 (+1장)',
-    optBottomStrip: '하단 한 줄 정답 버전 함께 인쇄 (+1장)',
-    basketTitle: '원하는 차시 골라 인쇄',
-    basketSub: '(통합정답지 포함)',
-    selectAll: '전체 선택',
-    selectCurrentOnly: '현재 차시만',
-    clearAll: '해제',
-    selectedPagesCount: n => `선택 ${n}장`,
-    optConsolidatedAnswers: '통합 정답지 (+1장)',
-    currentStepBadge: '현재',
-    printCurrentSingle: '현재 1장 인쇄',
-    printCurrentMulti: n => `현재 인쇄 (${n}장)`,
-    printSelectedBtn: n => `선택 인쇄 (${n}장)`,
-    printFullBtn: n => `전체 인쇄 (${n}장)`,
+    printSectionWorksheet: '1) 문제지 인쇄',
+    printOptExample1: '예시풀이 1개 포함',
+    printSectionAnswer: '2) 정답지 인쇄',
+    printOptInlineAnswer: '문제지에 정답 표기',
+    printOptSeparateAnswer: '정답만 따로 인쇄',
+    printCurrentPageBtn: '현재 페이지 인쇄',
+    printUnitBlogPdfBtn: '단원 전체 PDF (블로그)',
 
     zoomCardTitle: title => `${title} 크게 보기`,
     footerTagline: '잊을 틈 없는 누적연산',
@@ -451,6 +442,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
   },
 
   en: {
+    brandTitle: 'Haebol Math',
     prevTerm: 'Previous Term',
     nextTerm: 'Next Term',
     selectGradeTermTitle: 'Select Grade & Term',
@@ -503,29 +495,22 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     conceptShortcutSub: 'Self-study visual guide (A4 1 page)',
     g2DrillHeader: 'Drill · Single Table Practice (2–9 + Special)',
     g2CumulativeHeader: 'Cumulative · Times Tables (Grouped + Review)',
+    g2PartFront: dan => `×${dan} (1–5)`,
+    g2PartBack: dan => `×${dan} (6–9)`,
+    g2PartAll: dan => `×${dan} Full`,
     totalStepsCount: n => `${n} lessons`,
     conceptCardTooltip: titles => `Included in Concept Sheet: ${titles} (Click to open)`,
     jmanMathLinkTitle: 'Go to J-man Math',
 
     printModalTitle: 'Print Worksheet',
     closeAria: 'Close',
-    modeBadgeCumulative: 'Cumulative',
-    modeBadgeDrill: 'Drill',
-    optExampleSolution: 'Include 1st goal sample (red guide + blue answer)',
-    optFilledAnswers: 'Add full answer sheet (+1 page)',
-    optBottomStrip: 'Add bottom answer-strip version (+1 page)',
-    basketTitle: 'Select lessons to print',
-    basketSub: '(incl. answer key)',
-    selectAll: 'Select All',
-    selectCurrentOnly: 'Current Only',
-    clearAll: 'Clear',
-    selectedPagesCount: n => `${n} selected`,
-    optConsolidatedAnswers: 'Combined Answer Key (+1 page)',
-    currentStepBadge: 'Current',
-    printCurrentSingle: 'Print 1 Page',
-    printCurrentMulti: n => `Print Current (${n}p)`,
-    printSelectedBtn: n => `Print Selected (${n}p)`,
-    printFullBtn: n => `Print Unit (${n}p)`,
+    printSectionWorksheet: '1) Worksheet Print',
+    printOptExample1: 'Include 1 Sample Solution',
+    printSectionAnswer: '2) Answer Key Print',
+    printOptInlineAnswer: 'Print Answers on Worksheet',
+    printOptSeparateAnswer: 'Print Separate Answer Key',
+    printCurrentPageBtn: 'Print This Page',
+    printUnitBlogPdfBtn: 'Full Unit PDF (Blog)',
 
     zoomCardTitle: title => `Zoom in: ${title}`,
     footerTagline: 'Cumulative math, before you forget',
@@ -533,6 +518,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
   },
 
   vi: {
+    brandTitle: 'Haebol Math',
     prevTerm: 'Học kỳ trước',
     nextTerm: 'Học kỳ sau',
     selectGradeTermTitle: 'Chọn lớp và học kỳ',
@@ -585,29 +571,22 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     conceptShortcutSub: 'Tự học dễ dàng không cần giáo viên (1 trang A4)',
     g2DrillHeader: 'Luyện tập · Từng bảng nhân (2~9 + Chuyên đề)',
     g2CumulativeHeader: 'Tích lũy · Bảng cửu chương (Nhóm · Tổng hợp)',
+    g2PartFront: dan => `Bảng ${dan} (1–5)`,
+    g2PartBack: dan => `Bảng ${dan} (6–9)`,
+    g2PartAll: dan => `Cả bảng ${dan}`,
     totalStepsCount: n => `Tổng ${n} bài`,
     conceptCardTooltip: titles => `Có trong Khái niệm 1 trang: ${titles} (Nhấn để mở)`,
     jmanMathLinkTitle: 'Mở J-man Math',
 
     printModalTitle: 'In phiếu bài tập',
     closeAria: 'Đóng',
-    modeBadgeCumulative: 'Tích lũy',
-    modeBadgeDrill: 'Luyện tập',
-    optExampleSolution: 'Kèm lời giải mẫu câu đầu (giải đỏ + đáp án xanh)',
-    optFilledAnswers: 'In thêm trang đáp án đầy đủ (+1 trang)',
-    optBottomStrip: 'In thêm bản đáp án nhỏ cuối trang (+1 trang)',
-    basketTitle: 'Chọn bài muốn in',
-    basketSub: '(kèm đáp án tổng hợp)',
-    selectAll: 'Chọn tất cả',
-    selectCurrentOnly: 'Chỉ bài này',
-    clearAll: 'Bỏ chọn',
-    selectedPagesCount: n => `Chọn ${n} trang`,
-    optConsolidatedAnswers: 'Bảng đáp án tổng hợp (+1 trang)',
-    currentStepBadge: 'Hiện tại',
-    printCurrentSingle: 'In 1 trang này',
-    printCurrentMulti: n => `In trang này (${n} tr.)`,
-    printSelectedBtn: n => `In đã chọn (${n} tr.)`,
-    printFullBtn: n => `In cả chương (${n} tr.)`,
+    printSectionWorksheet: '1) In phiếu bài tập',
+    printOptExample1: 'Kèm 1 lời giải mẫu',
+    printSectionAnswer: '2) In đáp án',
+    printOptInlineAnswer: 'In đáp án ngay trên phiếu',
+    printOptSeparateAnswer: 'In riêng trang đáp án',
+    printCurrentPageBtn: 'In trang hiện tại',
+    printUnitBlogPdfBtn: 'PDF cả chương (Blog)',
 
     zoomCardTitle: title => `Phóng to: ${title}`,
     footerTagline: 'Toán tích lũy, không kịp quên',
@@ -615,6 +594,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
   },
 
   bn: {
+    brandTitle: 'Haebol Math',
     prevTerm: 'আগের পর্ব',
     nextTerm: 'পরের পর্ব',
     selectGradeTermTitle: 'শ্রেণি ও পর্ব নির্বাচন',
@@ -667,29 +647,22 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     conceptShortcutSub: 'শিক্ষক ছাড়াই নিজে শিখতে পারবেন (A4 ১ পাতা)',
     g2DrillHeader: 'অনুশীলন · একক নামতা চর্চা (২–৯ + বিশেষ)',
     g2CumulativeHeader: 'ক্রমান্বয় · নামতা অনুশীলন (গুচ্ছ · সামগ্রিক)',
+    g2PartFront: dan => `${toBnNum(dan)}-এর (১–৫)`,
+    g2PartBack: dan => `${toBnNum(dan)}-এর (৬–৯)`,
+    g2PartAll: dan => `${toBnNum(dan)} সম্পূর্ণ`,
     totalStepsCount: n => `মোট ${toBnNum(n)}টি ধাপ`,
     conceptCardTooltip: titles => `ধারণা শিটে অন্তর্ভুক্ত: ${titles} (খুলতে ক্লিক করুন)`,
     jmanMathLinkTitle: 'J-man Math খুলুন',
 
     printModalTitle: 'ওয়ার্কশিট প্রিন্ট',
     closeAria: 'বন্ধ করুন',
-    modeBadgeCumulative: 'ক্রমান্বয়',
-    modeBadgeDrill: 'অনুশীলন',
-    optExampleSolution: '১ম লক্ষ্যের নমুনা সমাধান যোগ করুন (লাল সমাধান + নীল উত্তর)',
-    optFilledAnswers: 'সম্পূর্ণ উত্তরপত্রসহ প্রিন্ট (+১ পাতা)',
-    optBottomStrip: 'নিচে ছোট এক লাইনের উত্তরসহ প্রিন্ট (+১ পাতা)',
-    basketTitle: 'পছন্দমতো ধাপ বেছে প্রিন্ট',
-    basketSub: '(সমন্বিত উত্তরপত্রসহ)',
-    selectAll: 'সব নির্বাচন',
-    selectCurrentOnly: 'শুধু বর্তমান',
-    clearAll: 'বাতিল',
-    selectedPagesCount: n => `নির্বাচিত ${toBnNum(n)} পাতা`,
-    optConsolidatedAnswers: 'সমন্বিত উত্তরপত্র (+১ পাতা)',
-    currentStepBadge: 'বর্তমান',
-    printCurrentSingle: 'বর্তমান ১ পাতা প্রিন্ট',
-    printCurrentMulti: n => `বর্তমান প্রিন্ট (${toBnNum(n)} পাতা)`,
-    printSelectedBtn: n => `নির্বাচিত প্রিন্ট (${toBnNum(n)} পাতা)`,
-    printFullBtn: n => `সম্পূর্ণ অধ্যায় (${toBnNum(n)} পাতা)`,
+    printSectionWorksheet: '১) প্রশ্নপত্র প্রিন্ট',
+    printOptExample1: '১টি নমুনা সমাধান যোগ করুন',
+    printSectionAnswer: '২) উত্তরপত্র প্রিন্ট',
+    printOptInlineAnswer: 'প্রশ্নপত্রে উত্তর দেখান',
+    printOptSeparateAnswer: 'আলাদা উত্তরপত্র প্রিন্ট',
+    printCurrentPageBtn: 'এই পাতা প্রিন্ট',
+    printUnitBlogPdfBtn: 'সম্পূর্ণ অধ্যায় PDF (ব্লগ)',
 
     zoomCardTitle: title => `বড় করে দেখুন: ${title}`,
     footerTagline: 'ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
@@ -697,49 +670,91 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
   },
 };
 
-/** Translated unit menu names (UI navigation tabs only; worksheet content remains Korean) */
+/** Translated unit menu names for ALL 71 units (UI navigation tabs; worksheet content remains Korean) */
 const UNIT_SHORT_NAME_MAP: Record<string, Record<Exclude<LangCode, 'ko'>, string>> = {
+  // Grade 1 Term 1 (5 units)
+  '1-1::1': { en: '1. Numbers to 9', vi: '1. Các số đến 9', bn: '১. ৯ পর্যন্ত সংখ্যা' },
+  '1-1::2': { en: '2. Shapes Around Us', vi: '2. Các hình dạng', bn: '২. বিভিন্ন আকার' },
   '1-1::3': { en: '3. Add & Subtract', vi: '3. Cộng và trừ', bn: '৩. যোগ ও বিয়োগ' },
+  '1-1::4': { en: '4. Comparing', vi: '4. So sánh', bn: '৪. তুলনা করা' },
+  '1-1::5': { en: '5. Numbers to 50', vi: '5. Các số đến 50', bn: '৫. ৫০ পর্যন্ত সংখ্যা' },
+  // Grade 1 Term 2 (6 units)
+  '1-2::1': { en: '1. Numbers to 100', vi: '1. Các số đến 100', bn: '১. ১০০ পর্যন্ত সংখ্যা' },
   '1-2::2': { en: '2. Add & Sub (1)', vi: '2. Cộng và trừ (1)', bn: '২. যোগ ও বিয়োগ (১)' },
+  '1-2::3': { en: '3. Flat Shapes', vi: '3. Các hình phẳng', bn: '৩. বিভিন্ন আকৃতি' },
   '1-2::4': { en: '4. Add & Sub (2)', vi: '4. Cộng và trừ (2)', bn: '৪. যোগ ও বিয়োগ (২)' },
-  '1-2::5': { en: '5. Telling Time', vi: '5. Xem đồng hồ', bn: '৫. ঘড়ি দেখা' },
+  '1-2::5': { en: '5. Time & Patterns', vi: '5. Xem đồng hồ & Quy luật', bn: '৫. ঘড়ি দেখা ও ধারা' },
   '1-2::6': { en: '6. Add & Sub (3)', vi: '6. Cộng và trừ (3)', bn: '৬. যোগ ও বিয়োগ (৩)' },
+  // Grade 2 Term 1 (6 units)
+  '2-1::1': { en: '1. Three-Digit Numbers', vi: '1. Số có ba chữ số', bn: '১. তিন অঙ্কের সংখ্যা' },
+  '2-1::2': { en: '2. Various Shapes', vi: '2. Các hình cơ bản', bn: '২. বিভিন্ন জ্যামিতিক আকার' },
   '2-1::3': { en: '3. Add & Subtract', vi: '3. Cộng và trừ', bn: '৩. যোগ ও বিয়োগ' },
   '2-1::4': { en: '4. Measuring Length', vi: '4. Đo độ dài', bn: '৪. দৈর্ঘ্য পরিমাপ' },
+  '2-1::5': { en: '5. Classifying', vi: '5. Phân loại', bn: '৫. শ্রেণিবিন্যাস' },
   '2-1::6': { en: '6. Multiplication', vi: '6. Phép nhân', bn: '৬. গুণ' },
+  // Grade 2 Term 2 (6 units)
+  '2-2::1': { en: '1. Four-Digit Numbers', vi: '1. Số có bốn chữ số', bn: '১. চার অঙ্কের সংখ্যা' },
   '2-2::2': { en: '2. Times Tables', vi: '2. Bảng cửu chương', bn: '২. গুণের নামতা' },
   '2-2::3': { en: '3. Measuring Length', vi: '3. Đo độ dài', bn: '৩. দৈর্ঘ্য পরিমাপ' },
   '2-2::4': { en: '4. Time & Duration', vi: '4. Giờ và thời gian', bn: '৪. সময়' },
+  '2-2::5': { en: '5. Tables & Graphs', vi: '5. Bảng và biểu đồ', bn: '৫. সারণি ও লেখচিত্র' },
+  '2-2::6': { en: '6. Finding Patterns', vi: '6. Tìm quy luật', bn: '৬. ধারা খোঁজা' },
+  // Grade 3 Term 1 (6 units)
   '3-1::1': { en: '1. Add & Subtract', vi: '1. Cộng và trừ', bn: '১. যোগ ও বিয়োগ' },
   '3-1::2': { en: '2. Plane Figures', vi: '2. Hình phẳng', bn: '২. সমতল জ্যামিতি' },
   '3-1::3': { en: '3. Division', vi: '3. Phép chia', bn: '৩. ভাগ' },
   '3-1::4': { en: '4. Multiplication', vi: '4. Phép nhân', bn: '৪. গুণ' },
   '3-1::5': { en: '5. Length & Time', vi: '5. Độ dài & Thời gian', bn: '৫. দৈর্ঘ্য ও সময়' },
   '3-1::6': { en: '6. Fractions & Decimals', vi: '6. Phân số & Số thập phân', bn: '৬. ভগ্নাংশ ও দশমিক' },
+  // Grade 3 Term 2 (6 units)
   '3-2::1': { en: '1. Multiplication', vi: '1. Phép nhân', bn: '১. গুণ' },
   '3-2::2': { en: '2. Division', vi: '2. Phép chia', bn: '২. ভাগ' },
   '3-2::3': { en: '3. Circles', vi: '3. Hình tròn', bn: '৩. বৃত্ত' },
   '3-2::4': { en: '4. Fractions', vi: '4. Phân số', bn: '৪. ভগ্নাংশ' },
   '3-2::5': { en: '5. Capacity & Weight', vi: '5. Dung tích & Khối lượng', bn: '৫. ধারণক্ষমতা ও ওজন' },
   '3-2::6': { en: '6. Pictographs', vi: '6. Biểu đồ tranh', bn: '৬. চিত্রলেখ' },
+  // Grade 4 Term 1 (6 units)
+  '4-1::1': { en: '1. Large Numbers', vi: '1. Số lớn', bn: '১. বড় সংখ্যা' },
   '4-1::2': { en: '2. Angles', vi: '2. Góc', bn: '২. কোণ' },
   '4-1::3': { en: '3. Multiply & Divide', vi: '3. Nhân và chia', bn: '৩. গুণ ও ভাগ' },
+  '4-1::4': { en: '4. Moving Figures', vi: '4. Dịch chuyển hình phẳng', bn: '৪. আকৃতির স্থানান্তর' },
+  '4-1::5': { en: '5. Bar Graphs', vi: '5. Biểu đồ cột', bn: '৫. স্তম্ভলেখ' },
+  '4-1::6': { en: '6. Finding Patterns', vi: '6. Tìm quy luật', bn: '৬. ধারা খোঁজা' },
+  // Grade 4 Term 2 (6 units)
   '4-2::1': { en: '1. Fraction Add & Sub', vi: '1. Cộng trừ phân số', bn: '১. ভগ্নাংশের যোগ-বিয়োগ' },
+  '4-2::2': { en: '2. Triangles', vi: '2. Tam giác', bn: '২. ত্রিভুজ' },
   '4-2::3': { en: '3. Decimal Add & Sub', vi: '3. Cộng trừ số thập phân', bn: '৩. দশমিকের যোগ-বিয়োগ' },
+  '4-2::4': { en: '4. Quadrilaterals', vi: '4. Tứ giác', bn: '৪. চতুর্ভুজ' },
+  '4-2::5': { en: '5. Line Graphs', vi: '5. Biểu đồ đường', bn: '৫. রেখাচিত্র' },
+  '4-2::6': { en: '6. Polygons', vi: '6. Đa giác', bn: '৬. বহুভুজ' },
+  // Grade 5 Term 1 (6 units)
   '5-1::1': { en: '1. Mixed Operations', vi: '1. Phép tính hỗn hợp', bn: '১. মিশ্র হিসাব' },
   '5-1::2': { en: '2. Factors & Multiples', vi: '2. Ước và bội', bn: '২. গুণনীয়ক ও গুণিতক' },
+  '5-1::3': { en: '3. Rules & Relations', vi: '3. Quy luật & Tương ứng', bn: '৩. নিয়ম ও সম্পর্ক' },
   '5-1::4': { en: '4. Simplify & Common Denom.', vi: '4. Rút gọn & Quy đồng', bn: '৪. লঘিষ্ঠকরণ ও সমহর' },
   '5-1::5': { en: '5. Fraction Add & Sub', vi: '5. Cộng trừ phân số', bn: '৫. ভগ্নাংশের যোগ-বিয়োগ' },
   '5-1::6': { en: '6. Perimeter & Area', vi: '6. Chu vi & Diện tích', bn: '৬. পরিসীমা ও ক্ষেত্রফল' },
+  // Grade 5 Term 2 (6 units)
   '5-2::1': { en: '1. Ranges & Rounding', vi: '1. Phạm vi & Làm tròn', bn: '১. সীমা ও আসন্নমান' },
   '5-2::2': { en: '2. Fraction Multiply', vi: '2. Nhân phân số', bn: '২. ভগ্নাংশের গুণ' },
+  '5-2::3': { en: '3. Congruence & Symmetry', vi: '3. Bằng nhau & Đối xứng', bn: '৩. সর্বসমতা ও প্রতিসাম্য' },
   '5-2::4': { en: '4. Decimal Multiply', vi: '4. Nhân số thập phân', bn: '৪. দশমিকের গুণ' },
+  '5-2::5': { en: '5. Rectangular Prisms', vi: '5. Hình hộp chữ nhật', bn: '৫. আয়তাকার ঘনবস্তু' },
+  '5-2::6': { en: '6. Mean & Probability', vi: '6. Trung bình & Xác suất', bn: '৬. গড় ও সম্ভাবনা' },
+  // Grade 6 Term 1 (6 units)
   '6-1::1': { en: '1. Fraction Division', vi: '1. Chia phân số', bn: '১. ভগ্নাংশের ভাগ' },
+  '6-1::2': { en: '2. Prisms & Pyramids', vi: '2. Hình lăng trụ & Chóp', bn: '২. প্রিজম ও পিরামিড' },
   '6-1::3': { en: '3. Decimal Division', vi: '3. Chia số thập phân', bn: '৩. দশমিকের ভাগ' },
+  '6-1::4': { en: '4. Ratio & Percent', vi: '4. Tỉ số & Tỉ lệ phần trăm', bn: '৪. অনুপাত ও শতকরা' },
+  '6-1::5': { en: '5. Various Graphs', vi: '5. Các loại biểu đồ', bn: '৫. বিভিন্ন লেখচিত্র' },
   '6-1::6': { en: '6. Volume & Surface Area', vi: '6. Thể tích & Diện tích', bn: '৬. আয়তন ও পৃষ্ঠতল' },
+  // Grade 6 Term 2 (6 units)
   '6-2::1': { en: '1. Fraction Division', vi: '1. Chia phân số', bn: '১. ভগ্নাংশের ভাগ' },
   '6-2::2': { en: '2. Decimal Division', vi: '2. Chia số thập phân', bn: '২. দশমিকের ভাগ' },
+  '6-2::3': { en: '3. Space & Solids', vi: '3. Không gian & Khối lập phương', bn: '৩. স্থান ও ঘনবস্তু' },
+  '6-2::4': { en: '4. Proportions & Sharing', vi: '4. Tỉ lệ thức & Chia tỉ lệ', bn: '৪. সমানুপাত ও আনুপাতিক ভাগ' },
   '6-2::5': { en: '5. Area of Circles', vi: '5. Diện tích hình tròn', bn: '৫. বৃত্তের ক্ষেত্রফল' },
+  '6-2::6': { en: '6. Cylinder, Cone & Sphere', vi: '6. Hình trụ, Nón & Cầu', bn: '৬. সিলিন্ডার, শঙ্কু ও গোলক' },
 };
 
 export function getLocalizedUnitShortName(
@@ -754,25 +769,13 @@ export function getLocalizedUnitShortName(
 }
 
 /**
- * English-only step titles for all non-Korean users (en / vi / bn).
- * Expanded progressively as each unit is unlocked for public release.
+ * English-only step titles for all non-Korean users (en / vi / bn) across all 71 units (1-1 ~ 6-2).
+ * Split by grade band in src/services/i18n/{steps_g1_2,steps_g3_4,steps_g5_6}.ts.
  */
 const STEP_TITLE_EN_MAP: Record<string, string> = {
-  // 3-2 Unit 4: Fractions (4. 분수 · 13 steps)
-  unit4_step01: 'Express as Fractions (Count)',
-  unit4_step02: 'Express as Fractions (Groups)',
-  unit4_step03: 'Fraction of a Number (1/5 of 20)',
-  unit4_step04: 'Fraction of a Number (3/5 of 20)',
-  unit4_step05: 'Types of Fractions (Proper·Improper·Mixed)',
-  unit4_step06: 'Mixed Number → Improper Fraction',
-  unit4_step07: 'Improper Fraction → Mixed Number',
-  unit4_step08: 'Compare Fractions (Same Denominator)',
-  unit4_step09: 'Compare Mixed & Improper Fractions',
-  unit4_step_numberline: '[Special] Fractions on a Number Line',
-  unit4_step13: '[Review] Fraction of a Number (3/5 of 10)',
-  unit4_step10: '[Review] Improper ↔ Mixed Fractions',
-  unit4_step11: '[Review] Comparing Fractions',
-  unit4_step12: '[Review] Unit 4 Full Fractions',
+  ...STEP_TITLES_EN_G1_2,
+  ...STEP_TITLES_EN_G3_4,
+  ...STEP_TITLES_EN_G5_6,
 };
 
 export function getLocalizedStepTitle(
@@ -785,6 +788,20 @@ export function getLocalizedStepTitle(
 }
 
 /**
+ * Returns true when a unit has both its English menu label and full English step title coverage.
+ */
+export function hasEnglishUnitTranslation(
+  gradeTerm: string,
+  unitId: number,
+  stepIds: readonly string[]
+): boolean {
+  if (stepIds.length === 0) return false;
+  const unitEntry = UNIT_SHORT_NAME_MAP[`${gradeTerm}::${unitId}`];
+  if (!unitEntry?.en) return false;
+  return stepIds.every(id => Boolean(STEP_TITLE_EN_MAP[id]));
+}
+
+/**
  * Bilingual (Korean + English) worksheet stage headers for non-Korean users.
  * Preserves Korean school math terminology while clarifying each stage immediately.
  */
@@ -793,6 +810,10 @@ const ROLE_LABEL_EN_MAP: Record<string, string> = {
   누적복습: '누적복습 · Review',
   오늘목표: "오늘목표 · Today's Goal",
   반복연산: '반복연산 · Drill',
+  단원종합: '단원종합 · Unit Review',
+  종합평가: '종합평가 · Summary Check',
+  핵심복습: '핵심복습 · Core Review',
+  개념확인: '개념확인 · Concept Check',
   '분수 읽기': '분수 읽기 · Read Fractions',
   '화살표 표시': '화살표 표시 · Mark Arrows',
   '특화 집중': '특화 집중 · Special Focus',

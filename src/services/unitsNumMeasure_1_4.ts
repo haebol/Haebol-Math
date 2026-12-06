@@ -17,6 +17,7 @@ import {
   reindexProblems,
   shuffle,
   SINO_KOREAN_1_TO_9,
+  splitReviewAndTarget,
   toKorean4Digit,
   toNativeKorean2Digit,
 } from './unitBuilderShared';
@@ -101,7 +102,12 @@ function make111Target(stepNo: number, count: number, stage: ProblemStage, stage
         const n = randInt(1, 9);
         return makeQuiz(idx + 1, stage, stageName, '1 작은 수', `${n}보다 1 작은 수는 [  ]입니다.`, `${n - 1}`);
       }
-      return makeQuiz(idx + 1, stage, stageName, '0의 이해', '접시에 귤이 1개 있었는데 1개를 다 먹었습니다. 남은 귤은 [  ]개입니다.', '0');
+      const zeroItems = [
+        '접시에 귤이 1개 있었는데 1개를 다 먹었습니다. 남은 귤은 [  ]개입니다.',
+        '상자에 사탕이 2개 있었는데 2개를 모두 꺼냈습니다. 남은 사탕은 [  ]개입니다.',
+        '바구니에 사과가 3개 있었는데 3개를 다 나누어 주었습니다. 남은 사과는 [  ]개입니다.',
+      ];
+      return makeQuiz(idx + 1, stage, stageName, '0의 이해', zeroItems[idx % zeroItems.length], '0');
     }
     // stepNo === 5: 크기 비교
     if (idx % 2 === 0) {
@@ -144,11 +150,7 @@ export function generateUnit_1_1_1_Problems(stepId: string): Problem[] {
         })
       : makeQuiz(idx + 1, 2, '선수학습', '수 순서 예열', `${n} 다음 수는 [  ]입니다.`, `${n + 1}`);
   });
-  const review = stepNo === 1
-    ? make111Target(1, 2, 3, '누적복습')
-    : make111Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make111Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make111Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -292,11 +294,7 @@ export function generateUnit_1_1_4_Problems(stepId: string): Problem[] {
     const b = randInt(1, 4);
     return makeHorizOp(idx + 1, 2, '선수학습', '기초 덧셈', a, '+', b);
   });
-  const review = stepNo === 1
-    ? make114Target(1, 2, 3, '누적복습')
-    : make114Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make114Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make114Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -311,7 +309,9 @@ export const UNIT_1_1_5_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 20, 30, 40, 50 알아보기', shortLabel: '몇십 (20~50)', example: '10개씩 묶음 3개 → 30 (서른)' },
     { id: 4, title: '④ 50까지의 수 (묶음과 낱개)', shortLabel: '50까지의 수', example: '10개씩 4묶음과 낱개 7개 → 47' },
     { id: 5, title: '⑤ 50까지의 수 순서와 크기 비교', shortLabel: '순서와 크기 비교', example: '38 ○ 41, 1 큰 수·1 작은 수' },
-    { id: 6, title: '⑥ [종합] 50까지의 수 전체', shortLabel: '[종합] 50까지의 수', example: '십몇 · 몇십 · 묶음과 낱개 · 크기 비교 총정리' },
+    { id: 6, title: '⑥ [종합] 10~19와 몇십 (묶음·가르기)', shortLabel: '[종합] 10~19·몇십', example: '십몇 · 10과 낱개 모으기·가르기 · 몇십(20~50)' },
+    { id: 7, title: '⑦ [종합] 50까지의 수 순서와 크기 비교', shortLabel: '[종합] 50까지의 수·비교', example: '묶음과 낱개 · 1 큰 수·1 작은 수 · 크기 비교' },
+    { id: 8, title: '⑧ [종합] 50까지의 수 전체', shortLabel: '[종합] 50까지의 수 전체', example: '십몇 · 몇십 · 묶음과 낱개 · 크기 비교 총정리' },
   ],
   '9까지의 수 세기, 한 자리 덧셈과 뺄셈, 직전 차시 누적 복습'
 );
@@ -379,7 +379,20 @@ function make115Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_1_1_5_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
-  if (stepNo >= 6) {
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make115Target(1, 3, 5, '종합평가'),
+      ...make115Target(2, 3, 5, '종합평가'),
+      ...make115Target(3, 3, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make115Target(4, 4, 5, '종합평가'),
+      ...make115Target(5, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 8) {
     return reindexProblems([
       ...make115Target(1, 2, 5, '단원종합'),
       ...make115Target(2, 1, 5, '단원종합'),
@@ -395,11 +408,7 @@ export function generateUnit_1_1_5_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '한 자리 덧셈', a, '+', b)
       : makeHorizOp(idx + 1, 2, '선수학습', '한 자리 뺄셈', a + b, '-', b);
   });
-  const review = stepNo === 1
-    ? make115Target(1, 2, 3, '누적복습')
-    : make115Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make115Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make115Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -414,7 +423,9 @@ export const UNIT_1_2_1_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 100까지의 수 순서와 1 큰 수·1 작은 수', shortLabel: '수의 순서', example: '99보다 1 큰 수 → 100' },
     { id: 4, title: '④ 두 수의 크기 비교하기 (100까지)', shortLabel: '크기 비교', example: '74 ○ 69, 가장 큰 수 찾기' },
     { id: 5, title: '⑤ 짝수와 홀수 · 뛰어 세기', shortLabel: '짝수·홀수·뛰어 세기', example: '2씩·5씩·10씩 뛰어 세기' },
-    { id: 6, title: '⑥ [종합] 100까지의 수 전체', shortLabel: '[종합] 100까지의 수', example: '몇십 · 묶음과 낱개 · 비교 · 짝수·홀수 총정리' },
+    { id: 6, title: '⑥ [종합] 100까지의 수 묶음과 순서', shortLabel: '[종합] 100까지의 수·순서', example: '몇십(60~90) · 99까지의 수 · 1 큰 수·1 작은 수' },
+    { id: 7, title: '⑦ [종합] 크기 비교 · 짝수·홀수 · 뛰어 세기', shortLabel: '[종합] 비교·짝홀·뛰어 세기', example: '두 수 크기 비교 · 짝수와 홀수 · 2·5·10씩 뛰어 세기' },
+    { id: 8, title: '⑧ [종합] 100까지의 수 전체', shortLabel: '[종합] 100까지의 수 전체', example: '몇십 · 묶음과 낱개 · 비교 · 짝수·홀수 총정리' },
   ],
   '50까지의 수, 한 자리 덧셈과 뺄셈, 직전 차시 누적 복습'
 );
@@ -441,7 +452,7 @@ function make121Target(stepNo: number, count: number, stage: ProblemStage, stage
         : makeQuiz(idx + 1, stage, stageName, '묶음과 낱개', `10이 ${tens}개, 1이 ${ones}개인 수는 [  ]입니다.`, `${val}`);
     }
     if (stepNo === 3) {
-      if (idx % 3 === 0) {
+      if (idx === 0) {
         return makeQuiz(idx + 1, stage, stageName, '100 알기', '99보다 1 큰 수는 [  ]입니다.', '100');
       }
       const n = randInt(52, 98);
@@ -490,7 +501,20 @@ function make121Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_1_2_1_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
-  if (stepNo >= 6) {
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make121Target(1, 2, 5, '종합평가'),
+      ...make121Target(2, 4, 5, '종합평가'),
+      ...make121Target(3, 3, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make121Target(4, 4, 5, '종합평가'),
+      ...make121Target(5, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 8) {
     return reindexProblems([
       ...make121Target(1, 1, 5, '단원종합'),
       ...make121Target(2, 2, 5, '단원종합'),
@@ -509,11 +533,7 @@ export function generateUnit_1_2_1_Problems(stepId: string): Problem[] {
     const b = randInt(1, 9 - a);
     return makeHorizOp(idx + 1, 2, '선수학습', '기초 덧셈', a, '+', b);
   });
-  const review = stepNo === 1
-    ? make121Target(1, 2, 3, '누적복습')
-    : make121Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make121Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make121Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -528,7 +548,9 @@ export const UNIT_2_1_1_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 세 자리 수 읽기와 쓰기 (0 포함)', shortLabel: '읽기와 쓰기', example: '사백칠 → 407, 620 → 육백이십' },
     { id: 4, title: '④ 세 자리 수 뛰어 세기 (1·10·100씩)', shortLabel: '뛰어 세기', example: '245 → 345 → 445 → 545' },
     { id: 5, title: '⑤ 세 자리 수 크기 비교와 수 만들기', shortLabel: '크기 비교', example: '538 ○ 542, 수 카드로 가장 큰 수' },
-    { id: 6, title: '⑥ [종합] 세 자리 수 전체', shortLabel: '[종합] 세 자리 수', example: '몇백 · 자릿값 · 읽기·쓰기 · 뛰어 세기 · 비교 총정리' },
+    { id: 6, title: '⑥ [종합] 세 자리 수 자릿값과 읽고 쓰기', shortLabel: '[종합] 자릿값·읽고 쓰기', example: '100과 몇백 · 백·십·일의 자리 · 0 포함 읽고 쓰기' },
+    { id: 7, title: '⑦ [종합] 세 자리 수 뛰어 세기와 크기 비교', shortLabel: '[종합] 뛰어 세기·크기 비교', example: '1·10·100씩 뛰어 세기 · 크기 비교 · 수 카드 만들기' },
+    { id: 8, title: '⑧ [종합] 세 자리 수 전체', shortLabel: '[종합] 세 자리 수 전체', example: '몇백 · 자릿값 · 읽기·쓰기 · 뛰어 세기 · 비교 총정리' },
   ],
   '100까지의 수, 두 자리 덧셈과 뺄셈, 직전 차시 누적 복습'
 );
@@ -546,15 +568,17 @@ function make211Target(stepNo: number, count: number, stage: ProblemStage, stage
       return makeQuiz(idx + 1, stage, stageName, '몇백 이해', `100이 ${h}개인 수는 [  ]입니다.`, `${h * 100}`);
     }
     if (stepNo === 2) {
-      const h = randInt(1, 5);
-      const t = randInt(1, 7);
-      const o = randInt(1, 8);
-      const val = h * 100 + t * 10 + o;
       if (idx % 2 === 0) {
+        const h = randInt(1, 5);
+        const t = randInt(1, 7);
+        const o = randInt(1, 8);
+        const val = h * 100 + t * 10 + o;
         return makeQuiz(idx + 1, stage, stageName, '수 모형 읽기', '수 모형이 나타내는 세 자리 수를 쓰세요.', `${val}`, {
           mathVisual: { kind: 'base-ten-blocks', hundreds: h, tens: t, ones: o },
         });
       }
+      const [h, t, o] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+      const val = h * 100 + t * 10 + o;
       const askHundred = idx % 4 === 1;
       const digit = askHundred ? h : t;
       const placeVal = askHundred ? h * 100 : t * 10;
@@ -608,7 +632,20 @@ function make211Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_2_1_1_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
-  if (stepNo >= 6) {
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make211Target(1, 2, 5, '종합평가'),
+      ...make211Target(2, 4, 5, '종합평가'),
+      ...make211Target(3, 3, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make211Target(4, 4, 5, '종합평가'),
+      ...make211Target(5, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 8) {
     return reindexProblems([
       ...make211Target(1, 1, 5, '단원종합'),
       ...make211Target(2, 2, 5, '단원종합'),
@@ -627,11 +664,7 @@ export function generateUnit_2_1_1_Problems(stepId: string): Problem[] {
     const b = randInt(12, 38);
     return makeHorizOp(idx + 1, 2, '선수학습', '두 자리 뺄셈', a, '-', b);
   });
-  const review = stepNo === 1
-    ? make211Target(1, 2, 3, '누적복습')
-    : make211Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make211Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make211Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -646,7 +679,9 @@ export const UNIT_2_2_1_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 네 자리 수 읽기와 쓰기 (0 포함)', shortLabel: '읽기와 쓰기', example: '오천육십사 → 5064' },
     { id: 4, title: '④ 네 자리 수 뛰어 세기 (1000·100·10씩)', shortLabel: '뛰어 세기', example: '2350 → 3350 → 4350' },
     { id: 5, title: '⑤ 네 자리 수 크기 비교하기', shortLabel: '크기 비교', example: '4285 ○ 4258, 가장 큰 수 만들기' },
-    { id: 6, title: '⑥ [종합] 네 자리 수 전체', shortLabel: '[종합] 네 자리 수', example: '몇천 · 자릿값 · 읽기·쓰기 · 뛰어 세기 · 비교 총정리' },
+    { id: 6, title: '⑥ [종합] 네 자리 수 자릿값과 읽고 쓰기', shortLabel: '[종합] 자릿값·읽고 쓰기', example: '1000과 몇천 · 천·백·십·일 자릿값 · 0 포함 읽고 쓰기' },
+    { id: 7, title: '⑦ [종합] 네 자리 수 뛰어 세기와 크기 비교', shortLabel: '[종합] 뛰어 세기·크기 비교', example: '10·100·1000씩 뛰어 세기 · 크기 비교 · 수 카드 만들기' },
+    { id: 8, title: '⑧ [종합] 네 자리 수 전체', shortLabel: '[종합] 네 자리 수 전체', example: '몇천 · 자릿값 · 읽기·쓰기 · 뛰어 세기 · 비교 총정리' },
   ],
   '세 자리 수의 자릿값, 두·세 자리 덧셈과 뺄셈, 직전 차시 누적 복습'
 );
@@ -663,10 +698,7 @@ function make221Target(stepNo: number, count: number, stage: ProblemStage, stage
       return makeQuiz(idx + 1, stage, stageName, '1000 만들기', `${base}보다 ${add} 큰 수는 [  ]입니다.`, '1000');
     }
     if (stepNo === 2) {
-      const th = randInt(1, 9);
-      const hu = randInt(1, 9);
-      const te = randInt(1, 9);
-      const on = randInt(1, 9);
+      const [th, hu, te, on] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
       const val = th * 1000 + hu * 100 + te * 10 + on;
       if (idx % 2 === 0) {
         return makeQuiz(idx + 1, stage, stageName, '네 자리 수 구성', `1000이 ${th}개, 100이 ${hu}개, 10이 ${te}개, 1이 ${on}개인 수는 [  ]입니다.`, `${val}`);
@@ -725,7 +757,20 @@ function make221Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_2_2_1_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
-  if (stepNo >= 6) {
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make221Target(1, 2, 5, '종합평가'),
+      ...make221Target(2, 4, 5, '종합평가'),
+      ...make221Target(3, 3, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make221Target(4, 4, 5, '종합평가'),
+      ...make221Target(5, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 8) {
     return reindexProblems([
       ...make221Target(1, 1, 5, '단원종합'),
       ...make221Target(2, 2, 5, '단원종합'),
@@ -745,15 +790,11 @@ export function generateUnit_2_2_1_Problems(stepId: string): Problem[] {
     const b = randInt(2, 9);
     return makeHorizOp(idx + 1, 2, '선수학습', '기초 곱셈', a, '×', b);
   });
-  const review = stepNo === 1
-    ? make221Target(1, 2, 3, '누적복습')
-    : make221Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make221Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make221Target, stepNo)]);
 }
 
 /* ============================================================================
-   4-1 1단원. 큰 수 (unit_4_1_1_step01..08, unitId: 4101)
+   4-1 1단원. 큰 수 (unit_4_1_1_step01..09, unitId: 4101)
    ============================================================================ */
 export const UNIT_4_1_1_STEPS: TargetAnalysis[] = buildTargetSteps(
   'unit_4_1_1_',
@@ -766,7 +807,8 @@ export const UNIT_4_1_1_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 5, title: '⑤ 큰 수의 뛰어 세기 (만·십만·억 단위)', shortLabel: '큰 수 뛰어 세기', example: '23000 → 33000 → 43000' },
     { id: 6, title: '⑥ 큰 수의 크기 비교하기', shortLabel: '큰 수 크기 비교', example: '4580000 ○ 4529000' },
     { id: 7, title: '⑦ [종합] 만 · 억 · 조 읽기와 자릿값', shortLabel: '[종합] 만·억·조와 자릿값', example: '다섯 자리 수 · 천만 · 억 · 조 읽기와 쓰기' },
-    { id: 8, title: '⑧ [종합] 1단원 큰 수 전체', shortLabel: '[종합] 큰 수 전체', example: '만·억·조 + 뛰어 세기 + 크기 비교 총정리' },
+    { id: 8, title: '⑧ [종합] 큰 수의 뛰어 세기와 크기 비교', shortLabel: '[종합] 뛰어 세기와 크기 비교', example: '만·십만·백만 뛰어 세기와 억·만 크기 비교' },
+    { id: 9, title: '⑨ [종합] 1단원 큰 수 전체', shortLabel: '[종합] 큰 수 전체', example: '만·억·조 + 뛰어 세기 + 크기 비교 총정리' },
   ],
   '네 자리 수 자릿값, 10배·100배 곱셈, 직전 차시 누적 복습'
 );
@@ -784,13 +826,13 @@ function make411Target(stepNo: number, count: number, stage: ProblemStage, stage
       return makeQuiz(idx + 1, stage, stageName, '10000 만들기', `${10000 - sub}보다 ${sub} 큰 수는 [  ]입니다.`, '10000');
     }
     if (stepNo === 2) {
-      const m = randInt(12, 89) * 10 + randInt(1, 9); // 121~899만
+      const [d1, d2, d3] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+      const m = d1 * 100 + d2 * 10 + d3; // 3 distinct non-zero digits
       if (idx % 2 === 0) {
         return makeQuiz(idx + 1, stage, stageName, '만 단위 수 쓰기', `${m}만을 숫자로 쓰면 [  ]입니다.`, `${m}0000`);
       }
-      const d = Math.floor(m / 100);
-      return makeQuiz(idx + 1, stage, stageName, '백만 자리 자릿값', `${m}0000에서 숫자 ${d}${iGa(d)} 나타내는 값은 [  ]만입니다.`, `${d * 100}`, {
-        acceptedAnswers: [`${d * 100}`, `${d * 100}만`, `${d * 100}0000`],
+      return makeQuiz(idx + 1, stage, stageName, '백만 자리 자릿값', `${m}0000에서 숫자 ${d1}${iGa(d1)} 나타내는 값은 [  ]만입니다.`, `${d1 * 100}`, {
+        acceptedAnswers: [`${d1 * 100}`, `${d1 * 100}만`, `${d1 * 100}0000`],
       });
     }
     if (stepNo === 3) {
@@ -861,7 +903,13 @@ export function generateUnit_4_1_1_Problems(stepId: string): Problem[] {
       ...make411Target(4, 2, 5, '종합평가'),
     ]);
   }
-  if (stepNo >= 8) {
+  if (stepNo === 8) {
+    return reindexProblems([
+      ...make411Target(5, 4, 5, '종합평가'),
+      ...make411Target(6, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 9) {
     return reindexProblems([
       ...make411Target(1, 1, 5, '단원종합'),
       ...make411Target(2, 2, 5, '단원종합'),
@@ -881,9 +929,5 @@ export function generateUnit_4_1_1_Problems(stepId: string): Problem[] {
     const b = pick([10, 20, 30]);
     return makeHorizOp(idx + 1, 2, '선수학습', '몇십 곱하기', a, '×', b);
   });
-  const review = stepNo === 1
-    ? make411Target(1, 2, 3, '누적복습')
-    : make411Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make411Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make411Target, stepNo)]);
 }

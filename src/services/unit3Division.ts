@@ -25,8 +25,9 @@ export const Unit3DivisionData = {
     { id: 4, title: '나눗셈의 몫을 곱셈식으로 구하기' },
     { id: 5, title: '곱셈구구로 나눗셈의 몫 구하기' },
     { id: 6, title: '나눗셈의 몫 구하기 집중 훈련' },
-    { id: 7, title: '[종합] 3단원 나눗셈' },
-    { id: 8, title: '[종합] 1, 2, 3단원 총괄' },
+    { id: 7, title: '[종합] 나눗셈의 뜻과 곱셈·나눗셈 관계' },
+    { id: 8, title: '[종합] 곱셈구구로 나눗셈 몫 구하기' },
+    { id: 9, title: '[종합] 1, 2, 3단원 총괄' },
   ],
 };
 
@@ -332,7 +333,7 @@ export function generateUnit3TargetQuestion(levelId: number, qIndex: number): {
 }
 
 // --------------------------------------------------------------------------
-// 7~8단계: 3x3 그리드 전용 9문항 종합 생성기
+// 7~9단계: 3x3 그리드 전용 9문항 종합 생성기
 // --------------------------------------------------------------------------
 export function generateUnit3Comprehensive9(levelId: number): Array<{
   no: number;
@@ -343,13 +344,12 @@ export function generateUnit3Comprehensive9(levelId: number): Array<{
   num1?: number;
   num2?: number;
 }> {
-  if (levelId === 7) {
-    // 7단계: 3단원 나눗셈 종합 (9문항, 매번 새로운 무작위 조합 + 중복 방지)
+  if (levelId === 7 || levelId === 8) {
     const usedDiv = new Set<string>();
     const pickDiv = (minD: number, maxD: number, minQ: number, maxQ: number) => {
       let d = getRandomInt(minD, maxD);
       let q = getRandomInt(minQ, maxQ);
-      for (let att = 0; att < 30 && usedDiv.has(`${d}_${q}`); att++) {
+      for (let att = 0; att < 35 && usedDiv.has(`${d}_${q}`); att++) {
         d = getRandomInt(minD, maxD);
         q = getRandomInt(minQ, maxQ);
       }
@@ -357,10 +357,6 @@ export function generateUnit3Comprehensive9(levelId: number): Array<{
       return { d, q, total: d * q };
     };
 
-    const p1 = pickDiv(3, 6, 3, 7);
-    const p2 = pickDiv(3, 6, 3, 7);
-    const p3 = pickDiv(3, 8, 3, 9);
-    const p4 = pickDiv(4, 9, 3, 9);
     const dList: Array<{
       q: string;
       ans: string | number;
@@ -368,23 +364,64 @@ export function generateUnit3Comprehensive9(levelId: number): Array<{
       type: 'text-quiz' | 'division';
       num1?: number;
       num2?: number;
-    }> = [
-      { q: `${p1.total}에서 ${p1.d}씩 덜어내면 몇 번 덜어낼 수 있을까요?`, ans: `${p1.q}번`, format: 'text', type: 'text-quiz' },
-      { q: `사탕 ${p2.total}개를 ${p2.d}명에게 똑같이 나누어 주면 한 명에게 [      ]개씩입니다.`, ans: `${p2.q}`, format: 'text', type: 'text-quiz' },
-      { q: `${p3.d} × ${p3.q} = ${p3.total}일 때, ${p3.total} ÷ ${p3.d} = [      ]입니다.`, ans: `${p3.q}`, format: 'text', type: 'text-quiz' },
-      { q: `${p4.d} × ${p4.q} = ${p4.total}일 때, ${p4.total} ÷ ${p4.q} = [      ]입니다.`, ans: `${p4.d}`, format: 'text', type: 'text-quiz' },
-    ];
+    }> = [];
 
-    for (let k = 0; k < 5; k++) {
-      const p = pickDiv(2, 9, 2, 9);
-      dList.push({
-        q: `${p.total} ÷ ${p.d} = [      ]`,
-        ans: p.q,
-        format: 'horizontal',
-        type: 'division',
-        num1: p.total,
-        num2: p.d,
-      });
+    if (levelId === 7) {
+      // 7단계: 나눗셈의 뜻(포함제 3 + 등분제 3)과 곱셈·나눗셈 관계(3) 종합 9문항
+      const itemsIncl = ['구슬', '사과', '쿠키'];
+      for (let i = 0; i < 3; i++) {
+        const p = pickDiv(3, 8, 3, 8);
+        dList.push({
+          q: `${itemsIncl[i]} ${p.total}개에서 ${p.d}개씩 덜어내면 몇 번 덜어낼 수 있을까요?`,
+          ans: `${p.q}번`,
+          format: 'text',
+          type: 'text-quiz',
+        });
+      }
+      const itemsPart = ['사탕', '연필', '귤'];
+      for (let i = 0; i < 3; i++) {
+        const p = pickDiv(3, 8, 3, 9);
+        dList.push({
+          q: `${itemsPart[i]} ${p.total}개를 ${p.d}명에게 똑같이 나누어 주면 한 명에게 [      ]개씩입니다.`,
+          ans: `${p.q}`,
+          format: 'text',
+          type: 'text-quiz',
+        });
+      }
+      for (let i = 0; i < 3; i++) {
+        const p = pickDiv(3, 9, 3, 9);
+        const askDivisor = i === 1 && p.d !== p.q;
+        dList.push({
+          q: askDivisor
+            ? `${p.d} × ${p.q} = ${p.total}일 때, ${p.total} ÷ ${p.q} = [      ]입니다.`
+            : `${p.d} × ${p.q} = ${p.total}일 때, ${p.total} ÷ ${p.d} = [      ]입니다.`,
+          ans: `${askDivisor ? p.d : p.q}`,
+          format: 'text',
+          type: 'text-quiz',
+        });
+      }
+    } else {
+      // 8단계: 곱셈구구로 나눗셈 몫 구하기 종합 9문항 (곱셈식 연계 3 + 가로 나눗셈 6)
+      for (let i = 0; i < 3; i++) {
+        const p = pickDiv(3, 9, 3, 9);
+        dList.push({
+          q: `${p.d} × [   ] = ${p.total}이므로 ${p.total} ÷ ${p.d} = [   ]입니다.`,
+          ans: `${p.q}`,
+          format: 'text',
+          type: 'text-quiz',
+        });
+      }
+      for (let k = 0; k < 6; k++) {
+        const p = pickDiv(2, 9, 2, 9);
+        dList.push({
+          q: `${p.total} ÷ ${p.d} = [      ]`,
+          ans: p.q,
+          format: 'horizontal',
+          type: 'division',
+          num1: p.total,
+          num2: p.d,
+        });
+      }
     }
 
     return dList.map((item, idx) => ({
@@ -398,7 +435,7 @@ export function generateUnit3Comprehensive9(levelId: number): Array<{
     }));
   }
 
-  // 8단계: 1, 2, 3단원 총괄 종합 (각 3문제씩 9문항)
+  // 9단계: 1, 2, 3단원 총괄 종합 (각 3문제씩 9문항)
   // 1~3번: 1단원 덧셈과 뺄셈 (세로셈)
   // 4~6번: 2단원 평면도형 개념 퀴즈 (풀에서 무작위 3문항)
   // 7~9번: 3단원 나눗셈 연산 (무작위 서로 다른 몫/제수)
@@ -454,17 +491,29 @@ export function generateUnit3DivisionProblems(targetId: string): Problem[] {
   const match = targetId.match(/unit3_3_1_step(\d+)/);
   const levelId = match ? parseInt(match[1], 10) : 1;
 
-  // 7~8단계: 3x3 그리드 9문항 총괄 종합
+  // 7~9단계: 3x3 그리드 9문항 종합
   if (levelId >= 7) {
     const rawList = generateUnit3Comprehensive9(levelId);
+    const stageName =
+      levelId === 7
+        ? '나눗셈 뜻·관계 종합'
+        : levelId === 8
+        ? '나눗셈 몫 종합'
+        : '1·2·3단원 종합';
+    const stageSubtitle =
+      levelId === 7
+        ? '나눗셈의 뜻과 곱셈·나눗셈 관계 종합'
+        : levelId === 8
+        ? '곱셈구구로 나눗셈 몫 구하기 종합'
+        : '1~3단원 총괄 종합 평가';
     return rawList.map((item, idx) => {
       const probNo = idx + 1;
       const isMath = item.format === 'vertical';
       return {
         id: probNo,
         stage: 5,
-        stageName: levelId === 7 ? '나눗셈 종합' : '1·2·3단원 종합',
-        stageSubtitle: levelId === 7 ? '3단원 나눗셈 종합 평가' : '1~3단원 총괄 종합 평가',
+        stageName,
+        stageSubtitle,
         stageColor: 'emerald',
         type: item.type || 'text-quiz',
         format: item.format || 'text',

@@ -24,6 +24,57 @@ export interface UnitConceptSheetConfig {
 }
 
 export const UNIT_CONCEPT_SHEETS: Record<string, UnitConceptSheetConfig> = {
+  '3-2-1': {
+    unitKey: '3-2-1',
+    gradeTerm: '3-2',
+    unitId: 1,
+    unitName: '곱셈',
+    sheetTitle: '개념 1장 — 선생님이 없어도 혼자 풀 수 있어요',
+    cards: [
+      {
+        id: '3-2-1-01',
+        code: '3-2-1-01',
+        title: '세×한 · 올림 없음',
+        imageSrc: '/assets/concept/3-2-1/01.png',
+        relatedStepIds: ['unit1_step01', 'unit1_step02'],
+      },
+      {
+        id: '3-2-1-03',
+        code: '3-2-1-03',
+        title: '세×한 · 십/백의 자리 올림',
+        imageSrc: '/assets/concept/3-2-1/02.png',
+        relatedStepIds: ['unit1_step03', 'unit1_step10'],
+      },
+      {
+        id: '3-2-1-04',
+        code: '3-2-1-04',
+        title: '몇십 × 몇십',
+        imageSrc: '/assets/concept/3-2-1/03.png',
+        relatedStepIds: ['unit1_step04'],
+      },
+      {
+        id: '3-2-1-05',
+        code: '3-2-1-05',
+        title: '몇십몇 × 몇십',
+        imageSrc: '/assets/concept/3-2-1/04.png',
+        relatedStepIds: ['unit1_step05', 'unit1_step06'],
+      },
+      {
+        id: '3-2-1-07',
+        code: '3-2-1-07',
+        title: '두×두 · 올림 없음',
+        imageSrc: '/assets/concept/3-2-1/05.png',
+        relatedStepIds: ['unit1_step07', 'unit1_step08'],
+      },
+      {
+        id: '3-2-1-09',
+        code: '3-2-1-09',
+        title: '두×두 · 올림 여러 번',
+        imageSrc: '/assets/concept/3-2-1/06.png',
+        relatedStepIds: ['unit1_step09', 'unit1_step11', 'unit1_step12'],
+      },
+    ],
+  },
   '3-2-4': {
     unitKey: '3-2-4',
     gradeTerm: '3-2',

@@ -65,26 +65,26 @@ export function getRandomInt(min: number, max: number): number {
 }
 
 // 1~2번 슬롯: 한 자리 덧뺄셈 예열
-export function generateUnit2Slot1_2(slotNo: number): { q: string; ans: number } {
+export function generateUnit2Slot1_2(slotNo: number): { q: string; ans: number; num1: number; num2: number } {
   if (slotNo === 1) {
     const a = getRandomInt(2, 5);
     const b = getRandomInt(1, 4);
-    return { q: `${a} + ${b} =`, ans: a + b };
+    return { q: `${a} + ${b} =`, ans: a + b, num1: a, num2: b };
   } else {
     const a = getRandomInt(5, 9);
     const b = getRandomInt(1, 4);
-    return { q: `${a} − ${b} =`, ans: a - b };
+    return { q: `${a} − ${b} =`, ans: a - b, num1: a, num2: b };
   }
 }
 
 // 3~4번 슬롯: 십의 자리·일의 자리 자릿값 조합 예열 (올림·내림 없는 두 자리 덧뺄셈 직결)
-export function generateUnit2Slot3_4(slotNo: number): { q: string; ans: number } {
+export function generateUnit2Slot3_4(slotNo: number): { q: string; ans: number; num1: number; num2: number } {
   const tens = getRandomInt(2, 8);
   const ones = getRandomInt(1, 9);
   if (slotNo === 3) {
-    return { q: `10이 ${tens}개, 1이 ${ones}개이면 [   ]`, ans: tens * 10 + ones };
+    return { q: `10이 ${tens}개, 1이 ${ones}개이면 [   ]`, ans: tens * 10 + ones, num1: tens * 10, num2: ones };
   } else {
-    return { q: `${tens * 10} + ${ones} =`, ans: tens * 10 + ones };
+    return { q: `${tens * 10} + ${ones} =`, ans: tens * 10 + ones, num1: tens * 10, num2: ones };
   }
 }
 
@@ -253,8 +253,8 @@ export function generateUnit_1_2_2_Problems(targetIdOrNumber: string | number): 
       stageColor: 'stone',
       type: i === 1 ? 'addition' : 'subtraction',
       format: 'horizontal',
-      num1: i,
-      num2: 1,
+      num1: raw.num1,
+      num2: raw.num2,
       answer: raw.ans,
       displayStr: raw.q,
       answerStr: String(raw.ans),
@@ -273,8 +273,8 @@ export function generateUnit_1_2_2_Problems(targetIdOrNumber: string | number): 
       type: i === 3 ? 'wordProblem' : 'addition',
       format: 'horizontal',
       horizontalExpr: i === 4 ? raw.q : undefined,
-      num1: i,
-      num2: 2,
+      num1: raw.num1,
+      num2: raw.num2,
       answer: raw.ans,
       displayStr: raw.q,
       answerStr: String(raw.ans),
@@ -299,8 +299,8 @@ export function generateUnit_1_2_2_Problems(targetIdOrNumber: string | number): 
         type: i === 5 ? 'wordProblem' : 'addition',
         format: 'horizontal',
         horizontalExpr: i === 6 ? raw.q : undefined,
-        num1: i,
-        num2: 3,
+        num1: raw.num1,
+        num2: raw.num2,
         answer: raw.ans,
         displayStr: raw.q,
         answerStr: String(raw.ans),

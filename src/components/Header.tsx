@@ -133,7 +133,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={handleTitleTap}
               className="text-[13.5px] sm:text-[19px] leading-none font-black tracking-tight text-white whitespace-nowrap cursor-default"
             >
-              해볼수학
+              {t.brandTitle}
             </h1>
           </div>
 

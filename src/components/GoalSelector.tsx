@@ -732,9 +732,9 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                         <div className="grid grid-cols-3 gap-1.5">
                           {[2, 3, 4, 5, 6, 7, 8, 9]
                             .flatMap(dan => [
-                              { id: `g2_s1_${dan}_1`, label: `${dan}단 앞` },
-                              { id: `g2_s1_${dan}_2`, label: `${dan}단 뒤` },
-                              { id: `g2_s1_${dan}_3`, label: `${dan}단 전체` },
+                              { id: `g2_s1_${dan}_1`, label: t.g2PartFront(dan) },
+                              { id: `g2_s1_${dan}_2`, label: t.g2PartBack(dan) },
+                              { id: `g2_s1_${dan}_3`, label: t.g2PartAll(dan) },
                             ])
                             .map(item => {
                               const isActive = !isConceptView && currentTarget.id === item.id;
@@ -771,7 +771,9 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                                     : 'bg-[#FFFDF5] border-[#E8DEC4] text-[#132B4F] font-semibold hover:bg-[#F7F1DF]'
                                 }`}
                               >
-                                <span className="leading-snug truncate">{specialStep.title}</span>
+                                <span className="leading-snug truncate">
+                                  {getLocalizedStepTitle(specialStep.id, specialStep.title, lang)}
+                                </span>
                                 {isActive && <Check className="w-4 h-4 text-white shrink-0" />}
                               </button>
                             );

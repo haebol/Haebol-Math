@@ -1262,76 +1262,39 @@ function genBorrowCapacitySub(): RawCapacityWeightQuestion {
   };
 }
 
-// 9. 단위 변환 문항 생성기 (11단계 및 12단계 연계 - 교과서 지시문 + 우측 하단 통일 답안 박스)
+// 9. 단위 변환 문항 생성기 (11단계 및 12단계 종합·방학연산 공용 - 말 없이 순수 등식 + □ 형식, 단원 전 단위 혼합)
+function pickMinorUnitValue(): number {
+  const roll = Math.random();
+  if (roll < 0.35) return getRandomInt(1, 9) * 100; // 예: 300, 500, 800
+  if (roll < 0.85) return getRandomInt(11, 98) * 10; // 예: 250, 480, 720
+  return getRandomInt(15, 95); // 2자리 작은 단위 포함(예: 50, 85)
+}
+
 function genConversionQuestion(typeIdx: number): RawCapacityWeightQuestion {
-  switch (typeIdx % 8) {
+  switch (typeIdx % 9) {
     case 0: {
-      const kg = getRandomInt(2, 7);
-      const g = kg * 1000;
+      // t kg → kg (예: 1t 300kg = □kg)
+      const t = getRandomInt(1, 5);
+      const kg = pickMinorUnitValue();
+      const totKg = t * 1000 + kg;
       return {
-        q: `${kg} kg을 g으로 나타내세요.\n${kg} kg =`,
-        ans: `${g}`,
+        q: `${t}t ${kg}kg = □kg`,
+        ans: `${totKg}kg`,
         type: 'comprehensive',
         format: 'text',
-        desc: '단위 변환(kg → g)',
-        answerTemplate: { slots: [{ unit: 'g', answer: `${g}` }] },
-        acceptedAnswers: [`${g}`, `${g}g`]
+        desc: '단위 변환(t kg → kg)',
+        answerTemplate: { slots: [{ unit: 'kg', answer: `${totKg}` }] },
+        acceptedAnswers: [`${totKg}`, `${totKg}kg`, `${totKg} kg`]
       };
     }
     case 1: {
-      const kg = getRandomInt(1, 4);
-      const g = getRandomInt(120, 850);
-      const totG = kg * 1000 + g;
-      return {
-        q: `${kg} kg ${g} g을 g으로 나타내세요.\n${kg} kg ${g} g =`,
-        ans: `${totG}`,
-        type: 'comprehensive',
-        format: 'text',
-        desc: '단위 변환(kg g → g)',
-        answerTemplate: { slots: [{ unit: 'g', answer: `${totG}` }] },
-        acceptedAnswers: [`${totG}`, `${totG}g`]
-      };
-    }
-    case 2: {
-      const kg = getRandomInt(1, 5);
-      const g = getRandomInt(120, 850);
-      const totG = kg * 1000 + g;
-      const ansStr = `${kg} kg ${g} g`;
-      return {
-        q: `${totG} g을 kg과 g으로 나타내세요.\n${totG} g =`,
-        ans: ansStr,
-        type: 'comprehensive',
-        format: 'text',
-        desc: '단위 변환(g → kg g)',
-        answerTemplate: {
-          slots: [
-            { unit: 'kg', answer: `${kg}` },
-            { unit: 'g', answer: `${g}` }
-          ]
-        },
-        acceptedAnswers: [ansStr, `${kg}, ${g}`, `${kg},${g}`, `${kg}kg ${g}g`]
-      };
-    }
-    case 3: {
-      const t = getRandomInt(2, 6);
-      const kg = t * 1000;
-      return {
-        q: `${t} t을 kg으로 나타내세요.\n${t} t =`,
-        ans: `${kg}`,
-        type: 'comprehensive',
-        format: 'text',
-        desc: '단위 변환(t → kg)',
-        answerTemplate: { slots: [{ unit: 'kg', answer: `${kg}` }] },
-        acceptedAnswers: [`${kg}`, `${kg}kg`]
-      };
-    }
-    case 4: {
-      const t = getRandomInt(1, 4);
-      const kg = getRandomInt(100, 900);
+      // kg → t kg (예: 2300kg = □t □kg)
+      const t = getRandomInt(1, 5);
+      const kg = pickMinorUnitValue();
       const totKg = t * 1000 + kg;
-      const ansStr = `${t} t ${kg} kg`;
+      const ansStr = `${t}t ${kg}kg`;
       return {
-        q: `${totKg} kg을 t과 kg으로 나타내세요.\n${totKg} kg =`,
+        q: `${totKg}kg = □t □kg`,
         ans: ansStr,
         type: 'comprehensive',
         format: 'text',
@@ -1342,43 +1305,68 @@ function genConversionQuestion(typeIdx: number): RawCapacityWeightQuestion {
             { unit: 'kg', answer: `${kg}` }
           ]
         },
-        acceptedAnswers: [ansStr, `${t}, ${kg}`, `${t},${kg}`, `${t}t ${kg}kg`]
+        acceptedAnswers: [ansStr, `${t} t ${kg} kg`, `${t}, ${kg}`, `${t},${kg}`]
       };
     }
-    case 5: {
-      const l = getRandomInt(2, 8);
-      const ml = l * 1000;
+    case 2: {
+      // kg g → g (예: 2kg 450g = □g)
+      const kg = getRandomInt(1, 5);
+      const g = pickMinorUnitValue();
+      const totG = kg * 1000 + g;
       return {
-        q: `${l} L를 mL로 나타내세요.\n${l} L =`,
-        ans: `${ml}`,
+        q: `${kg}kg ${g}g = □g`,
+        ans: `${totG}g`,
         type: 'comprehensive',
         format: 'text',
-        desc: '단위 변환(L → mL)',
-        answerTemplate: { slots: [{ unit: 'mL', answer: `${ml}` }] },
-        acceptedAnswers: [`${ml}`, `${ml}mL`, `${ml}ml`]
+        desc: '단위 변환(kg g → g)',
+        answerTemplate: { slots: [{ unit: 'g', answer: `${totG}` }] },
+        acceptedAnswers: [`${totG}`, `${totG}g`, `${totG} g`]
       };
     }
-    case 6: {
-      const l = getRandomInt(1, 4);
-      const ml = getRandomInt(150, 850);
+    case 3: {
+      // g → kg g (예: 3450g = □kg □g)
+      const kg = getRandomInt(1, 5);
+      const g = pickMinorUnitValue();
+      const totG = kg * 1000 + g;
+      const ansStr = `${kg}kg ${g}g`;
+      return {
+        q: `${totG}g = □kg □g`,
+        ans: ansStr,
+        type: 'comprehensive',
+        format: 'text',
+        desc: '단위 변환(g → kg g)',
+        answerTemplate: {
+          slots: [
+            { unit: 'kg', answer: `${kg}` },
+            { unit: 'g', answer: `${g}` }
+          ]
+        },
+        acceptedAnswers: [ansStr, `${kg} kg ${g} g`, `${kg}, ${g}`, `${kg},${g}`]
+      };
+    }
+    case 4: {
+      // L mL → mL (예: 2L 350mL = □mL)
+      const l = getRandomInt(1, 5);
+      const ml = pickMinorUnitValue();
       const totMl = l * 1000 + ml;
       return {
-        q: `${l} L ${ml} mL를 mL로 나타내세요.\n${l} L ${ml} mL =`,
-        ans: `${totMl}`,
+        q: `${l}L ${ml}mL = □mL`,
+        ans: `${totMl}mL`,
         type: 'comprehensive',
         format: 'text',
         desc: '단위 변환(L mL → mL)',
         answerTemplate: { slots: [{ unit: 'mL', answer: `${totMl}` }] },
-        acceptedAnswers: [`${totMl}`, `${totMl}mL`, `${totMl}ml`]
+        acceptedAnswers: [`${totMl}`, `${totMl}mL`, `${totMl} mL`, `${totMl}ml`]
       };
     }
-    default: {
+    case 5: {
+      // mL → L mL (예: 4250mL = □L □mL)
       const l = getRandomInt(1, 5);
-      const ml = getRandomInt(150, 850);
+      const ml = pickMinorUnitValue();
       const totMl = l * 1000 + ml;
-      const ansStr = `${l} L ${ml} mL`;
+      const ansStr = `${l}L ${ml}mL`;
       return {
-        q: `${totMl} mL를 L와 mL로 나타내세요.\n${totMl} mL =`,
+        q: `${totMl}mL = □L □mL`,
         ans: ansStr,
         type: 'comprehensive',
         format: 'text',
@@ -1389,7 +1377,82 @@ function genConversionQuestion(typeIdx: number): RawCapacityWeightQuestion {
             { unit: 'mL', answer: `${ml}` }
           ]
         },
-        acceptedAnswers: [ansStr, `${l}, ${ml}`, `${l},${ml}`, `${l}L ${ml}mL`, `${l}L${ml}mL`]
+        acceptedAnswers: [ansStr, `${l} L ${ml} mL`, `${l}, ${ml}`, `${l},${ml}`]
+      };
+    }
+    case 6: {
+      // t ↔ kg (단일 단위: 4t = □kg 또는 4000kg = □t)
+      const t = getRandomInt(2, 8);
+      const kg = t * 1000;
+      if (Math.random() < 0.5) {
+        return {
+          q: `${t}t = □kg`,
+          ans: `${kg}kg`,
+          type: 'comprehensive',
+          format: 'text',
+          desc: '단위 변환(t → kg)',
+          answerTemplate: { slots: [{ unit: 'kg', answer: `${kg}` }] },
+          acceptedAnswers: [`${kg}`, `${kg}kg`, `${kg} kg`]
+        };
+      }
+      return {
+        q: `${kg}kg = □t`,
+        ans: `${t}t`,
+        type: 'comprehensive',
+        format: 'text',
+        desc: '단위 변환(kg → t)',
+        answerTemplate: { slots: [{ unit: 't', answer: `${t}` }] },
+        acceptedAnswers: [`${t}`, `${t}t`, `${t} t`]
+      };
+    }
+    case 7: {
+      // kg ↔ g (단일 단위: 5kg = □g 또는 5000g = □kg)
+      const kg = getRandomInt(2, 8);
+      const g = kg * 1000;
+      if (Math.random() < 0.5) {
+        return {
+          q: `${kg}kg = □g`,
+          ans: `${g}g`,
+          type: 'comprehensive',
+          format: 'text',
+          desc: '단위 변환(kg → g)',
+          answerTemplate: { slots: [{ unit: 'g', answer: `${g}` }] },
+          acceptedAnswers: [`${g}`, `${g}g`, `${g} g`]
+        };
+      }
+      return {
+        q: `${g}g = □kg`,
+        ans: `${kg}kg`,
+        type: 'comprehensive',
+        format: 'text',
+        desc: '단위 변환(g → kg)',
+        answerTemplate: { slots: [{ unit: 'kg', answer: `${kg}` }] },
+        acceptedAnswers: [`${kg}`, `${kg}kg`, `${kg} kg`]
+      };
+    }
+    default: {
+      // L ↔ mL (단일 단위: 3L = □mL 또는 3000mL = □L)
+      const l = getRandomInt(2, 8);
+      const ml = l * 1000;
+      if (Math.random() < 0.5) {
+        return {
+          q: `${l}L = □mL`,
+          ans: `${ml}mL`,
+          type: 'comprehensive',
+          format: 'text',
+          desc: '단위 변환(L → mL)',
+          answerTemplate: { slots: [{ unit: 'mL', answer: `${ml}` }] },
+          acceptedAnswers: [`${ml}`, `${ml}mL`, `${ml} mL`, `${ml}ml`]
+        };
+      }
+      return {
+        q: `${ml}mL = □L`,
+        ans: `${l}L`,
+        type: 'comprehensive',
+        format: 'text',
+        desc: '단위 변환(mL → L)',
+        answerTemplate: { slots: [{ unit: 'L', answer: `${l}` }] },
+        acceptedAnswers: [`${l}`, `${l}L`, `${l} L`, `${l}l`]
       };
     }
   }
@@ -1645,9 +1708,14 @@ export function generateComprehensiveQuestions(levelId: number): RawCapacityWeig
     // 10번: <도전> 받아내림 뺄셈 세로셈
     pushUnique(genBorrowCapacitySub);
   } else if (levelId === 11) {
-    // 11단계: 들이와 무게 단위 변환 종합 (2번 10번 문항 형식의 가로 빈칸 네모)
-    for (let i = 0; i < 9; i++) {
-      pushUnique(() => genConversionQuestion(i));
+    // 11단계: 들이와 무게 단위 변환 종합 (9문항 3×3 · t/kg, kg/g, L/mL 전 단위 혼합)
+    const firstType = pickRandom([0, 1, 2, 3]);
+    const restTypes = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+      .filter(t => t !== firstType)
+      .sort(() => Math.random() - 0.5);
+    const orderedTypes = [firstType, ...restTypes];
+    for (const typeIdx of orderedTypes) {
+      pushUnique(() => genConversionQuestion(typeIdx));
     }
   } else {
     // 12단계: 5단원 들이와 무게 종합 (9문항 3×3)
@@ -1688,12 +1756,12 @@ export function generateComprehensiveQuestions(levelId: number): RawCapacityWeig
         descPrefix: '들이',
       })
     );
-    // 5번: 무게 단위 변환 (g -> kg g)
-    pushUnique(() => genConversionQuestion(2));
-    // 6번: 들이 단위 변환 (mL -> L mL)
-    pushUnique(() => genConversionQuestion(7));
-    // 7번: 무게/들이 단위 변환 (t -> kg 또는 kg g -> g)
-    pushUnique(() => (Math.random() < 0.5 ? genConversionQuestion(3) : genConversionQuestion(1)));
+    // 5번: 무게 단위 변환 (t ↔ kg)
+    pushUnique(() => genConversionQuestion(pickRandom([0, 1, 6])));
+    // 6번: 무게 단위 변환 (kg ↔ g)
+    pushUnique(() => genConversionQuestion(pickRandom([2, 3, 7])));
+    // 7번: 들이 단위 변환 (L ↔ mL)
+    pushUnique(() => genConversionQuestion(pickRandom([4, 5, 8])));
     // 8번: <도전> 받아올림 덧셈 세로셈 (무게/들이)
     pushUnique(() => (Math.random() < 0.5 ? genCarryWeightAdd() : genCarryCapacityAdd()));
     // 9번: <도전> 받아내림 뺄셈 세로셈 (무게/들이)

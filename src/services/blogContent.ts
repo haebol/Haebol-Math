@@ -11,6 +11,12 @@ import { BlogPostPayload, UnitPedagogyGuide } from './blog/types';
 import { BLOG_GUIDES_G1_2 } from './blog/g1_2';
 import { BLOG_GUIDES_G3_4 } from './blog/g3_4';
 import { BLOG_GUIDES_G5_6 } from './blog/g5_6';
+import {
+  buildVacationCoverToc,
+  getDefaultVacationStepIds,
+  resolveVacationBundleItems,
+} from './vacationBundle';
+import { getSemesterSummaryGuide } from './semesterSummary';
 
 export type { BlogPostPayload };
 
@@ -104,25 +110,25 @@ export function buildIntroBlogPost(): BlogPostPayload {
       '• [특화] : 여러 반을 지도하며 아이들이 유독 많이 헷갈리거나 공통 오개념을 보이는 구간만 따로 모아 집중 훈련할 수 있게 만들었습니다.',
       '• [종합] : 단원평가·수행평가 전 단원 전체를 9문항(3×3)으로 한눈에 훑어보는 마무리 점검지입니다.',
     ]),
-    formatSection('🌙 3. 상황에 맞게 고르는 두 가지 버전', [
-      '1) 누적연산 버전 : 선수학습 → 누적복습 → 오늘목표 3단 구성으로, 이전 연산까지 빠짐없이 연결하고 싶을 때 추천합니다.\n2) 반복연산 버전 : 오늘 목표 유형만 10문항 집중 반복해 손에 익히고 싶을 때 활용하세요.',
+    formatSection('🌙 3. 상황에 맞게 고르는 학습지 라인업 (초등 1~6학년 전 12학기 71단원)', [
+      '1) 누적연산 버전 : 선수학습 → 누적복습 → 오늘목표 3단 구성으로, 이전 연산까지 빠짐없이 연결하고 싶을 때 추천합니다.\n2) 반복연산 버전 : 오늘 목표 유형만 10문항 집중 반복해 손에 익히고 싶을 때 활용하세요.\n3) 방학연산 묶음 : 학기 핵심 [종합] 차시만 엄선해 잉크 절약 흰색 표지 + 1번 대표 예시풀이 + 한 장 압축 정답지로 묶은 방학 특강용 문제집입니다.\n4) 학기 핵심 총정리표 & 총괄 평가 : 한 학기 전 단원의 핵심 개념·예시·주의 함정을 A4 1장에 정리하고, 전 단원 균형 9문항(3×3) 총괄 학습지로 마무리합니다.',
       '웹에서 [새로] 버튼만 누르면 숫자가 매번 바뀌어 무한대로 연습할 수 있고, 바로 A4 1장으로 깔끔하게 인쇄할 수 있습니다.',
     ]),
     formatSection('🌙 4. 해볼수학 바로가기', [
       '해볼 통합 허브 : https://haebol.com\n해볼수학 바로가기 : https://math.haebol.com',
-      '잊어도 괜찮아, 매일 다시 만나니까.\n앞으로 학년별·단원별 무료 PDF 학습지도 꾸준히 나누어 드리겠습니다. 필요한 단원이 있다면 댓글로 편하게 남겨 주세요 :)',
+      '잊어도 괜찮아, 매일 다시 만나니까.\n앞으로 학년별·단원별 무료 PDF 학습지부터 방학연산 묶음, 학기 핵심 총정리표까지 꾸준히 나누어 드리겠습니다. 필요한 단원이 있다면 댓글로 편하게 남겨 주세요 :)',
     ]),
     CONCEPT_CARD_NOTICE_FOOTER,
   ]);
 
   const hashtags =
-    '#해볼수학 #초등연산 #초등수학무료학습지 #누적연산 #반복연산 #기초학력 #수학협력강사 #무료프린트학습지 #스몰스텝연산 #haebol';
+    '#해볼수학 #초등연산 #초등수학무료학습지 #누적연산 #반복연산 #방학연산 #학기총정리 #기초학력 #수학협력강사 #무료프린트학습지 #스몰스텝연산 #haebol';
 
   return { title, body, hashtags };
 }
 
 /**
- * 전 학년·전 단원(32개 단원) 맞춤 현장 발문팁·지도팁·차별화 특징 문구 데이터베이스
+ * 전 학년·전 단원(71개 단원) 맞춤 현장 발문팁·지도팁·차별화 특징 문구 데이터베이스
  * (학년군별 모듈 src/services/blog/{g1_2,g3_4,g5_6}.ts 병합)
  */
 const UNIT_PEDAGOGY_GUIDES: Record<string, UnitPedagogyGuide> = {
@@ -176,10 +182,10 @@ export function buildUnitBlogPost(params: {
 
   const seedBase = `${gradeTerm}::${unit.id}::${mode}`;
 
-  // 1. 제목 형식 통일 (샘플 2개와 100% 동일 규칙)
+  // 1. 제목 형식 통일 (기초학력 표기 제외, 누적연산 / 반복연산 명확히 구분)
   const title = isCumulative
-    ? `[해볼수학] ${unitDisplayTitle} 무료 연산 학습지 PDF (기초학력, 누적연산)`
-    : `[해볼수학] ${unitDisplayTitle} 무료 연산 학습지 PDF (반복연산, 기초학력)`;
+    ? `[해볼수학] ${unitDisplayTitle} 무료 연산 학습지 PDF (누적연산)`
+    : `[해볼수학] ${unitDisplayTitle} 무료 연산 학습지 PDF (반복연산)`;
 
   // 2. 차시 목록 (깔끔한 1줄 1차시, 불필요한 앞번호 중복 제거)
   const stepListText = unit.steps
@@ -340,7 +346,36 @@ export function buildUnitBlogPost(params: {
     ? `같은 유형을 다른 숫자로 무한 생성해 인쇄하고 싶으시다면 해볼수학 웹(https://math.haebol.com)에서 바로 이용해 보세요.\n해볼수학 활용법 자세히 보기 : ${introPostUrl.trim()}`
     : `같은 유형을 숫자를 바꿔 무한 생성·인쇄하고 싶으시다면 해볼수학 웹(https://math.haebol.com)에서 무료로 바로 이용하실 수 있습니다.`;
 
-  const downloadSection = formatSection(downloadHeading, [downloadNote, webGuideLine]);
+  // 자연수·소수 순수 사칙연산(+ - × ÷) 전 단원: 제이맨 점프 풀이 영상 QR 안내
+  const PURE_ARITHMETIC_VIDEO_UNIT_KEYS = new Set([
+    '1-1::3', // 3. 덧셈과 뺄셈
+    '1-2::2', // 2. 덧셈과 뺄셈(1)
+    '1-2::4', // 4. 덧셈과 뺄셈(2)
+    '1-2::6', // 6. 덧셈과 뺄셈(3)
+    '2-1::3', // 3. 덧셈과 뺄셈
+    '3-1::1', // 1. 덧셈과 뺄셈
+    '3-1::3', // 3. 나눗셈
+    '3-1::4', // 4. 곱셈
+    '3-2::1', // 1. 곱셈
+    '3-2::2', // 2. 나눗셈
+    '4-1::3', // 3. 곱셈과 나눗셈
+    '4-2::3', // 3. 소수의 덧셈과 뺄셈
+    '5-1::1', // 1. 자연수의 혼합 계산
+    '5-2::4', // 4. 소수의 곱셈
+    '6-1::3', // 3. 소수의 나눗셈
+    '6-2::2', // 2. 소수의 나눗셈
+  ]);
+  const jmanVideoDeepLink = `https://jm.haebol.com/?grade=${gradeTerm}&unit=${unit.id}`;
+  const jmanVideoGuideLine = PURE_ARITHMETIC_VIDEO_UNIT_KEYS.has(`${gradeTerm}::${unit.id}`)
+    ? conceptSheet
+      ? `🎬 개념 한 장과 개념 카드에는 제이맨이 슈퍼마리오처럼 자리 사이를 점프하며 계산 과정을 풀어 나가는 [영상 QR]이 함께 수록되어 있습니다.\n종이 풀이만으로 헷갈릴 때 QR을 찍거나 제이맨수학(${jmanVideoDeepLink})에서 계산 과정을 영상으로 바로 확인해 보세요!`
+      : `🎬 자연수·소수 순수 연산 단원의 개념 카드와 개념 한 장에는 제이맨이 슈퍼마리오처럼 점프하며 계산 과정을 풀어 나가는 [영상 QR]이 함께 제공될 예정입니다.\n계산 과정을 영상으로 먼저 보고 싶다면 제이맨수학(${jmanVideoDeepLink})에서 바로 확인하실 수 있습니다.`
+    : '';
+
+  const downloadSection = formatSection(
+    downloadHeading,
+    [downloadNote, webGuideLine, jmanVideoGuideLine].filter(Boolean)
+  );
 
   // 8. 현장 지도 포인트 섹션 (누적연산은 발문 중심, 반복연산은 지도·습관 중심으로 차별화)
   const pedagogyHeading = isCumulative
@@ -395,6 +430,204 @@ export function buildUnitBlogPost(params: {
     '#수학협력강사',
   ];
   const hashtags = Array.from(new Set([...guide.tags, ...baseTags])).join(' ');
+
+  return { title, body, hashtags };
+}
+
+/**
+ * 3번 챕터: 학기별 방학연산 묶음 무료 PDF 블로그 공유글 생성기 (전 12학기)
+ */
+export function buildVacationBlogPost(params: {
+  gradeTerm: string;
+  introPostUrl: string;
+}): BlogPostPayload {
+  const { gradeTerm, introPostUrl } = params;
+  const gradeLabel = getGradeTermKorean(gradeTerm);
+  const [gradeNum, termNum] = gradeTerm.split('-');
+  const seasonLabel = termNum === '1' ? '여름방학' : '겨울방학 · 봄방학';
+  const defaultIds = getDefaultVacationStepIds(gradeTerm);
+  const items = resolveVacationBundleItems(gradeTerm, defaultIds);
+  const tocGroups = buildVacationCoverToc(items);
+  const sheetCount = items.length;
+  const seedBase = `vacation::${gradeTerm}`;
+
+  const title = `[해볼수학] ${gradeLabel} 방학연산 묶음 무료 PDF (표지 + 핵심 ${sheetCount}장 + 1장 정답지)`;
+
+  const pdfFileName = `해볼수학_${gradeTerm}_방학연산_묶음(표지+${sheetCount}장+정답지).pdf`;
+
+  const greeting = pickVariant(`${seedBase}:greet`, [
+    '안녕하세요, 해볼입니다 :)',
+    '안녕하세요, 해볼수학입니다 :)',
+    '반갑습니다, 해볼입니다 :)',
+  ]);
+
+  const introParagraph = pickVariant(`${seedBase}:intro`, [
+    `${seasonLabel}을 맞아 ${gradeLabel} 핵심 연산만 꼭 골라 묶은 [방학연산 묶음] 무료 PDF를 나누어 드립니다.\n두꺼운 문제집을 끝까지 못 풀고 지치는 대신, 꼭 챙겨야 할 단원 핵심만 ${sheetCount}장으로 압축해 방학 동안 가볍게 완주할 수 있도록 구성했습니다.`,
+    `방학 때 지난 학기 연산이 흔들리지 않도록 ${gradeLabel} 핵심 연산 종합 차시만 엄선해 총 ${sheetCount}장짜리 방학연산 문제집으로 묶어 보았습니다.\n표지부터 본문 ${sheetCount}장, 한 장 압축 정답지까지 PDF 한 파일로 바로 출력해 쓰실 수 있습니다.`,
+    `${gradeLabel}에서 기초학력 학생에게 "이것만큼은 꼭 잡고 넘어가자!" 싶은 핵심 연산만 추려 ${sheetCount}장 분량의 방학연산 묶음 PDF를 준비했습니다.\n가정에서도, 방학 특강 교실에서도 부담 없이 한 권으로 완주해 보세요.`,
+  ]);
+
+  const tocLines = tocGroups
+    .map(group => {
+      const pageSpan =
+        group.startPage === group.endPage
+          ? `${group.startPage}쪽`
+          : `${group.startPage}~${group.endPage}쪽`;
+      return `• ${group.unitShortName} (${pageSpan}) : ${group.stepLabels.join(' / ')}`;
+    })
+    .join('\n');
+
+  const recommendedDays = sheetCount <= 10 ? '1~2주(하루 1장)' : '2~3주(하루 1~2장)';
+
+  const featureSection = formatSection('🌙 해볼 방학연산 묶음, 이렇게 다릅니다', [
+    `1) 꼭 필요한 핵심 연산 [종합]만 엄선 (${sheetCount}장)\n모든 세부 차시를 무작정 늘리지 않고, 현장에서 기초학력 학생에게 꼭 한 장씩 뽑아 주고 싶은 핵심 연산 종합 차시만 담았습니다. (도형·자료 등 비연산 단원은 기본 제외해 연산 집중도를 높였습니다.)`,
+    `2) A4 한 장 9문항(3×3) + 1번 대표 예시풀이\n빽빽한 문제 대신 넉넉한 풀이 여백으로 9문항을 배치했고, 1번 문항은 가장 헷갈리기 쉬운 핵심 유형의 대표 예시풀이로 두어 아이 스스로 풀이 흐름을 보며 해결할 수 있습니다.`,
+    `3) 잉크 절약 흰색 표지 & 한 장 압축 정답지\n가정·학교 프린터 잉크 부담을 줄이도록 표지는 깔끔한 흰색 바탕에 상단 포인트 배너만 살렸고, 정답지는 불필요한 박스 없이 전체 ${sheetCount}장 분량이 A4 딱 1장 안에 깔끔하게 인쇄되도록 압축했습니다.`,
+  ]);
+
+  const tocSection = formatSection(
+    `🌙 ${gradeLabel} 방학연산 수록 목차 (표지 + 본문 ${sheetCount}장 + 1장 정답지)`,
+    [
+      tocLines,
+      '[사진 2: 잉크 절약 표지 · 본문 3×3 학습지 · 1장 압축 정답지 미리보기]',
+    ]
+  );
+
+  const routineSection = formatSection('🌙 방학 기간 추천 활용 루틴', [
+    `• 권장 완주 기간 : ${recommendedDays} — 하루에 딱 1장(또는 2장)씩, 정해진 시간에 가볍게 푸는 것이 핵심입니다.\n• 스스로 점검하기 : 1번 대표 예시풀이를 눈으로 한 번 따라 읽은 뒤 2~9번을 풀면 혼자서도 막힘이 크게 줄어듭니다.\n• 취약 단원 보강 : 틀린 문제가 3개 이상 나온 쪽이 있다면, 해볼수학 웹에서 해당 단원 [누적연산] 또는 [반복연산]을 1~2장 더 출력해 보강해 주세요.`,
+  ]);
+
+  const webGuideLine = introPostUrl.trim()
+    ? `방학 묶음 외에 단원별 무한 생성 학습지가 필요하시다면 해볼수학 웹(https://math.haebol.com)에서 무료로 바로 출력해 보세요.\n해볼수학 활용법 자세히 보기 : ${introPostUrl.trim()}`
+    : `단원별 세부 차시 학습지를 숫자를 바꿔 무한 생성하고 싶으시다면 해볼수학 웹(https://math.haebol.com)에서 무료로 바로 이용하실 수 있습니다.`;
+
+  const downloadSection = formatSection('🌙 무료 방학연산 PDF 다운로드', [
+    `[첨부파일: ${pdfFileName}]\n표지 1장 + 핵심 연산 본문 ${sheetCount}장 + 한 장 압축 정답지가 한 파일에 모두 들어 있습니다. A4 양면 또는 단면으로 바로 인쇄해 제본·클립으로 묶어 사용해 보세요.`,
+    webGuideLine,
+  ]);
+
+  const closingBlock = `잊어도 괜찮아, 매일 다시 만나니까.\n이번 ${seasonLabel}, 두꺼운 문제집 부담 대신 하루 한 장 성취감으로 ${gradeLabel} 연산 기초를 탄탄하게 다져 보길 응원합니다.\n도움이 되셨다면 공감과 댓글로 응원해 주세요 :)`;
+
+  const body = joinBlocks([
+    greeting,
+    introParagraph,
+    '[사진 1: 방학연산 묶음 대표 이미지]',
+    featureSection,
+    tocSection,
+    routineSection,
+    downloadSection,
+    closingBlock,
+  ]);
+
+  const hashtags = Array.from(
+    new Set([
+      '#해볼수학',
+      '#방학연산',
+      `#초등${gradeNum}학년수학`,
+      `#${gradeTerm}방학연산`,
+      termNum === '1' ? '#여름방학수학' : '#겨울방학수학',
+      '#초등방학문제집',
+      '#무료PDF학습지',
+      '#기초학력',
+      '#초등연산총복습',
+      '#수학협력강사',
+    ])
+  ).join(' ');
+
+  return { title, body, hashtags };
+}
+
+/**
+ * 4번 챕터: 학기별 핵심 총정리표 & 총괄 9문항 무료 PDF 블로그 공유글 생성기 (전 12학기)
+ */
+export function buildSummaryBlogPost(params: {
+  gradeTerm: string;
+  introPostUrl: string;
+}): BlogPostPayload {
+  const { gradeTerm, introPostUrl } = params;
+  const gradeLabel = getGradeTermKorean(gradeTerm);
+  const [gradeNum, termNum] = gradeTerm.split('-');
+  const guide = getSemesterSummaryGuide(gradeTerm);
+  const unitCount = guide.units.length;
+  const seedBase = `summary::${gradeTerm}`;
+
+  const title = `[해볼수학] ${gradeLabel} 수학 핵심 총정리표 & 총괄 평가 9문항 무료 PDF (전 ${unitCount}단원)`;
+
+  const guidePdfFileName = `해볼수학_${gradeTerm}_핵심_총정리표_A4.pdf`;
+  const evalPdfFileName = `해볼수학_${gradeTerm}_학기총괄학습지_문제.pdf`;
+
+  const greeting = pickVariant(`${seedBase}:greet`, [
+    '안녕하세요, 해볼입니다 :)',
+    '안녕하세요, 해볼수학입니다 :)',
+    '반갑습니다, 해볼입니다 :)',
+  ]);
+
+  const introParagraph = pickVariant(`${seedBase}:intro`, [
+    `오늘은 ${gradeLabel} 전 ${unitCount}개 단원의 핵심 개념을 A4 딱 한 장에 압축한 [핵심 총정리표]와 전 단원을 고루 점검하는 [학기 총괄 평가 9문항] 무료 PDF를 공유합니다.\n${guide.subtitle} 흐름을 한눈에 훑고 학기 마무리를 깔끔하게 점검해 보세요.`,
+    `한 학기가 끝나갈 때면 "우리 아이가 이번 학기에서 어떤 단원이 약한지 한 번에 보고 싶다"는 말씀을 자주 듣습니다.\n그래서 ${gradeLabel} 전 ${unitCount}단원의 핵심 개념·대표 예시·주의 함정을 A4 1장으로 정리한 총정리표와 3×3 총괄 학습지를 세트로 준비했습니다.`,
+    `${gradeLabel} 전체 단원을 한눈에 복습할 수 있는 [A4 1장 핵심 총정리표] + [전 단원 총괄 평가 9문항] 무료 PDF를 나누어 드립니다.\n기말·성취도 평가 대비나 새 학기 전 지난 학기 진단용으로 아주 요긴하게 활용하실 수 있습니다.`,
+  ]);
+
+  const unitSummaryLines = guide.units
+    .map(
+      u =>
+        `• ${u.unitId}단원 ${u.title} [${u.strand}]\n  - 핵심 : ${u.keyConcepts}\n  - 주의 : ${u.watchOut}`
+    )
+    .join('\n');
+
+  const structureSection = formatSection('🌙 2종 세트 구성 안내 (개념 1장 + 총괄 평가 1장)', [
+    `① A4 1장 핵심 총정리표 (전 ${unitCount}단원)\n각 단원마다 [핵심 개념·공식] · [대표 예시] · [자주 틀리는 함정] 3가지를 한눈에 들어오도록 정리했습니다. 잉크를 아끼는 깔끔한 흰색 배경으로 출력해 파일철 맨 앞이나 책상 앞에 붙여 두고 수시로 꺼내 보기 좋습니다.`,
+    `② 학기 총괄 평가 학습지 (3×3 총 9문항)\n${gradeLabel}의 모든 단원(${unitCount}개 단원)에서 핵심 대표 문항을 균형 있게 배분해 A4 한 장 9문항으로 구성했습니다. 단원 이름 배지가 문항마다 표시되어 있어 채점 직후 어느 단원을 보강해야 할지 바로 눈에 보입니다.`,
+  ]);
+
+  const highlightsSection = formatSection(
+    `🌙 ${gradeLabel} 전 ${unitCount}단원 핵심 정리 미리보기`,
+    [
+      unitSummaryLines,
+      '[사진 2: A4 1장 핵심 총정리표 및 3×3 학기 총괄 학습지 미리보기]',
+    ]
+  );
+
+  const tipsSection = formatSection('🌙 가정 · 교실 활용 팁', [
+    `• 시험·방학 전 10분 복습 : 먼저 총정리표에서 각 단원의 '주의 함정' 줄만 아이와 함께 소리 내어 읽어 본 뒤 총괄 평가 9문항을 풀어 보세요.\n• 취약 단원 즉시 처방 : 총괄 학습지에서 틀린 문항의 단원 번호를 확인하고, 해당 단원만 해볼수학 누적연산/반복연산으로 2~3장 집중 보강하면 가장 효율적입니다.\n• 새 학기 진단평가용 : 다음 학기 시작 전에 이전 학기 총괄 평가 1장을 풀어 보면 선수학습 결손을 미리 잡아낼 수 있습니다.`,
+  ]);
+
+  const webGuideLine = introPostUrl.trim()
+    ? `취약한 단원을 발견하셨다면 해볼수학 웹(https://math.haebol.com)에서 해당 단원 학습지를 무료로 무한 생성해 인쇄하실 수 있습니다.\n해볼수학 활용법 자세히 보기 : ${introPostUrl.trim()}`
+    : `총괄 평가 후 보강이 필요한 단원은 해볼수학 웹(https://math.haebol.com)에서 숫자를 바꿔 무한 출력해 연습하실 수 있습니다.`;
+
+  const downloadSection = formatSection('🌙 무료 PDF 다운로드 (총정리표 + 총괄 평가)', [
+    `[첨부파일 1: ${guidePdfFileName}]\n[첨부파일 2: ${evalPdfFileName}]\n두 파일 모두 A4 1장 규격으로 별도 편집 없이 바로 인쇄해 사용하실 수 있습니다.`,
+    webGuideLine,
+  ]);
+
+  const closingBlock = `잊어도 괜찮아, 매일 다시 만나니까.\n한 학기 동안 열심히 달려온 아이들이 ${gradeLabel} 전체 흐름을 스스로 정리하며 "나도 다 배웠구나!" 하는 뿌듯함을 느끼길 응원합니다.\n자료가 도움이 되셨다면 공감과 댓글로 응원해 주세요 :)`;
+
+  const body = joinBlocks([
+    greeting,
+    introParagraph,
+    '[사진 1: 학기 핵심 총정리표 대표 이미지]',
+    structureSection,
+    highlightsSection,
+    tipsSection,
+    downloadSection,
+    closingBlock,
+  ]);
+
+  const hashtags = Array.from(
+    new Set([
+      '#해볼수학',
+      '#초등수학총정리',
+      '#학기총정리표',
+      `#초등${gradeNum}학년${termNum}학기수학`,
+      `#${gradeTerm}수학총정리`,
+      '#초등수학개념정리',
+      '#단원요약표',
+      '#기말평가대비',
+      '#기초학력진단',
+      '#무료PDF학습지',
+    ])
+  ).join(' ');
 
   return { title, body, hashtags };
 }

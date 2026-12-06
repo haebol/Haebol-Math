@@ -50,3 +50,27 @@ export function iGa(value: number | string): '이' | '가' {
 export function gwaWa(value: number | string): '과' | '와' {
   return hasBatchim(value) ? '과' : '와';
 }
+
+/**
+ * Returns Korean instrumental/directional particle '로' or '으로'.
+ * In Korean grammar, words with no batchim OR with ㄹ batchim take '로',
+ * and all other batchim take '으로'.
+ * - Digits: 0(영/십/백/천), 3(삼), 6(육) -> '으로'
+ * - Digits: 1(일: ㄹ), 2(이), 4(사), 5(오), 7(칠: ㄹ), 8(팔: ㄹ), 9(구) -> '로'
+ */
+export function roEuro(value: number | string): '로' | '으로' {
+  const str = String(value).trim();
+  if (!str) return '로';
+  const lastDigitMatch = str.match(/(\d)\s*$/);
+  if (lastDigitMatch) {
+    const digit = Number(lastDigitMatch[1]);
+    return digit === 0 || digit === 3 || digit === 6 ? '으로' : '로';
+  }
+  const lastChar = str[str.length - 1];
+  const code = lastChar.charCodeAt(0);
+  if (code >= 0xac00 && code <= 0xd7a3) {
+    const jong = (code - 0xac00) % 28;
+    return jong === 0 || jong === 8 ? '로' : '으로';
+  }
+  return '로';
+}

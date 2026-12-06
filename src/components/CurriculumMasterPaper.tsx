@@ -31,32 +31,70 @@ type StrandFilter = 'all' | CurriculumStrand;
 
 const STRAND_STYLES: Record<
   CurriculumStrand,
-  { text: string; border: string; bg: string; dot: string }
+  { short: string; text: string; border: string; bg: string; dot: string }
 > = {
   연산: {
+    short: '연',
     text: 'text-[#1D4ED8]',
     border: 'border-[#BFDBFE]',
     bg: 'bg-[#EFF6FF]',
     dot: 'bg-[#2563EB]',
   },
   도형: {
+    short: '도',
     text: 'text-[#7C3AED]',
     border: 'border-[#DDD6FE]',
     bg: 'bg-[#F5F3FF]',
     dot: 'bg-[#7C3AED]',
   },
   측정: {
+    short: '측',
     text: 'text-[#B45309]',
     border: 'border-[#FDE68A]',
     bg: 'bg-[#FFFBEB]',
     dot: 'bg-[#D97706]',
   },
   기타: {
+    short: '기',
     text: 'text-[#475569]',
     border: 'border-[#CBD5E1]',
     bg: 'bg-[#F8FAFC]',
     dot: 'bg-[#64748B]',
   },
+};
+
+interface StatusCheckBoxProps {
+  checked: boolean;
+  label: string;
+  accent?: 'navy' | 'teal';
+}
+
+/**
+ * Code-verified status checkbox (read-only indicator synchronized directly with
+ * built modules in conceptSheets.ts, i18n.tsx, vacationBundle.ts, and masterCurriculum.ts).
+ */
+const StatusCheckBox: React.FC<StatusCheckBoxProps> = ({
+  checked,
+  label,
+  accent = 'navy',
+}) => {
+  const checkedCls =
+    accent === 'teal'
+      ? 'bg-[#0F766E] border-[#0F766E] text-white'
+      : 'bg-[#132B4F] border-[#132B4F] text-white';
+
+  return (
+    <span
+      role="img"
+      aria-label={`${label}: ${checked ? '완료' : '미제작'}`}
+      title={`${label} — ${checked ? '제작 완료' : '미제작'}`}
+      className={`w-[13px] h-[13px] rounded-[2.5px] border inline-flex items-center justify-center align-middle ${
+        checked ? checkedCls : 'bg-white border-[#CBD5E1]'
+      }`}
+    >
+      {checked && <Check className="w-[9.5px] h-[9.5px] stroke-[3.2]" />}
+    </span>
+  );
 };
 
 export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
@@ -223,7 +261,7 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
         <ScaledA4Sheet baseWidth={794}>
           <div
             ref={paperRef}
-            className="worksheet-page flex flex-col justify-between bg-white px-5 py-4 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] text-[#102340]"
+            className="worksheet-page flex flex-col justify-between bg-white px-4 py-4 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] text-[#102340]"
             style={{ minHeight: '1080px' }}
           >
             {/* Paper Header */}
@@ -251,9 +289,9 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                 </div>
               </header>
 
-              {/* Compact 4-Strand Summary Legend Strip */}
-              <div className="flex items-center justify-between py-1.5 mb-2 border-b border-[#E2EAF4] text-[10px]">
-                <div className="flex items-center gap-3">
+              {/* Compact 4-Strand & Auto-Verified Milestone Legend Strip */}
+              <div className="flex items-center justify-between py-1.5 mb-2 border-b border-[#E2EAF4] text-[9.5px]">
+                <div className="flex items-center gap-2">
                   {ALL_STRANDS.map(strand => {
                     const st = STRAND_STYLES[strand];
                     const counts = stats.byStrand[strand];
@@ -263,7 +301,9 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                         className="inline-flex items-center gap-1 font-bold text-[#334155] tabular-nums"
                       >
                         <span className={`w-2 h-2 rounded-full ${st.dot}`} />
-                        <span>{strand}</span>
+                        <span>
+                          {st.short}({strand})
+                        </span>
                         <span className="text-[#64748B] font-semibold">
                           {counts.built}/{counts.total}
                         </span>
@@ -271,115 +311,229 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                     );
                   })}
                 </div>
-                <div className="text-[#64748B] font-semibold">
-                  ✓ 제작완료 (클릭해 바로 검수) · □ 미제작
+                <div className="text-[#475569] font-semibold tabular-nums">
+                  <span className="font-extrabold text-[#132B4F]">개</span>(개념 {stats.conceptCount}/{stats.totalUnits}) ·{' '}
+                  <span className="font-extrabold text-[#132B4F]">영</span>(영문 {stats.englishCount}/{stats.totalUnits}) ·{' '}
+                  <span className="font-extrabold text-[#0F766E]">방</span>(방학 {stats.vacationBookCount}/{stats.totalSemesters}) ·{' '}
+                  <span className="font-extrabold text-[#0F766E]">총</span>(총정리 {stats.summarySheetCount}/{stats.totalSemesters})
                 </div>
               </div>
 
               {/* 2-Column × 6-Row Grade Matrix (Left: 1학기, Right: 2학기) */}
-              <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              <div className="grid grid-cols-2 gap-x-2.5 gap-y-2">
                 {semesters.map(sem => (
                   <div
                     key={sem.gradeTerm}
                     className="border border-[#CBD8EA] rounded-[5px] overflow-hidden bg-white"
                   >
-                    {/* Semester Header Row */}
-                    <div className="px-2.5 py-1 bg-[#F4F7FC] border-b border-[#D8E2F0] flex items-center justify-between">
-                      <span className="text-[11px] font-black text-[#132B4F] tracking-tight">
-                        {sem.label}{' '}
-                        <span className="text-[10px] font-bold text-[#5A708D] tabular-nums">
-                          ({sem.gradeTerm})
-                        </span>
-                      </span>
-                      <span className="text-[10px] font-extrabold tabular-nums">
-                        <span className="text-emerald-700">{sem.builtCount}</span>
-                        <span className="text-[#94A3B8]">/{sem.totalCount}단원</span>
-                        {sem.totalSteps > 0 && (
-                          <span className="text-[#1D4ED8] ml-1">· {sem.totalSteps}차시</span>
-                        )}
-                      </span>
-                    </div>
+                    <table className="w-full table-fixed border-collapse">
+                      <colgroup>
+                        <col />
+                        <col style={{ width: '20px' }} />
+                        <col style={{ width: '22px' }} />
+                        <col style={{ width: '22px' }} />
+                        <col style={{ width: '22px' }} />
+                        <col style={{ width: '22px' }} />
+                        <col style={{ width: '22px' }} />
+                      </colgroup>
 
-                    {/* Unit Rows */}
-                    <div className="divide-y divide-[#F1F5F9]">
-                      {sem.units.map(u => {
-                        const matched = matchesFilter(u);
-                        const st = STRAND_STYLES[u.strand];
-                        const clickable = Boolean(u.isBuilt && onJumpToUnit);
-                        const rowBody = (
-                          <>
-                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                              {u.isBuilt ? (
-                                <span
-                                  className="w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center shrink-0"
-                                  aria-label="제작완료"
-                                >
-                                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      {/* Semester Header + Aligned Column Labels (계 | 차 | 개 | 영 | 방 | 총) */}
+                      <thead>
+                        <tr className="bg-[#F4F7FC] border-b border-[#D8E2F0]">
+                          <th
+                            scope="col"
+                            className="px-2 py-1 text-left font-normal"
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-black text-[#132B4F] tracking-tight whitespace-nowrap">
+                                {sem.label}{' '}
+                                <span className="text-[9.5px] font-bold text-[#5A708D] tabular-nums">
+                                  ({sem.gradeTerm})
                                 </span>
-                              ) : (
-                                <span
-                                  className="w-3.5 h-3.5 rounded-[3px] border border-[#CBD5E1] bg-white inline-block shrink-0"
-                                  aria-label="미제작"
-                                />
-                              )}
-                              <span
-                                className={`text-[10.5px] leading-tight truncate ${
-                                  u.isBuilt
-                                    ? 'font-bold text-[#102340]'
-                                    : 'font-medium text-[#94A3B8]'
-                                }`}
-                              >
-                                {u.unitId}. {u.title}
+                              </span>
+                              <span className="text-[9.5px] font-extrabold tabular-nums whitespace-nowrap">
+                                <span className="text-emerald-700">{sem.builtCount}</span>
+                                <span className="text-[#94A3B8]">/{sem.totalCount}</span>
+                                {sem.totalSteps > 0 && (
+                                  <span className="text-[#1D4ED8] ml-1">· {sem.totalSteps}</span>
+                                )}
                               </span>
                             </div>
+                          </th>
+                          <th
+                            scope="col"
+                            title="계통 (연:연산 · 도:도형 · 측:측정 · 기:기타)"
+                            className="py-1 text-center text-[9px] font-extrabold text-[#475569] border-l border-[#E2EAF4]"
+                          >
+                            계
+                          </th>
+                          <th
+                            scope="col"
+                            title="차시 수"
+                            className="py-1 text-center text-[9px] font-extrabold text-[#475569] border-l border-[#E2EAF4]"
+                          >
+                            차
+                          </th>
+                          <th
+                            scope="col"
+                            title="개념한장 (단원별 자동 점검)"
+                            className="py-1 text-center text-[9px] font-extrabold text-[#132B4F] border-l border-[#E2EAF4]"
+                          >
+                            개
+                          </th>
+                          <th
+                            scope="col"
+                            title="영문판 여부 (단원별 자동 점검)"
+                            className="py-1 text-center text-[9px] font-extrabold text-[#132B4F] border-l border-[#E2EAF4]"
+                          >
+                            영
+                          </th>
+                          <th
+                            scope="col"
+                            title="방학책 (학기별 자동 점검)"
+                            className="py-1 text-center text-[9px] font-extrabold text-[#0F766E] border-l border-[#CBD8EA] bg-[#EDF7F6]"
+                          >
+                            방
+                          </th>
+                          <th
+                            scope="col"
+                            title="총정리표 (학기별 자동 점검)"
+                            className="py-1 text-center text-[9px] font-extrabold text-[#0F766E] border-l border-[#E2EAF4] bg-[#EDF7F6]"
+                          >
+                            총
+                          </th>
+                        </tr>
+                      </thead>
 
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <span
-                                className={`px-1 py-[0.5px] rounded-[3px] border text-[9px] font-bold leading-tight ${st.bg} ${st.border} ${st.text}`}
-                              >
-                                {u.strand}
-                              </span>
-                              <span
-                                className={`w-[36px] text-right text-[9.5px] tabular-nums ${
+                      {/* Unit Rows + Semester-Spanning Checkboxes for 방 & 총 */}
+                      <tbody>
+                        {sem.units.map((u, idx) => {
+                          const matched = matchesFilter(u);
+                          const st = STRAND_STYLES[u.strand];
+                          const clickable = Boolean(u.isBuilt && onJumpToUnit);
+                          const dimClass = hasActiveFilter && !matched ? 'opacity-20' : '';
+
+                          return (
+                            <tr
+                              key={`${u.gradeTerm}-${u.unitId}`}
+                              className={idx > 0 ? 'border-t border-[#F1F5F9]' : ''}
+                            >
+                              {/* Unit Name & Built Checkmark */}
+                              <td className={`p-0 ${dimClass}`}>
+                                {clickable ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onJumpToUnit?.(u.gradeTerm, u.unitId)}
+                                    title={`${sem.label} ${u.unitId}. ${u.title} 검수 화면으로 이동`}
+                                    className="w-full px-1.5 py-[3.5px] flex items-center gap-1.5 text-left hover:bg-[#EAF1FB] transition-colors cursor-pointer"
+                                  >
+                                    <span
+                                      className="w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center shrink-0"
+                                      aria-label="제작완료"
+                                    >
+                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    </span>
+                                    <span className="text-[10.5px] leading-tight font-bold text-[#102340] truncate">
+                                      {u.unitId}. {u.title}
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <div className="px-1.5 py-[3.5px] flex items-center gap-1.5">
+                                    {u.isBuilt ? (
+                                      <span
+                                        className="w-3.5 h-3.5 rounded-[3px] bg-emerald-600 text-white inline-flex items-center justify-center shrink-0"
+                                        aria-label="제작완료"
+                                      >
+                                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                      </span>
+                                    ) : (
+                                      <span
+                                        className="w-3.5 h-3.5 rounded-[3px] border border-[#CBD5E1] bg-white inline-block shrink-0"
+                                        aria-label="미제작"
+                                      />
+                                    )}
+                                    <span
+                                      className={`text-[10.5px] leading-tight truncate ${
+                                        u.isBuilt
+                                          ? 'font-bold text-[#102340]'
+                                          : 'font-medium text-[#94A3B8]'
+                                      }`}
+                                    >
+                                      {u.unitId}. {u.title}
+                                    </span>
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* 계: 1-char Strand Badge */}
+                              <td className={`text-center py-[3px] border-l border-[#F1F5F9] ${dimClass}`}>
+                                <span
+                                  title={u.strand}
+                                  className={`inline-flex items-center justify-center w-[15px] h-[15px] rounded-[3px] border text-[9px] font-extrabold leading-none ${st.bg} ${st.border} ${st.text}`}
+                                >
+                                  {st.short}
+                                </span>
+                              </td>
+
+                              {/* 차: Number-Only Step Count */}
+                              <td
+                                className={`text-center py-[3px] border-l border-[#F1F5F9] text-[10px] tabular-nums ${dimClass} ${
                                   u.isBuilt
                                     ? 'font-extrabold text-[#132B4F]'
                                     : 'font-medium text-[#B0BCCB]'
                                 }`}
                               >
-                                {u.isBuilt ? `${u.stepCount}차시` : '미제작'}
-                              </span>
-                            </div>
-                          </>
-                        );
+                                {u.isBuilt ? u.stepCount : '-'}
+                              </td>
 
-                        if (clickable) {
-                          return (
-                            <button
-                              key={`${u.gradeTerm}-${u.unitId}`}
-                              type="button"
-                              onClick={() => onJumpToUnit?.(u.gradeTerm, u.unitId)}
-                              title={`${sem.label} ${u.unitId}. ${u.title} 검수 화면으로 이동`}
-                              className={`w-full px-2 py-[3.5px] flex items-center justify-between gap-1.5 text-left hover:bg-[#EAF1FB] transition-colors cursor-pointer ${
-                                hasActiveFilter && !matched ? 'opacity-20' : ''
-                              }`}
-                            >
-                              {rowBody}
-                            </button>
+                              {/* 개: Unit-Level Concept Sheet Status */}
+                              <td className={`text-center py-[3px] border-l border-[#F1F5F9] ${dimClass}`}>
+                                <StatusCheckBox
+                                  checked={u.hasConceptSheet}
+                                  label={`${sem.gradeTerm} ${u.unitId}단원 개념한장`}
+                                />
+                              </td>
+
+                              {/* 영: Unit-Level English Edition Status */}
+                              <td className={`text-center py-[3px] border-l border-[#F1F5F9] ${dimClass}`}>
+                                <StatusCheckBox
+                                  checked={u.hasEnglishVersion}
+                                  label={`${sem.gradeTerm} ${u.unitId}단원 영문판`}
+                                />
+                              </td>
+
+                              {/* 방: Semester-Level Vacation Book Status (Merged Across Semester) */}
+                              {idx === 0 && (
+                                <td
+                                  rowSpan={sem.units.length}
+                                  className="text-center align-middle border-l border-[#CBD8EA] bg-[#F8FCFB]"
+                                >
+                                  <StatusCheckBox
+                                    checked={sem.hasVacationBook}
+                                    label={`${sem.label} 방학책`}
+                                    accent="teal"
+                                  />
+                                </td>
+                              )}
+
+                              {/* 총: Semester-Level Summary Sheet Status (Merged Across Semester) */}
+                              {idx === 0 && (
+                                <td
+                                  rowSpan={sem.units.length}
+                                  className="text-center align-middle border-l border-[#E2EAF4] bg-[#F8FCFB]"
+                                >
+                                  <StatusCheckBox
+                                    checked={sem.hasSummarySheet}
+                                    label={`${sem.label} 총정리표`}
+                                    accent="teal"
+                                  />
+                                </td>
+                              )}
+                            </tr>
                           );
-                        }
-
-                        return (
-                          <div
-                            key={`${u.gradeTerm}-${u.unitId}`}
-                            className={`px-2 py-[3.5px] flex items-center justify-between gap-1.5 ${
-                              hasActiveFilter && !matched ? 'opacity-20' : ''
-                            }`}
-                          >
-                            {rowBody}
-                          </div>
-                        );
-                      })}
-                    </div>
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 ))}
               </div>
@@ -388,10 +542,9 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
             {/* Paper Footer */}
             <footer className="mt-2 pt-1.5 border-t border-[#D8E2F0] flex items-center justify-between text-[9.5px] text-[#64748B]">
               <span>
-                전체 {stats.totalUnits}단원 중 {stats.builtUnits}단원 제작 완료 (
-                {Math.round((stats.builtUnits / stats.totalUnits) * 100)}%) · 누적 {stats.totalSteps}차시
+                전체 {stats.totalUnits}단원 중 {stats.builtUnits}단원 완료 ({Math.round((stats.builtUnits / stats.totalUnits) * 100)}%) · 개념한장 {stats.conceptCount} · 영문판 {stats.englishCount} · 방학책 {stats.vacationBookCount}/{stats.totalSemesters} · 총정리표 {stats.summarySheetCount}/{stats.totalSemesters}
               </span>
-              <span>© 해볼수학 (math.haebol.com) · 전 학기 커리큘럼 마스터 현황표</span>
+              <span>© 해볼수학 (math.haebol.com)</span>
             </footer>
           </div>
         </ScaledA4Sheet>

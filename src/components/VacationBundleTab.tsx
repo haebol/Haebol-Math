@@ -44,9 +44,13 @@ import {
   saveSelectedVacationGradeTerm,
   saveVacationBundleConfig,
   VacationBundleConfig,
+  VacationCoverStyleId,
   VacationCoverUnitSummary,
 } from '../services/vacationBundle';
-import { VacationCoverSheet } from './VacationCoverSheet';
+import {
+  VACATION_COVER_STYLES,
+  VacationCoverSheet,
+} from './VacationCoverSheet';
 import { WorksheetView } from './WorksheetView';
 import { AnswerSheetSection, ConsolidatedAnswerSheet } from './ConsolidatedAnswerSheet';
 import { UnitPdfProgress } from './CreatorBlogTab';
@@ -68,6 +72,10 @@ export interface VacationBundleExportPayload {
   gradeTermLabel: string;
   coverTitle: string;
   coverSubtitle: string;
+  coverStyle: VacationCoverStyleId;
+  coverGradeLabel: string;
+  showCoverNameLine: boolean;
+  showCoverJman: boolean;
   includeCover: boolean;
   includeAnswers: boolean;
   tocGroups: VacationCoverUnitSummary[];
@@ -123,7 +131,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
 
   // Left-rail collapsible sections (keeps mobile & PC uncluttered)
   const [pickerOpen, setPickerOpen] = useState<boolean>(true);
-  const [coverEditOpen, setCoverEditOpen] = useState<boolean>(false);
+  const [coverEditOpen, setCoverEditOpen] = useState<boolean>(true);
   const [expandedRegularUnits, setExpandedRegularUnits] = useState<Record<number, boolean>>({});
   const [showExcludedUnits, setShowExcludedUnits] = useState<boolean>(false);
 
@@ -375,6 +383,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
         sheet.target.shortLabel || sheet.target.title
       )}`,
       subLabel: `${sheet.unitShortName} (${idx + 1}쪽)`,
+      pageLabel: `${idx + 1}쪽`,
       answers: sheet.grade2Worksheet
         ? extractGrade2Answers(sheet.grade2Worksheet)
         : sheet.problems.map(p => ({ num: p.id, answerStr: p.answerStr })),
@@ -385,7 +394,11 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
     gradeTerm,
     gradeTermLabel,
     coverTitle: config.coverTitle.trim() || defaultConfig.coverTitle,
-    coverSubtitle: config.coverSubtitle.trim(),
+    coverSubtitle: '',
+    coverStyle: config.coverStyle,
+    coverGradeLabel: config.coverGradeLabel.trim(),
+    showCoverNameLine: config.showCoverNameLine,
+    showCoverJman: config.showCoverJman,
     includeCover: config.includeCover,
     includeAnswers: config.includeAnswers,
     tocGroups,
@@ -880,7 +893,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
             )}
           </section>
 
-          {/* 3. Cover Title & Subtitle Customizer */}
+          {/* 3. Cover Customizer (4 Seasonal/Grade Styles + Grade Label + Title + Name Line) */}
           <section className="bg-white border border-[#D0DCEB] rounded-[6px] overflow-hidden">
             <button
               type="button"
@@ -890,7 +903,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
               <div className="flex items-center gap-1.5">
                 <SlidersHorizontal className="w-4 h-4 text-[#132B4F]" />
                 <span className="text-xs sm:text-[13px] font-extrabold text-[#102340]">
-                  표지 문구 수정
+                  표지 커스텀 (스타일·학년·제목)
                 </span>
               </div>
               {coverEditOpen ? (
@@ -901,42 +914,201 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
             </button>
 
             {coverEditOpen && (
-              <div className="p-4 border-t border-[#E2EAF4] space-y-3">
+              <div className="p-4 border-t border-[#E2EAF4] space-y-4">
+                {/* 4 Cover Style Picker (Winter/Summer x Upper/Lower) */}
                 <div>
-                  <label
-                    htmlFor="vacation-cover-title"
-                    className="block text-[11px] font-bold text-[#3E5573] mb-1"
-                  >
-                    표지 큰 제목
-                  </label>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11.5px] font-extrabold text-[#132B4F]">
+                      표지 스타일 선택 (4종)
+                    </span>
+                    <span className="text-[10.5px] font-medium text-[#64748B]">
+                      겨울·여름 / 저·고학년
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {VACATION_COVER_STYLES.map(style => {
+                      const isActive = config.coverStyle === style.id;
+                      return (
+                        <button
+                          key={style.id}
+                          type="button"
+                          onClick={() => {
+                            setConfig(prev => ({
+                              ...prev,
+                              includeCover: true,
+                              coverStyle: style.id,
+                            }));
+                            setPreviewTarget({ kind: 'cover' });
+                          }}
+                          className={`group text-left rounded-[6px] border p-1.5 transition-all cursor-pointer ${
+                            isActive
+                              ? 'border-[#132B4F] ring-2 ring-[#132B4F]/15 bg-[#F4F8FE]'
+                              : 'border-[#D0DCEB] bg-white hover:border-[#94A3B8]'
+                          }`}
+                        >
+                          <div
+                            className="w-full aspect-[3/4] rounded-[4px] overflow-hidden relative mb-1.5 border border-[#E2E8F0]"
+                            style={{ backgroundImage: style.fallbackGradient }}
+                          >
+                            <img
+                              src={style.imageUrl}
+                              alt={style.name}
+                              referrerPolicy="no-referrer"
+                              draggable={false}
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                            />
+                          </div>
+                          <div className="px-0.5">
+                            <div className="text-[11px] font-extrabold text-[#102340] leading-tight truncate">
+                              {style.name}
+                            </div>
+                            <div className="text-[10px] font-medium text-[#64748B] leading-tight mt-0.5 truncate">
+                              {style.shortDesc}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Selectable Grade Label */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label
+                      htmlFor="vacation-cover-grade"
+                      className="text-[11.5px] font-extrabold text-[#132B4F]"
+                    >
+                      표지 학년 선택
+                    </label>
+                    <span className="text-[10.5px] font-medium text-[#64748B]">
+                      표시 안 함 또는 직접 입력 가능
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    {[
+                      { label: '표시 안 함', value: '' },
+                      { label: gradeTermLabel, value: gradeTermLabel },
+                      { label: '1학년', value: '1학년' },
+                      { label: '2학년', value: '2학년' },
+                      { label: '3학년', value: '3학년' },
+                      { label: '4학년', value: '4학년' },
+                      { label: '5학년', value: '5학년' },
+                      { label: '6학년', value: '6학년' },
+                      { label: '1·2학년', value: '1·2학년' },
+                      { label: '3·4학년', value: '3·4학년' },
+                      { label: '5·6학년', value: '5·6학년' },
+                    ].map(opt => {
+                      const active = config.coverGradeLabel.trim() === opt.value;
+                      return (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => {
+                            setConfig(prev => ({
+                              ...prev,
+                              includeCover: true,
+                              coverGradeLabel: opt.value,
+                            }));
+                            setPreviewTarget({ kind: 'cover' });
+                          }}
+                          className={`h-7 px-2 rounded-[4px] border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'bg-[#132B4F] border-[#132B4F] text-white'
+                              : 'bg-white border-[#CBD8EA] text-[#3E5573] hover:bg-[#F4F8FE]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    id="vacation-cover-grade"
+                    type="text"
+                    value={config.coverGradeLabel}
+                    onChange={e => {
+                      setConfig(prev => ({
+                        ...prev,
+                        coverGradeLabel: e.target.value,
+                      }));
+                      setPreviewTarget({ kind: 'cover' });
+                    }}
+                    placeholder="예: 3학년, 3학년 2학기 (비우면 숨김)"
+                    className="w-full h-8 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-xs font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
+                  />
+                </div>
+
+                {/* Cover Main Title */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="vacation-cover-title"
+                      className="text-[11.5px] font-extrabold text-[#132B4F]"
+                    >
+                      표지 큰 제목
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfig(prev => ({
+                          ...prev,
+                          coverTitle: '해볼, 방학 연산',
+                        }))
+                      }
+                      className="text-[10.5px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                    >
+                      기본 제목으로
+                    </button>
+                  </div>
                   <input
                     id="vacation-cover-title"
                     type="text"
                     value={config.coverTitle}
-                    onChange={e =>
-                      setConfig(prev => ({ ...prev, coverTitle: e.target.value }))
-                    }
-                    placeholder={`${gradeTermLabel} 연산 총복습`}
+                    onChange={e => {
+                      setConfig(prev => ({ ...prev, coverTitle: e.target.value }));
+                      setPreviewTarget({ kind: 'cover' });
+                    }}
+                    placeholder="해볼, 방학 연산"
                     className="w-full h-9 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-xs font-bold text-[#102340] focus:border-[#132B4F] focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label
-                    htmlFor="vacation-cover-subtitle"
-                    className="block text-[11px] font-bold text-[#3E5573] mb-1"
-                  >
-                    표지 부제목
+
+                {/* Student Name Line & J-man Toggles */}
+                <div className="flex flex-col gap-2 pt-0.5">
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1E3F70] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={config.showCoverNameLine}
+                      onChange={e => {
+                        setConfig(prev => ({
+                          ...prev,
+                          showCoverNameLine: e.target.checked,
+                        }));
+                        setPreviewTarget({ kind: 'cover' });
+                      }}
+                      className="w-4 h-4 accent-[#132B4F] rounded cursor-pointer"
+                    />
+                    <span>하단 학교·학년·이름란 표시</span>
                   </label>
-                  <input
-                    id="vacation-cover-subtitle"
-                    type="text"
-                    value={config.coverSubtitle}
-                    onChange={e =>
-                      setConfig(prev => ({ ...prev, coverSubtitle: e.target.value }))
-                    }
-                    placeholder="하루 한 장, 잊을 틈 없는 방학 누적연산 워크북"
-                    className="w-full h-9 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-xs font-medium text-[#102340] focus:border-[#132B4F] focus:outline-none"
-                  />
+
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1E3F70] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={config.showCoverNameLine && config.showCoverJman}
+                      onChange={e => {
+                        const checked = e.target.checked;
+                        setConfig(prev => ({
+                          ...prev,
+                          showCoverNameLine: checked ? true : prev.showCoverNameLine,
+                          showCoverJman: checked,
+                        }));
+                        setPreviewTarget({ kind: 'cover' });
+                      }}
+                      className="w-4 h-4 accent-[#132B4F] rounded cursor-pointer"
+                    />
+                    <span>이름란 오른쪽 제이맨 캐릭터 표시</span>
+                  </label>
                 </div>
               </div>
             )}
@@ -1045,7 +1217,10 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
               gradeTerm={gradeTerm}
               gradeTermLabel={gradeTermLabel}
               title={config.coverTitle.trim() || defaultConfig.coverTitle}
-              subtitle={config.coverSubtitle}
+              coverStyle={config.coverStyle}
+              gradeLabel={config.coverGradeLabel}
+              showNameLine={config.showCoverNameLine}
+              showJman={config.showCoverJman}
               tocGroups={tocGroups}
               totalWorksheetPages={resolvedBundleSheets.length}
               isPrintStaging={false}
@@ -1056,6 +1231,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
               sections={consolidatedAnswerSections}
               headerConfig={headerConfig}
               defaultBrandLabel="해볼수학 방학 총복습"
+              variant="vacation_compact"
               isScreenPreview={true}
             />
           ) : activeSheetData ? (

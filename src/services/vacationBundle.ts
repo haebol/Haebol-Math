@@ -12,10 +12,20 @@ export interface VacationBundleItemMeta {
   step: TargetAnalysis;
 }
 
+export type VacationCoverStyleId =
+  | 'winter_upper'
+  | 'summer_upper'
+  | 'winter_lower'
+  | 'summer_lower';
+
 export interface VacationBundleConfig {
   selectedStepIds: string[];
   coverTitle: string;
   coverSubtitle: string;
+  coverStyle: VacationCoverStyleId;
+  coverGradeLabel: string;
+  showCoverNameLine: boolean;
+  showCoverJman: boolean;
   includeCover: boolean;
   includeAnswers: boolean;
 }
@@ -26,9 +36,37 @@ export interface VacationSheetHeaderMeta {
   pageNumberLabel: string;
 }
 
-const VACATION_STORAGE_PREFIX = 'hb_vacation_bundle_v2_';
+const VACATION_STORAGE_PREFIX = 'hb_vacation_bundle_v5_';
+const LEGACY_V4_STORAGE_PREFIX = 'hb_vacation_bundle_v4_';
+const LEGACY_V3_STORAGE_PREFIX = 'hb_vacation_bundle_v3_';
+const LEGACY_V2_STORAGE_PREFIX = 'hb_vacation_bundle_v2_';
 const LEGACY_VACATION_STORAGE_PREFIX = 'hb_vacation_bundle_v1_';
 const VACATION_SELECTED_GRADE_KEY = 'hb_vacation_selected_grade_v1';
+
+export function isValidVacationCoverStyle(
+  value: unknown
+): value is VacationCoverStyleId {
+  return (
+    value === 'winter_upper' ||
+    value === 'summer_upper' ||
+    value === 'winter_lower' ||
+    value === 'summer_lower'
+  );
+}
+
+export function getDefaultCoverStyleForGradeTerm(
+  gradeTerm: string
+): VacationCoverStyleId {
+  const [gStr, tStr] = gradeTerm.split('-');
+  const grade = parseInt(gStr || '3', 10);
+  const term = parseInt(tStr || '2', 10);
+  const isUpper = grade >= 4;
+  const isSummer = term === 1;
+  if (isUpper && isSummer) return 'summer_upper';
+  if (isUpper && !isSummer) return 'winter_upper';
+  if (!isUpper && isSummer) return 'summer_lower';
+  return 'winter_lower';
+}
 
 /**
  * Non-arithmetic units excluded by default per grade-term:
@@ -47,8 +85,8 @@ export const EXCLUDED_NON_ARITHMETIC_UNITS: Record<string, number[]> = {
   '4-2': [2, 4, 5, 6],
   '5-1': [3],
   '5-2': [3, 5, 6],
-  '6-1': [2, 4, 5],
-  '6-2': [3, 4, 6],
+  '6-1': [2, 5],
+  '6-2': [3, 6],
 };
 
 export function isNonArithmeticUnit(gradeTerm: string, unitId: number): boolean {
@@ -110,11 +148,16 @@ export function getDefaultVacationStepIds(gradeTerm: string): string[] {
 }
 
 export function getDefaultVacationBundleConfig(gradeTerm: string): VacationBundleConfig {
-  const label = getGradeTermLabelKorean(gradeTerm);
+  const [gStr] = gradeTerm.split('-');
+  const gradeNum = parseInt(gStr || '3', 10);
   return {
     selectedStepIds: getDefaultVacationStepIds(gradeTerm),
-    coverTitle: `${label} 연산 총복습`,
-    coverSubtitle: '하루 한 장, 잊을 틈 없는 방학 누적연산 워크북',
+    coverTitle: '해볼, 방학 연산',
+    coverSubtitle: '',
+    coverStyle: getDefaultCoverStyleForGradeTerm(gradeTerm),
+    coverGradeLabel: `${gradeNum}학년`,
+    showCoverNameLine: true,
+    showCoverJman: true,
     includeCover: true,
     includeAnswers: true,
   };
@@ -123,11 +166,20 @@ export function getDefaultVacationBundleConfig(gradeTerm: string): VacationBundl
 export function loadVacationBundleConfig(gradeTerm: string): VacationBundleConfig {
   const defaults = getDefaultVacationBundleConfig(gradeTerm);
   try {
-    const rawV2 = localStorage.getItem(`${VACATION_STORAGE_PREFIX}${gradeTerm}`);
-    const rawLegacy = !rawV2
+    const rawV5 = localStorage.getItem(`${VACATION_STORAGE_PREFIX}${gradeTerm}`);
+    const rawV4 = !rawV5
+      ? localStorage.getItem(`${LEGACY_V4_STORAGE_PREFIX}${gradeTerm}`)
+      : null;
+    const rawV3 = !rawV5 && !rawV4
+      ? localStorage.getItem(`${LEGACY_V3_STORAGE_PREFIX}${gradeTerm}`)
+      : null;
+    const rawV2 = !rawV5 && !rawV4 && !rawV3
+      ? localStorage.getItem(`${LEGACY_V2_STORAGE_PREFIX}${gradeTerm}`)
+      : null;
+    const rawLegacy = !rawV5 && !rawV4 && !rawV3 && !rawV2
       ? localStorage.getItem(`${LEGACY_VACATION_STORAGE_PREFIX}${gradeTerm}`)
       : null;
-    const raw = rawV2 || rawLegacy;
+    const raw = rawV5 || rawV4 || rawV3 || rawV2 || rawLegacy;
     if (!raw) return defaults;
 
     const parsed = JSON.parse(raw) as Partial<VacationBundleConfig>;
@@ -135,29 +187,39 @@ export function loadVacationBundleConfig(gradeTerm: string): VacationBundleConfi
     const allOrder = allUnits.flatMap(u => u.steps.map(s => s.id));
     const validIds = new Set(allOrder);
 
-    let filteredIds = Array.isArray(parsed.selectedStepIds)
+    // v5 업그레이드: 2·3순위 13개 단원(1·2학년 수 감각, 3-1 나눗셈, 4-2 소수 등)에 새로 추가된
+    // 소주제 중간 [종합] 차시가 기존 저장값에 가려지지 않도록 v5 미만에서 마이그레이션 시 기본 선택 목록 갱신 (표지 설정 유지)
+    const isV5 = Boolean(rawV5);
+    const hasCoverV3 = Boolean(rawV5 || rawV4 || rawV3);
+
+    const filteredIds = isV5 && Array.isArray(parsed.selectedStepIds)
       ? parsed.selectedStepIds.filter(
           (id): id is string => typeof id === 'string' && validIds.has(id)
         )
       : defaults.selectedStepIds;
 
-    // v1 -> v2 마이그레이션: 새로 추가된 3-2 4단원 [종합] 분수만큼은 얼마(unit4_step13)를 단원 순서에 맞춰 자동 포함
-    if (!rawV2 && rawLegacy && gradeTerm === '3-2' && !filteredIds.includes('unit4_step13')) {
-      filteredIds = [...filteredIds, 'unit4_step13'].sort(
-        (a, b) => allOrder.indexOf(a) - allOrder.indexOf(b)
-      );
-    }
-
     return {
       selectedStepIds: filteredIds,
       coverTitle:
-        typeof parsed.coverTitle === 'string' && parsed.coverTitle.trim()
+        hasCoverV3 && typeof parsed.coverTitle === 'string' && parsed.coverTitle.trim()
           ? parsed.coverTitle
           : defaults.coverTitle,
-      coverSubtitle:
-        typeof parsed.coverSubtitle === 'string'
-          ? parsed.coverSubtitle
-          : defaults.coverSubtitle,
+      coverSubtitle: '',
+      coverStyle: isValidVacationCoverStyle(parsed.coverStyle)
+        ? parsed.coverStyle
+        : defaults.coverStyle,
+      coverGradeLabel:
+        hasCoverV3 && typeof parsed.coverGradeLabel === 'string'
+          ? parsed.coverGradeLabel
+          : defaults.coverGradeLabel,
+      showCoverNameLine:
+        typeof parsed.showCoverNameLine === 'boolean'
+          ? parsed.showCoverNameLine
+          : defaults.showCoverNameLine,
+      showCoverJman:
+        typeof parsed.showCoverJman === 'boolean'
+          ? parsed.showCoverJman
+          : defaults.showCoverJman,
       includeCover:
         typeof parsed.includeCover === 'boolean' ? parsed.includeCover : defaults.includeCover,
       includeAnswers:

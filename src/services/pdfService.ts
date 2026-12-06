@@ -46,6 +46,8 @@ const TARGET_FONT_FAMILIES = new Set([
   'nanum gothic',
   'plus jakarta sans',
   'gowun dodum',
+  'nanum brush script',
+  'gaegu',
 ]);
 
 const DEFAULT_SVG_FONT_STACK = "'Noto Sans KR', 'Nanum Gothic', 'Plus Jakarta Sans', sans-serif";
@@ -87,6 +89,9 @@ const PDF_CAPTURE_NORMALIZE_CSS = `
   flex-direction: column !important;
   min-height: ${A4_TARGET_HEIGHT_PX}px !important;
   box-sizing: border-box !important;
+}
+.pdf-capture-sheet.pdf-strip-shadow .worksheet-page.vacation-cover-sheet {
+  height: ${A4_TARGET_HEIGHT_PX}px !important;
 }
 .pdf-capture-sheet.pdf-strip-shadow .worksheet-page > header,
 .pdf-capture-sheet.pdf-strip-shadow .worksheet-page > footer,
@@ -1281,6 +1286,7 @@ async function addElementWithBoundaryPagination(
 
   const isTallConsolidatedAnswer =
     element.classList.contains('consolidated-answer-sheet') &&
+    !element.classList.contains('single-page-answer-sheet') &&
     elHeight > a4FullHeightPx * CONSOLIDATED_SPLIT_RATIO_THRESHOLD;
 
   if (!isTallConsolidatedAnswer) {

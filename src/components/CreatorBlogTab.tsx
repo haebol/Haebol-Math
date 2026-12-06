@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Copy,
   Check,
@@ -19,6 +19,12 @@ import {
   ChevronUp,
   HelpCircle,
   RefreshCw,
+  CalendarRange,
+  FileCheck2,
+  CheckCircle2,
+  Circle,
+  ExternalLink,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { GRADE_TERM_TABS, getUnitsForGrade, QuickUnitConfig } from '../services/unitCatalog';
 import {
@@ -29,23 +35,35 @@ import {
 import { WorksheetMode } from '../services/generator';
 import {
   buildIntroBlogPost,
+  buildSummaryBlogPost,
   buildUnitBlogPost,
+  buildVacationBlogPost,
   getGradeTermKorean,
 } from '../services/blogContent';
+import {
+  buildVacationCoverToc,
+  getDefaultVacationStepIds,
+  resolveVacationBundleItems,
+} from '../services/vacationBundle';
+import { getSemesterSummaryGuide } from '../services/semesterSummary';
 import {
   BLOG_THUMBNAIL_THEMES,
   BlogThumbnailCard,
   BlogThumbnailThemeId,
   BlogThumbnailVariant,
   exportBlogThumbnailToPng,
+  getDefaultThemeForVariant,
 } from './BlogThumbnailCard';
 
 const INTRO_POST_URL_KEY = 'hb_blog_intro_url_v1';
 const BLOG_WORKSPACE_STATE_KEY = 'hb_blog_workspace_v1';
 const BLOG_DRAFTS_STORAGE_KEY = 'hb_blog_drafts_v1';
+const BLOG_PUBLISHED_STORAGE_KEY = 'hb_blog_published_v1';
+
+type BlogChapterMode = 'intro' | 'unit' | 'vacation' | 'summary';
 
 interface BlogWorkspaceState {
-  subMode: 'intro' | 'unit';
+  subMode: BlogChapterMode;
   selectedGradeTerm: string;
   selectedUnitId: number;
   postVersion: WorksheetMode;
@@ -61,6 +79,7 @@ interface BlogDraftEntry {
 }
 
 type BlogDraftMap = Record<string, BlogDraftEntry>;
+type BlogPublishedMap = Record<string, boolean>;
 
 function loadIntroPostUrl(): string {
   try {
@@ -92,7 +111,13 @@ function loadWorkspaceState(
       : fallbackGradeTerm;
     const validVersion: WorksheetMode =
       parsed.postVersion === 'drill' ? 'drill' : 'cumulative';
-    const validSubMode: 'intro' | 'unit' = parsed.subMode === 'intro' ? 'intro' : 'unit';
+    const validSubMode: BlogChapterMode =
+      parsed.subMode === 'intro' ||
+      parsed.subMode === 'unit' ||
+      parsed.subMode === 'vacation' ||
+      parsed.subMode === 'summary'
+        ? parsed.subMode
+        : 'unit';
     const validTheme: BlogThumbnailThemeId =
       parsed.selectedThemeId && parsed.selectedThemeId in BLOG_THUMBNAIL_THEMES
         ? parsed.selectedThemeId
@@ -142,6 +167,25 @@ function saveBlogDrafts(drafts: BlogDraftMap): void {
   }
 }
 
+function loadPublishedMap(): BlogPublishedMap {
+  try {
+    const raw = localStorage.getItem(BLOG_PUBLISHED_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as BlogPublishedMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePublishedMap(map: BlogPublishedMap): void {
+  try {
+    localStorage.setItem(BLOG_PUBLISHED_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export interface UnitPdfProgress {
   current: number;
   total: number;
@@ -161,6 +205,8 @@ interface CreatorBlogTabProps {
   ) => void;
   isExportingUnitPdf: boolean;
   unitPdfProgress: UnitPdfProgress | null;
+  onOpenVacationTab?: (gradeTerm: string) => void;
+  onOpenSummaryTab?: (gradeTerm: string) => void;
 }
 
 export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
@@ -169,6 +215,8 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
   onExportUnitPdf,
   isExportingUnitPdf,
   unitPdfProgress,
+  onOpenVacationTab,
+  onOpenSummaryTab,
 }) => {
   const initialWorkspace = useMemo(
     () => loadWorkspaceState(defaultGradeTerm, defaultUnitId),
@@ -177,7 +225,7 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
     []
   );
 
-  const [subMode, setSubMode] = useState<'intro' | 'unit'>(initialWorkspace.subMode);
+  const [subMode, setSubMode] = useState<BlogChapterMode>(initialWorkspace.subMode);
   const [selectedGradeTerm, setSelectedGradeTerm] = useState<string>(
     initialWorkspace.selectedGradeTerm
   );
@@ -195,8 +243,12 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
 
   const [introPostUrl, setIntroPostUrl] = useState<string>(() => loadIntroPostUrl());
   const [drafts, setDrafts] = useState<BlogDraftMap>(() => loadBlogDrafts());
+  const [publishedMap, setPublishedMap] = useState<BlogPublishedMap>(() => loadPublishedMap());
   const [showIntroUrlHelp, setShowIntroUrlHelp] = useState<boolean>(false);
   const [mobileThumbOpen, setMobileThumbOpen] = useState<boolean>(false);
+  const [thumbCustomizeOpen, setThumbCustomizeOpen] = useState<boolean>(false);
+  const [customThumbTitle, setCustomThumbTitle] = useState<string>('');
+  const [customThumbSub, setCustomThumbSub] = useState<string>('');
   const [copiedField, setCopiedField] = useState<
     'all' | 'title' | 'body' | 'tags' | 'deeplink' | null
   >(null);
@@ -257,11 +309,40 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
     };
   }, [selectedGradeTerm, activeUnit, postVersion]);
 
-  const exportThumbRef = useRef<HTMLDivElement>(null);
+  const vacationMeta = useMemo(() => {
+    const defaultIds = getDefaultVacationStepIds(selectedGradeTerm);
+    const items = resolveVacationBundleItems(selectedGradeTerm, defaultIds);
+    const tocGroups = buildVacationCoverToc(items);
+    return { items, tocGroups, sheetCount: items.length };
+  }, [selectedGradeTerm]);
+
+  const summaryGuide = useMemo(
+    () => getSemesterSummaryGuide(selectedGradeTerm),
+    [selectedGradeTerm]
+  );
+
+  const handleChapterChange = (nextMode: BlogChapterMode) => {
+    setSubMode(nextMode);
+    setCustomThumbTitle('');
+    setCustomThumbSub('');
+    const nextVariant: BlogThumbnailVariant =
+      nextMode === 'intro'
+        ? 'intro'
+        : nextMode === 'vacation'
+        ? 'vacation'
+        : nextMode === 'summary'
+        ? 'summary'
+        : postVersion === 'cumulative'
+        ? 'unit_cumulative'
+        : 'unit_drill';
+    setSelectedThemeId(getDefaultThemeForVariant(nextVariant));
+  };
 
   const handleGradeChange = (nextGrade: string) => {
     setSelectedGradeTerm(nextGrade);
     setSelectedDeepLinkStep('unit');
+    setCustomThumbTitle('');
+    setCustomThumbSub('');
     const units = getUnitsForGrade(nextGrade, postVersion);
     if (units[0]) {
       setSelectedUnitId(units[0].id);
@@ -271,6 +352,8 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
   const handleUnitChange = (nextUnitId: number) => {
     setSelectedUnitId(nextUnitId);
     setSelectedDeepLinkStep('unit');
+    setCustomThumbTitle('');
+    setCustomThumbSub('');
   };
 
   const handleSyncFromLearner = () => {
@@ -278,6 +361,8 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
     setSelectedGradeTerm(defaultGradeTerm);
     setSelectedUnitId(defaultUnitId);
     setSelectedDeepLinkStep('unit');
+    setCustomThumbTitle('');
+    setCustomThumbSub('');
   };
 
   const handleIntroUrlChange = (val: string) => {
@@ -293,6 +378,18 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
     if (subMode === 'intro') {
       return buildIntroBlogPost();
     }
+    if (subMode === 'vacation') {
+      return buildVacationBlogPost({
+        gradeTerm: selectedGradeTerm,
+        introPostUrl,
+      });
+    }
+    if (subMode === 'summary') {
+      return buildSummaryBlogPost({
+        gradeTerm: selectedGradeTerm,
+        introPostUrl,
+      });
+    }
     return buildUnitBlogPost({
       gradeTerm: selectedGradeTerm,
       unit: activeUnit,
@@ -304,14 +401,42 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
   const draftKey =
     subMode === 'intro'
       ? 'intro'
+      : subMode === 'vacation'
+      ? `vacation:${selectedGradeTerm}`
+      : subMode === 'summary'
+      ? `summary:${selectedGradeTerm}`
       : `unit:${selectedGradeTerm}:${activeUnit.id}:${postVersion}`;
 
   const savedDraft = drafts[draftKey];
   const isDraftCustomized = Boolean(savedDraft);
+  const isCurrentPublished = Boolean(publishedMap[draftKey]);
+  const totalPublishedCount = useMemo(
+    () => Object.values(publishedMap).filter(Boolean).length,
+    [publishedMap]
+  );
+
+  const togglePublishedStatus = () => {
+    setPublishedMap(prev => {
+      const next = { ...prev };
+      if (next[draftKey]) {
+        delete next[draftKey];
+      } else {
+        next[draftKey] = true;
+      }
+      savePublishedMap(next);
+      return next;
+    });
+  };
 
   const currentTitle = savedDraft ? savedDraft.title : generatedPost.title;
   const currentBody = savedDraft ? savedDraft.body : generatedPost.body;
   const currentHashtags = savedDraft ? savedDraft.hashtags : generatedPost.hashtags;
+
+  const bodyCharCount = currentBody.replace(/\s+/g, '').length;
+  const tagCount = currentHashtags
+    .split(/\s+/)
+    .map(t => t.trim())
+    .filter(t => t.startsWith('#') && t.length > 1).length;
 
   const updateDraftField = (field: keyof BlogDraftEntry, value: string) => {
     setDrafts(prev => {
@@ -344,6 +469,10 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
   const thumbnailVariant: BlogThumbnailVariant =
     subMode === 'intro'
       ? 'intro'
+      : subMode === 'vacation'
+      ? 'vacation'
+      : subMode === 'summary'
+      ? 'summary'
       : postVersion === 'cumulative'
       ? 'unit_cumulative'
       : 'unit_drill';
@@ -385,6 +514,10 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
       const fileName =
         subMode === 'intro'
           ? '해볼수학_소개글_대표이미지.png'
+          : subMode === 'vacation'
+          ? `해볼수학_${selectedGradeTerm}_방학연산묶음_대표이미지.png`
+          : subMode === 'summary'
+          ? `해볼수학_${selectedGradeTerm}_학기총정리표_대표이미지.png`
           : `해볼수학_${selectedGradeTerm}_${activeUnit.shortName.replace(/[\s.]+/g, '_')}_${
               postVersion === 'cumulative' ? '누적연산' : '반복연산'
             }_대표이미지.png`;
@@ -394,6 +527,10 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
           gradeTerm: selectedGradeTerm,
           unitShortName: activeUnit.shortName,
           stepCount: activeUnit.steps.length,
+          vacationSheetCount: vacationMeta.sheetCount,
+          summaryUnitCount: summaryGuide.units.length,
+          customMainTitle: customThumbTitle,
+          customSubText: customThumbSub,
           themeId: selectedThemeId,
         },
         fileName
@@ -407,14 +544,25 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
     subMode === 'unit' &&
     (selectedGradeTerm !== defaultGradeTerm || activeUnit.id !== defaultUnitId);
 
+  const currentChapterSummaryLabel =
+    subMode === 'intro'
+      ? '서비스 소개글 초안'
+      : subMode === 'vacation'
+      ? `${getGradeTermKorean(selectedGradeTerm)} 방학연산 묶음 (${vacationMeta.sheetCount}장)`
+      : subMode === 'summary'
+      ? `${getGradeTermKorean(selectedGradeTerm)} 핵심 총정리표 (${summaryGuide.units.length}단원)`
+      : `${getGradeTermKorean(selectedGradeTerm)} ${activeUnit.shortName} (${
+          postVersion === 'drill' ? '반복연산' : '누적연산'
+        })`;
+
   return (
     <div className="space-y-4 text-[#102340]">
-      {/* Top 2-Mode Segmented Switcher */}
+      {/* Top 4-Chapter Segmented Switcher + Published Progress */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-[6px] bg-[#E6EEF8] border border-[#C6D5E8] w-full sm:w-auto sm:min-w-[280px]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-[6px] bg-[#E6EEF8] border border-[#C6D5E8] w-full lg:w-auto">
           <button
             type="button"
-            onClick={() => setSubMode('intro')}
+            onClick={() => handleChapterChange('intro')}
             className={`h-9 px-3 rounded-[4px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
               subMode === 'intro'
                 ? 'bg-[#132B4F] text-white shadow-xs'
@@ -426,7 +574,7 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setSubMode('unit')}
+            onClick={() => handleChapterChange('unit')}
             className={`h-9 px-3 rounded-[4px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
               subMode === 'unit'
                 ? 'bg-[#132B4F] text-white shadow-xs'
@@ -436,18 +584,49 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
             <Layers className="w-3.5 h-3.5 shrink-0" />
             <span>2. 단원 공유글</span>
           </button>
-        </div>
-
-        {isDifferentFromLearner && (
           <button
             type="button"
-            onClick={handleSyncFromLearner}
-            className="h-9 px-3 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#132B4F] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            onClick={() => handleChapterChange('vacation')}
+            className={`h-9 px-3 rounded-[4px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+              subMode === 'vacation'
+                ? 'bg-[#132B4F] text-white shadow-xs'
+                : 'text-[#3E5573] hover:bg-white/70'
+            }`}
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>학습자 화면 단원 불러오기 ({defaultGradeTerm})</span>
+            <CalendarRange className="w-3.5 h-3.5 shrink-0" />
+            <span>3. 방학연산 묶음</span>
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => handleChapterChange('summary')}
+            className={`h-9 px-3 rounded-[4px] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+              subMode === 'summary'
+                ? 'bg-[#132B4F] text-white shadow-xs'
+                : 'text-[#3E5573] hover:bg-white/70'
+            }`}
+          >
+            <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
+            <span>4. 학기 총정리표</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="h-9 px-3 rounded-[5px] border border-[#D0DCEB] bg-white text-xs font-bold text-[#3E5573] inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>발행 완료 {totalPublishedCount}편</span>
+          </div>
+
+          {isDifferentFromLearner && (
+            <button
+              type="button"
+              onClick={handleSyncFromLearner}
+              className="h-9 px-3 rounded-[5px] border border-[#B8C9DF] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#132B4F] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>학습자 화면 단원 ({defaultGradeTerm})</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Responsive 2-Column Workspace on Desktop, Clean Stacked Flow on Mobile */}
@@ -704,6 +883,100 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
             </section>
           )}
 
+          {(subMode === 'vacation' || subMode === 'summary') && (
+            <section className="p-4 rounded-[6px] bg-white border border-[#D0DCEB] space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[#3E5573] mb-1">
+                  학년 · 학기 (전 12학기)
+                </label>
+                <select
+                  value={selectedGradeTerm}
+                  onChange={e => handleGradeChange(e.target.value)}
+                  className="w-full h-10 px-3 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
+                >
+                  {GRADE_TERM_TABS.map(tab => (
+                    <option key={tab.id} value={tab.id}>
+                      {tab.id} ({tab.top} {tab.sub})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {subMode === 'vacation' ? (
+                <div className="p-3 rounded-[5px] bg-[#F8FAFD] border border-[#DCE6F3] space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-extrabold text-[#132B4F]">
+                      {getGradeTermKorean(selectedGradeTerm)} 방학연산 묶음
+                    </span>
+                    <span className="font-bold text-[#1D4ED8] tabular-nums">
+                      표지 + {vacationMeta.sheetCount}장 + 1장 정답지
+                    </span>
+                  </div>
+                  <ul className="space-y-1 text-[11.5px] text-[#3E5573] leading-snug">
+                    {vacationMeta.tocGroups.map(group => (
+                      <li key={`${group.unitShortName}-${group.startPage}`} className="truncate">
+                        • {group.unitShortName} (
+                        {group.startPage === group.endPage
+                          ? `${group.startPage}쪽`
+                          : `${group.startPage}~${group.endPage}쪽`}
+                        )
+                      </li>
+                    ))}
+                  </ul>
+                  {onOpenVacationTab && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenVacationTab(selectedGradeTerm)}
+                      className="w-full h-10 px-3 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>방학용 묶음 탭에서 PDF 저장 ({selectedGradeTerm})</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="p-3 rounded-[5px] bg-[#F8FAFD] border border-[#DCE6F3] space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-extrabold text-[#132B4F]">
+                      {getGradeTermKorean(selectedGradeTerm)} 핵심 총정리표
+                    </span>
+                    <span className="font-bold text-[#1D4ED8] tabular-nums">
+                      전 {summaryGuide.units.length}단원 + 총괄 9문항
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-[#3E5573] leading-relaxed">
+                    {summaryGuide.subtitle}
+                  </p>
+                  {onOpenSummaryTab && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSummaryTab(selectedGradeTerm)}
+                      className="w-full h-10 px-3 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>학기 총정리 탭에서 PDF 저장 ({selectedGradeTerm})</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Shared Intro Link Input */}
+              <div className="pt-3 border-t border-[#E2EAF4] space-y-1.5">
+                <label className="flex items-center gap-1 text-xs font-bold text-[#3E5573]">
+                  <Link2 className="w-3.5 h-3.5 text-[#1E3F70]" />
+                  <span>1번 소개글 링크 (본문 자동반영)</span>
+                </label>
+                <input
+                  type="url"
+                  value={introPostUrl}
+                  onChange={e => handleIntroUrlChange(e.target.value)}
+                  placeholder="https://blog.naver.com/..."
+                  className="w-full h-9 px-2.5 rounded-[4px] border border-[#B8C9DF] bg-white text-xs text-[#102340] placeholder:text-[#8CA0BA] focus:border-[#132B4F] focus:outline-none"
+                />
+              </div>
+            </section>
+          )}
+
           {/* Representative Thumbnail Section (Compact foldable preview on mobile, always open on desktop) */}
           <section className="p-4 rounded-[6px] bg-white border border-[#D0DCEB] space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -765,6 +1038,55 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
                 </div>
               </div>
 
+              {/* Optional Custom Thumbnail Text Override */}
+              <div className="border-t border-[#E6EEF8] pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => setThumbCustomizeOpen(prev => !prev)}
+                  className="w-full flex items-center justify-between text-xs font-semibold text-[#3E5573] hover:text-[#132B4F] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>대표이미지 문구 직접 수정 (선택)</span>
+                  </span>
+                  {thumbCustomizeOpen ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+                {thumbCustomizeOpen && (
+                  <div className="mt-2 space-y-2">
+                    <input
+                      type="text"
+                      value={customThumbTitle}
+                      onChange={e => setCustomThumbTitle(e.target.value)}
+                      placeholder="중앙 큰 제목 직접 입력 (비우면 자동)"
+                      className="w-full h-8.5 px-2.5 rounded-[4px] border border-[#B8C9DF] bg-[#FCFDFE] text-xs text-[#102340] focus:border-[#132B4F] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={customThumbSub}
+                      onChange={e => setCustomThumbSub(e.target.value)}
+                      placeholder="하단 보조 문구 직접 입력 (비우면 자동)"
+                      className="w-full h-8.5 px-2.5 rounded-[4px] border border-[#B8C9DF] bg-[#FCFDFE] text-xs text-[#102340] focus:border-[#132B4F] focus:outline-none"
+                    />
+                    {(customThumbTitle || customThumbSub) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomThumbTitle('');
+                          setCustomThumbSub('');
+                        }}
+                        className="text-[11px] font-bold text-[#1D4ED8] hover:underline cursor-pointer"
+                      >
+                        자동 문구로 되돌리기
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Crisp Scaled Preview */}
               <div className="flex justify-center py-2.5 bg-[#F4F7FC] rounded-[5px] border border-[#E1EAF5]">
                 <div
@@ -784,6 +1106,10 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
                       gradeTerm={selectedGradeTerm}
                       unitShortName={activeUnit.shortName}
                       stepCount={activeUnit.steps.length}
+                      vacationSheetCount={vacationMeta.sheetCount}
+                      summaryUnitCount={summaryGuide.units.length}
+                      customMainTitle={customThumbTitle}
+                      customSubText={customThumbSub}
                       themeId={selectedThemeId}
                     />
                   </div>
@@ -795,21 +1121,36 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
 
         {/* RIGHT WORKSPACE: Editable Auto-Saving Blog Post Editor */}
         <section className="p-4 sm:p-5 rounded-[6px] bg-white border border-[#D0DCEB] space-y-4 min-w-0">
-          {/* Draft Status Header + 1-Click Copy All */}
+          {/* Draft Status Header + Published Toggle + SEO Counter + 1-Click Copy All */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2EAF4]">
-            <div className="text-xs text-[#5A708D]">
-              <span className="font-bold text-[#102340]">
-                {subMode === 'intro'
-                  ? '서비스 소개글 초안'
-                  : `${getGradeTermKorean(selectedGradeTerm)} ${activeUnit.shortName} (${
-                      postVersion === 'drill' ? '반복연산' : '누적연산'
-                    })`}
-              </span>
-              <span className="mx-1.5 text-[#CBD5E1]">·</span>
-              <span>{isDraftCustomized ? '수정본 자동 저장됨' : '직접 수정 가능 (자동 저장)'}</span>
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs text-[#5A708D] flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-[#102340]">{currentChapterSummaryLabel}</span>
+                <span className="text-[#CBD5E1]">·</span>
+                <span>{isDraftCustomized ? '수정본 자동 저장됨' : '직접 수정 가능'}</span>
+              </div>
+              <div className="text-[11px] font-semibold text-[#64748B] tabular-nums">
+                본문 공백 제외 {bodyCharCount.toLocaleString()}자 · 해시태그 {tagCount}개
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={togglePublishedStatus}
+                className={`h-8.5 px-2.5 rounded-[4px] border text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                  isCurrentPublished
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    : 'border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[#3E5573]'
+                }`}
+              >
+                {isCurrentPublished ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Circle className="w-3.5 h-3.5 text-[#94A3B8]" />
+                )}
+                <span>{isCurrentPublished ? '발행 완료' : '발행 체크'}</span>
+              </button>
               {isDraftCustomized && (
                 <button
                   type="button"
@@ -944,22 +1285,6 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
             />
           </div>
         </section>
-      </div>
-
-      {/* Off-screen unscaled 540x540 Thumbnail Capture Target (exports crisp 1080x1080 PNG) */}
-      <div
-        aria-hidden="true"
-        className="fixed -left-[99999px] top-0 pointer-events-none no-print"
-      >
-        <div ref={exportThumbRef}>
-          <BlogThumbnailCard
-            variant={thumbnailVariant}
-            gradeTerm={selectedGradeTerm}
-            unitShortName={activeUnit.shortName}
-            stepCount={activeUnit.steps.length}
-            themeId={selectedThemeId}
-          />
-        </div>
       </div>
     </div>
   );

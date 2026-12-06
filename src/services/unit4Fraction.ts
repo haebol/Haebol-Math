@@ -419,7 +419,7 @@ export function createWorksheetByGoal(goalId: number): RawFractionQuestion[] {
   } else if (goalId === 5) {
     // 5단계 고정 슬롯: 7~8번 기본 개념, 9번 가분수 모두 찾기(고정), 10번 대분수 찾기(고정·오개념 포함)
     target = [7, 8, 9, 10].map(no => nextUnique(() => generateGoal5Question(no), 'target'));
-  } else if (goalId === 3 || goalId === 4 || goalId === 6 || goalId === 7) {
+  } else if (goalId === 6 || goalId === 7) {
     // 7번 도입 첫 문항에 초3 친화 미니 막대 도식 제공, 8~10번은 수식/문장제로 자연스럽게 전환
     target = [
       nextUnique(() => generateIntroVisualQuestion(goalId), 'target'),

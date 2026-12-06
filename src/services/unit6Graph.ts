@@ -21,7 +21,8 @@ export const UNIT6_GRAPH_DATA = {
     { id: 2, title: '그림그래프를 알아볼까요', sub: '그림그래프 기초 (★: 10명, ☆: 1명)' },
     { id: 3, title: '그림그래프로 나타내 볼까요', sub: '그림그래프 표현 (★: 100명, ☆: 10명)' },
     { id: 4, title: '그림그래프로 자료를 해석해 볼까요', sub: '그림그래프 비교와 자료 해석' },
-    { id: 5, title: '[종합] 3학년 2학기 총괄 마무리', sub: '3-2 전 범위 9문항 총정리' },
+    { id: 5, title: '[종합] 6단원 자료와 그림그래프', sub: '표 정리 · 그림그래프 읽기·표현·해석 9문항 종합' },
+    { id: 6, title: '[종합] 3학년 2학기 총괄 마무리', sub: '3-2 전 범위 9문항 총정리' },
   ],
 };
 
@@ -462,7 +463,8 @@ export const generateUnit6Comprehensive9Questions = generateUnit6Comprehensive10
 // --------------------------------------------------------------------------
 // 6단원 문항 통합 생성 진입점
 // - 1~4단계: 10문항 3단 누적 (1~4 선수학습, 5~6 누적복습, 7~10 오늘목표)
-// - 5단계: 9문항 3-2 전 단원 총괄 (3×3 그리드)
+// - 5단계: 9문항 6단원 자료와 그림그래프 단독 종합 (3×3 그리드)
+// - 6단계: 9문항 3-2 전 단원 총괄 마무리 (3×3 그리드)
 // --------------------------------------------------------------------------
 export function generateUnit6Problems(targetId: string): Problem[] {
   const match = targetId.match(/unit6_step(\d+)/);
@@ -470,6 +472,60 @@ export function generateUnit6Problems(targetId: string): Problem[] {
   const levelInfo = UNIT6_GRAPH_DATA.levels.find(l => l.id === levelId) || UNIT6_GRAPH_DATA.levels[0];
 
   if (levelId === 5) {
+    // 5단계: 6단원 자료와 그림그래프 단독 종합 9문항 (표 정리 2 + 10·1 그래프 2 + 100·10 그래프 2 + 해석·비교 3)
+    const topicPairs = [
+      { name: '사과', other: '배' },
+      { name: '딸기', other: '포도' },
+      { name: '강아지', other: '고양이' },
+      { name: '축구', other: '야구' },
+      { name: '피아노', other: '태권도' },
+      { name: '장미', other: '튤립' },
+      { name: '바나나', other: '복숭아' },
+      { name: '토끼', other: '햄스터' },
+      { name: '농구', other: '수영' },
+    ].sort(() => Math.random() - 0.5);
+
+    const stepPlan = [1, 1, 2, 2, 3, 3, 4, 4, 4];
+    const stepNames = [
+      '표 정리',
+      '표 정리',
+      '그림그래프(10·1)',
+      '그림그래프(10·1)',
+      '그림그래프(100·10)',
+      '그림그래프(100·10)',
+      '자료 해석',
+      '자료 해석',
+      '자료 해석',
+    ];
+    const seenQ = new Set<string>();
+    return stepPlan.map((subStep, idx) => {
+      const probNo = idx + 1;
+      const pair = topicPairs[idx % topicPairs.length];
+      let item = generateUnit6TargetQuestion(subStep, 7 + (idx % 4), pair);
+      for (let att = 0; att < 25 && seenQ.has(item.q); att++) {
+        item = generateUnit6TargetQuestion(subStep, 7 + ((idx + att) % 4), pair);
+      }
+      seenQ.add(item.q);
+      return {
+        id: probNo,
+        stage: 5 as ProblemStage,
+        stageName: stepNames[idx] || '그림그래프 종합',
+        stageSubtitle: item.desc || levelInfo.sub,
+        stageColor: 'rose',
+        type: item.type || 'text-quiz',
+        format: item.format || 'text',
+        num1: item.num1,
+        num2: item.num2,
+        answer: typeof item.ans === 'number' ? item.ans : parseInt(String(item.ans), 10) || 0,
+        displayStr: item.q,
+        answerStr: String(item.ans),
+        acceptedAnswers: item.acceptedAnswers || [String(item.ans)],
+        mathVisual: item.mathVisual,
+      };
+    });
+  }
+
+  if (levelId >= 6) {
     const rawList = generateUnit6Comprehensive9Questions();
     const unitLabels = [
       '1단원 곱셈',

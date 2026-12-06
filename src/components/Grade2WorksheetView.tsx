@@ -85,7 +85,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
 
   // Render a single problem item with adaptive print sizing based on section length
   const renderItem = (item: MultiplicationItem, itemCount: number) => {
-    const isFirstExample = Boolean(showFirstTargetExample && item.id === 1);
+    const isFirstExample = Boolean((showFirstTargetExample || showAllAnswers) && item.id === 1);
     const effectiveShowAnswer = showAllAnswers || isFirstExample;
     const isAnswered = studentAnswers[item.id] !== undefined && studentAnswers[item.id].trim() !== '';
     const studentAns = studentAnswers[item.id] || '';
@@ -127,7 +127,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
         ? 'w-[46px] h-[38px] sm:w-[50px] sm:h-[40px] print:w-[42px] print:h-[34px]'
         : 'w-[42px] h-[34px] sm:w-[46px] sm:h-[36px] print:w-[40px] print:h-[30px]';
 
-    const isRedExample = isFirstExample && !showAllAnswers;
+    const isRedExample = isFirstExample;
 
     const unifiedInputClass = (sizeClass: string) =>
       `no-print ${sizeClass} text-center font-sans tabular-nums ${eqTextClass} font-semibold rounded-[4px] border-[1.5px] transition-all shrink-0 ${

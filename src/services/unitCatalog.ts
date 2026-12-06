@@ -180,13 +180,19 @@ export function getUnitsForGrade(
           id: 1,
           shortName: '1. 9까지의 수',
           fullName: '1단원. 9까지의 수',
-          steps: UNIT_1_1_1_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_1_1_1_STEPS,
+            SPECIAL_TARGETS.unit_1_1_1_special
+          ),
         },
         {
           id: 2,
           shortName: '2. 여러 가지 모양',
           fullName: '2단원. 여러 가지 모양',
-          steps: UNIT_1_1_2_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_1_1_2_STEPS,
+            SPECIAL_TARGETS.unit_1_1_2_special
+          ),
         },
         {
           id: 3,
@@ -201,13 +207,19 @@ export function getUnitsForGrade(
           id: 4,
           shortName: '4. 비교하기',
           fullName: '4단원. 비교하기',
-          steps: UNIT_1_1_4_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_1_1_4_STEPS,
+            SPECIAL_TARGETS.unit_1_1_4_special
+          ),
         },
         {
           id: 5,
           shortName: '5. 50까지의 수',
           fullName: '5단원. 50까지의 수',
-          steps: UNIT_1_1_5_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_1_1_5_STEPS,
+            SPECIAL_TARGETS.unit_1_1_5_special
+          ),
         },
       ];
     case '1-2':
@@ -216,7 +228,10 @@ export function getUnitsForGrade(
           id: 1,
           shortName: '1. 100까지의 수',
           fullName: '1단원. 100까지의 수',
-          steps: UNIT_1_2_1_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_1_2_1_STEPS,
+            SPECIAL_TARGETS.unit_1_2_1_special
+          ),
         },
         {
           id: 2,
@@ -231,7 +246,10 @@ export function getUnitsForGrade(
           id: 3,
           shortName: '3. 여러 가지 모양',
           fullName: '3단원. 여러 가지 모양',
-          steps: UNIT_1_2_3_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_1_2_3_STEPS,
+            SPECIAL_TARGETS.unit_1_2_3_special
+          ),
         },
         {
           id: 4,
@@ -267,13 +285,19 @@ export function getUnitsForGrade(
           id: 1,
           shortName: '1. 세 자리 수',
           fullName: '1단원. 세 자리 수',
-          steps: UNIT_2_1_1_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_2_1_1_STEPS,
+            SPECIAL_TARGETS.unit_2_1_1_special
+          ),
         },
         {
           id: 2,
           shortName: '2. 여러 가지 도형',
           fullName: '2단원. 여러 가지 도형',
-          steps: UNIT_2_1_2_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_2_1_2_STEPS,
+            SPECIAL_TARGETS.unit_2_1_2_special
+          ),
         },
         {
           id: 3,
@@ -297,7 +321,10 @@ export function getUnitsForGrade(
           id: 5,
           shortName: '5. 분류하기',
           fullName: '5단원. 분류하기',
-          steps: UNIT_2_1_5_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_2_1_5_STEPS,
+            SPECIAL_TARGETS.unit_2_1_5_special
+          ),
         },
         {
           id: 6,
@@ -315,7 +342,10 @@ export function getUnitsForGrade(
           id: 1,
           shortName: '1. 네 자리 수',
           fullName: '1단원. 네 자리 수',
-          steps: UNIT_2_2_1_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_2_2_1_STEPS,
+            SPECIAL_TARGETS.unit_2_2_1_special
+          ),
         },
         {
           id: 2,
@@ -345,13 +375,19 @@ export function getUnitsForGrade(
           id: 5,
           shortName: '5. 표와 그래프',
           fullName: '5단원. 표와 그래프',
-          steps: UNIT_2_2_5_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_2_2_5_STEPS,
+            SPECIAL_TARGETS.unit_2_2_5_special
+          ),
         },
         {
           id: 6,
           shortName: '6. 규칙 찾기',
           fullName: '6단원. 규칙 찾기',
-          steps: UNIT_2_2_6_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_2_2_6_STEPS,
+            SPECIAL_TARGETS.unit_2_2_6_special
+          ),
         },
       ];
     case '3-1':
@@ -417,7 +453,10 @@ export function getUnitsForGrade(
           id: 1,
           shortName: '1. 큰 수',
           fullName: '1단원. 큰 수',
-          steps: UNIT_4_1_1_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_1_1_STEPS,
+            SPECIAL_TARGETS.unit_4_1_1_special
+          ),
         },
         {
           id: 2,
@@ -441,19 +480,28 @@ export function getUnitsForGrade(
           id: 4,
           shortName: '4. 평면도형의 이동',
           fullName: '4단원. 평면도형의 이동',
-          steps: UNIT_4_1_4_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_1_4_STEPS,
+            SPECIAL_TARGETS.unit_4_1_4_special
+          ),
         },
         {
           id: 5,
           shortName: '5. 막대그래프',
           fullName: '5단원. 막대그래프',
-          steps: UNIT_4_1_5_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_1_5_STEPS,
+            SPECIAL_TARGETS.unit_4_1_5_special
+          ),
         },
         {
           id: 6,
           shortName: '6. 규칙 찾기',
           fullName: '6단원. 규칙 찾기',
-          steps: UNIT_4_1_6_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_1_6_STEPS,
+            SPECIAL_TARGETS.unit_4_1_6_special
+          ),
         },
       ];
     case '4-2':
@@ -471,7 +519,10 @@ export function getUnitsForGrade(
           id: 2,
           shortName: '2. 삼각형',
           fullName: '2단원. 삼각형',
-          steps: UNIT_4_2_2_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_2_2_STEPS,
+            SPECIAL_TARGETS.unit_4_2_2_special
+          ),
         },
         {
           id: 3,
@@ -486,19 +537,28 @@ export function getUnitsForGrade(
           id: 4,
           shortName: '4. 사각형',
           fullName: '4단원. 사각형',
-          steps: UNIT_4_2_4_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_2_4_STEPS,
+            SPECIAL_TARGETS.unit_4_2_4_special
+          ),
         },
         {
           id: 5,
           shortName: '5. 꺾은선그래프',
           fullName: '5단원. 꺾은선그래프',
-          steps: UNIT_4_2_5_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_2_5_STEPS,
+            SPECIAL_TARGETS.unit_4_2_5_special
+          ),
         },
         {
           id: 6,
           shortName: '6. 다각형',
           fullName: '6단원. 다각형',
-          steps: UNIT_4_2_6_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_4_2_6_STEPS,
+            SPECIAL_TARGETS.unit_4_2_6_special
+          ),
         },
       ];
     case '5-1':
@@ -525,7 +585,10 @@ export function getUnitsForGrade(
           id: 3,
           shortName: '3. 규칙과 대응',
           fullName: '3단원. 규칙과 대응',
-          steps: UNIT_5_1_3_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_5_1_3_STEPS,
+            SPECIAL_TARGETS.unit_5_1_3_special
+          ),
         },
         {
           id: 4,
@@ -579,7 +642,10 @@ export function getUnitsForGrade(
           id: 3,
           shortName: '3. 합동과 대칭',
           fullName: '3단원. 합동과 대칭',
-          steps: UNIT_5_2_3_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_5_2_3_STEPS,
+            SPECIAL_TARGETS.unit_5_2_3_special
+          ),
         },
         {
           id: 4,
@@ -594,13 +660,19 @@ export function getUnitsForGrade(
           id: 5,
           shortName: '5. 직육면체',
           fullName: '5단원. 직육면체',
-          steps: UNIT_5_2_5_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_5_2_5_STEPS,
+            SPECIAL_TARGETS.unit_5_2_5_special
+          ),
         },
         {
           id: 6,
           shortName: '6. 평균과 가능성',
           fullName: '6단원. 평균과 가능성',
-          steps: UNIT_5_2_6_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_5_2_6_STEPS,
+            SPECIAL_TARGETS.unit_5_2_6_special
+          ),
         },
       ];
     case '6-1':
@@ -618,7 +690,10 @@ export function getUnitsForGrade(
           id: 2,
           shortName: '2. 각기둥과 각뿔',
           fullName: '2단원. 각기둥과 각뿔',
-          steps: UNIT_6_1_2_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_6_1_2_STEPS,
+            SPECIAL_TARGETS.unit_6_1_2_special
+          ),
         },
         {
           id: 3,
@@ -633,13 +708,19 @@ export function getUnitsForGrade(
           id: 4,
           shortName: '4. 비와 비율',
           fullName: '4단원. 비와 비율',
-          steps: UNIT_6_1_4_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_6_1_4_STEPS,
+            SPECIAL_TARGETS.unit_6_1_4_special
+          ),
         },
         {
           id: 5,
           shortName: '5. 여러 가지 그래프',
           fullName: '5단원. 여러 가지 그래프',
-          steps: UNIT_6_1_5_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_6_1_5_STEPS,
+            SPECIAL_TARGETS.unit_6_1_5_special
+          ),
         },
         {
           id: 6,
@@ -675,13 +756,19 @@ export function getUnitsForGrade(
           id: 3,
           shortName: '3. 공간과 입체',
           fullName: '3단원. 공간과 입체',
-          steps: UNIT_6_2_3_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_6_2_3_STEPS,
+            SPECIAL_TARGETS.unit_6_2_3_special
+          ),
         },
         {
           id: 4,
           shortName: '4. 비례식과 비례배분',
           fullName: '4단원. 비례식과 비례배분',
-          steps: UNIT_6_2_4_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_6_2_4_STEPS,
+            SPECIAL_TARGETS.unit_6_2_4_special
+          ),
         },
         {
           id: 5,
@@ -696,7 +783,10 @@ export function getUnitsForGrade(
           id: 6,
           shortName: '6. 원기둥, 원뿔, 구',
           fullName: '6단원. 원기둥, 원뿔, 구',
-          steps: UNIT_6_2_6_STEPS,
+          steps: withSpecialBeforeComprehensive(
+            UNIT_6_2_6_STEPS,
+            SPECIAL_TARGETS.unit_6_2_6_special
+          ),
         },
       ];
     case '3-2':

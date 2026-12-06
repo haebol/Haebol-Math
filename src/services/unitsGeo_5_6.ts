@@ -13,6 +13,7 @@ import {
   pick,
   randInt,
   reindexProblems,
+  splitReviewAndTarget,
 } from './unitBuilderShared';
 
 /* ============================================================================
@@ -27,7 +28,9 @@ export const UNIT_5_2_3_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 선대칭도형과 대칭축의 개수', shortLabel: '선대칭도형', example: '정삼각형 3개, 정사각형 4개, 직사각형 2개' },
     { id: 4, title: '④ 선대칭도형의 성질 (대응변·수직이등분)', shortLabel: '선대칭 성질', example: '대칭축에서 대응점까지의 거리가 같다' },
     { id: 5, title: '⑤ 점대칭도형과 대칭의 중심 성질', shortLabel: '점대칭도형', example: '180° 돌렸을 때 완전히 겹치는 도형' },
-    { id: 6, title: '⑥ [종합] 3단원 합동과 대칭 전체', shortLabel: '[종합] 합동과 대칭', example: '합동 · 선대칭 · 점대칭 총정리' },
+    { id: 6, title: '⑥ [종합] 도형의 합동과 대응변·대응각', shortLabel: '[종합] 도형의 합동', example: '합동의 뜻 · 대응점·대응변·대응각 · 둘레와 각도 구하기' },
+    { id: 7, title: '⑦ [종합] 선대칭도형과 점대칭도형', shortLabel: '[종합] 선대칭·점대칭', example: '대칭축 개수 · 선대칭 성질 · 점대칭도형(180° 회전)' },
+    { id: 8, title: '⑧ [종합] 3단원 합동과 대칭 전체', shortLabel: '[종합] 합동과 대칭 전체', example: '합동 · 선대칭 · 점대칭 총정리' },
   ],
   '평면도형의 이동, 삼각형·사각형의 성질, 직전 차시 누적 복습'
 );
@@ -37,9 +40,11 @@ function make523Target(stepNo: number, count: number, stage: ProblemStage, stage
     if (stepNo === 1) {
       const qs = [
         { q: '모양과 크기가 같아서 포개었을 때 완전히 겹치는 두 도형을 서로 [  ]이라고 합니다.', ans: '합동' },
-        { q: '서로 합동인 두 도형에서 겹치는 점을 [  ], 겹치는 변을 대응변, 겹치는 각을 대응각이라고 합니다.', ans: '대응점' },
+        { q: '서로 합동인 두 도형에서 포개었을 때 겹치는 점을 [  ]이라고 합니다.', ans: '대응점' },
+        { q: '서로 합동인 두 도형에서 포개었을 때 겹치는 변을 [  ]이라고 합니다.', ans: '대응변' },
         { q: '서로 합동인 두 도형은 대응변의 길이와 [  ]의 크기가 각각 같습니다.', ans: '대응각' },
         { q: '넓이가 같은 두 직사각형은 언제나 서로 합동일까요?', ans: '아니오', choices: ['예', '아니오'] },
+        { q: '한 변의 길이가 같은 두 정사각형은 언제나 서로 합동일까요?', ans: '예', choices: ['예', '아니오'] },
       ];
       const c = qs[idx % qs.length];
       return makeQuiz(idx + 1, stage, stageName, '합동의 뜻', c.q, c.ans, { choiceItems: c.choices });
@@ -135,7 +140,20 @@ function make523Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_5_2_3_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
-  if (stepNo >= 6) {
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make523Target(1, 4, 5, '종합평가'),
+      ...make523Target(2, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make523Target(3, 3, 5, '종합평가'),
+      ...make523Target(4, 3, 5, '종합평가'),
+      ...make523Target(5, 3, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 8) {
     return reindexProblems([
       ...make523Target(1, 1, 5, '단원종합'),
       ...make523Target(2, 2, 5, '단원종합'),
@@ -150,9 +168,7 @@ export function generateUnit_5_2_3_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '2배 거리 계산', a, '×', 2)
       : makeQuiz(idx + 1, 2, '선수학습', '삼각형 각도 복습', `180° − ${a * 4}° = [  ]°`, `${180 - a * 4}`);
   });
-  const review = stepNo === 1 ? make523Target(1, 2, 3, '누적복습') : make523Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make523Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make523Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -180,6 +196,8 @@ function make525Target(stepNo: number, count: number, stage: ProblemStage, stage
         { q: '정사각형 6개로 둘러싸인 입체도형을 [  ]라고 합니다.', ans: '정육면체', sh: 'cube' as const },
         { q: '직육면체에서 모양과 크기가 같은 면은 최대 [  ]쌍입니다.', ans: '3', sh: 'box' as const },
         { q: '정육면체의 모든 모서리의 길이는 서로 같습니다. 정육면체의 모서리는 모두 [  ]개입니다.', ans: '12', sh: 'cube' as const },
+        { q: '직육면체에서 면과 면이 만나서 이루는 선분을 [  ]라고 합니다.', ans: '모서리', sh: 'box' as const },
+        { q: '직육면체에서 모서리와 모서리가 만나는 점을 [  ]이라고 합니다.', ans: '꼭짓점', sh: 'box' as const },
       ];
       const c = qs[idx % qs.length];
       return makeQuiz(idx + 1, stage, stageName, '직육면체 구성요소', c.q, c.ans, {
@@ -257,9 +275,7 @@ export function generateUnit_5_2_5_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '직사각형 넓이 예열', a, '×', b)
       : makeQuiz(idx + 1, 2, '선수학습', '혼합 계산 예열', `(${a} + ${b}) × 4 =`, `${(a + b) * 4}`);
   });
-  const review = stepNo === 1 ? make525Target(1, 2, 3, '누적복습') : make525Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make525Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make525Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -274,7 +290,9 @@ export const UNIT_6_1_2_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 각기둥의 전개도 이해하기', shortLabel: '각기둥 전개도', example: '옆면의 모양은 모두 직사각형, 밑면은 합동 2개' },
     { id: 4, title: '④ 각뿔의 뜻과 이름 (삼~육각뿔)', shortLabel: '각뿔 이름', example: '밑면 1개(다각형), 옆면은 모두 삼각형' },
     { id: 5, title: '⑤ 각뿔의 면·모서리·꼭짓점의 수', shortLabel: '각뿔 구성요소', example: 'n각뿔: 면 n+1, 모서리 2n, 꼭짓점 n+1' },
-    { id: 6, title: '⑥ [종합] 2단원 각기둥과 각뿔 전체', shortLabel: '[종합] 각기둥과 각뿔', example: '각기둥 · 각뿔 이름 · 면/모서리/꼭짓점 역추론 총정리' },
+    { id: 6, title: '⑥ [종합] 각기둥의 이름·구성요소·전개도', shortLabel: '[종합] 각기둥 종합', example: '각기둥 이름 · 면·모서리·꼭짓점 · 전개도 집중 점검' },
+    { id: 7, title: '⑦ [종합] 각뿔의 이름과 구성요소', shortLabel: '[종합] 각뿔 종합', example: '각뿔 이름 · 옆면 삼각형 · 면·모서리·꼭짓점 역추론' },
+    { id: 8, title: '⑧ [종합] 2단원 각기둥과 각뿔 전체', shortLabel: '[종합] 각기둥·각뿔 전체', example: '각기둥 · 각뿔 이름 · 면/모서리/꼭짓점 역추론 총정리' },
   ],
   '직육면체(5-2), 다각형의 이름, 직전 차시 누적 복습'
 );
@@ -290,13 +308,21 @@ function make612Target(stepNo: number, count: number, stage: ProblemStage, stage
   return generateUniqueItems(count, idx => {
     const b = bases[idx % bases.length];
     if (stepNo === 1) {
-      return idx % 2 === 0
-        ? makeQuiz(idx + 1, stage, stageName, '각기둥 이름', `밑면이 ${b.poly}인 각기둥의 이름은 [  ]입니다.`, b.prism, {
-            mathVisual: { kind: 'solid-3d', shape: 'prism', baseSides: b.n },
-          })
-        : makeQuiz(idx + 1, stage, stageName, '각기둥 옆면 모양', '모든 각기둥의 옆면의 모양은 [  ]입니다.', '직사각형', {
-            choiceItems: ['직사각형', '삼각형', '사다리꼴'],
-          });
+      const slot = idx % 6;
+      if (slot < 4) {
+        const pb = bases[slot];
+        return makeQuiz(idx + 1, stage, stageName, '각기둥 이름', `밑면이 ${pb.poly}인 각기둥의 이름은 [  ]입니다.`, pb.prism, {
+          mathVisual: { kind: 'solid-3d', shape: 'prism', baseSides: pb.n },
+        });
+      }
+      if (slot === 4) {
+        return makeQuiz(idx + 1, stage, stageName, '각기둥 옆면 모양', '모든 각기둥의 옆면의 모양은 [  ]입니다.', '직사각형', {
+          choiceItems: ['직사각형', '삼각형', '사다리꼴'],
+        });
+      }
+      return makeQuiz(idx + 1, stage, stageName, '각기둥 밑면 개수', '모든 각기둥에서 서로 평행하고 합동인 밑면은 [  ]개입니다.', '2', {
+        choiceItems: ['1', '2', '3'],
+      });
     }
     if (stepNo === 2) {
       const askType = idx % 3;
@@ -312,25 +338,34 @@ function make612Target(stepNo: number, count: number, stage: ProblemStage, stage
     }
     if (stepNo === 3) {
       const s = randInt(3, 8);
+      const b3 = bases[Math.floor(idx / 2) % bases.length];
       return idx % 2 === 0
-        ? makeQuiz(idx + 1, stage, stageName, '각기둥 전개도', `${b.prism}의 전개도에서 밑면은 [  ]개, 옆면인 직사각형은 [  ]개입니다.`, `2, ${b.n}`)
+        ? makeQuiz(idx + 1, stage, stageName, '각기둥 전개도', `${b3.prism}의 전개도에서 밑면은 [  ]개, 옆면인 직사각형은 [  ]개입니다.`, `2, ${b3.n}`)
         : makeQuiz(
             idx + 1,
             stage,
             stageName,
             '전개도 옆면 가로 합',
-            `밑면이 한 변 ${s} cm인 정${b.poly}인 ${b.prism}의 전개도에서, 모든 옆면의 가로 길이의 합은 [  ] cm입니다.`,
-            `${s * b.n}`
+            `밑면이 한 변 ${s} cm인 정${b3.poly}인 ${b3.prism}의 전개도에서, 모든 옆면의 가로 길이의 합은 [  ] cm입니다.`,
+            `${s * b3.n}`
           );
     }
     if (stepNo === 4) {
-      return idx % 2 === 0
-        ? makeQuiz(idx + 1, stage, stageName, '각뿔 이름', `밑면이 ${b.poly}인 각뿔의 이름은 [  ]입니다.`, b.pyramid, {
-            mathVisual: { kind: 'solid-3d', shape: 'pyramid', baseSides: b.n },
-          })
-        : makeQuiz(idx + 1, stage, stageName, '각뿔 옆면 모양', '모든 각뿔의 옆면의 모양은 [  ]입니다.', '삼각형', {
-            choiceItems: ['삼각형', '직사각형', '오각형'],
-          });
+      const slot = idx % 6;
+      if (slot < 4) {
+        const pb = bases[slot];
+        return makeQuiz(idx + 1, stage, stageName, '각뿔 이름', `밑면이 ${pb.poly}인 각뿔의 이름은 [  ]입니다.`, pb.pyramid, {
+          mathVisual: { kind: 'solid-3d', shape: 'pyramid', baseSides: pb.n },
+        });
+      }
+      if (slot === 4) {
+        return makeQuiz(idx + 1, stage, stageName, '각뿔 옆면 모양', '모든 각뿔의 옆면의 모양은 [  ]입니다.', '삼각형', {
+          choiceItems: ['삼각형', '직사각형', '오각형'],
+        });
+      }
+      return makeQuiz(idx + 1, stage, stageName, '각뿔 밑면 개수', '모든 각뿔에서 다각형 모양의 밑면은 [  ]개입니다.', '1', {
+        choiceItems: ['1', '2', '3'],
+      });
     }
     // stepNo === 5: 각뿔 면·모서리·꼭짓점
     const askType = idx % 3;
@@ -348,7 +383,20 @@ function make612Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_6_1_2_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
-  if (stepNo >= 6) {
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make612Target(1, 3, 5, '종합평가'),
+      ...make612Target(2, 3, 5, '종합평가'),
+      ...make612Target(3, 3, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make612Target(4, 4, 5, '종합평가'),
+      ...make612Target(5, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 8) {
     return reindexProblems([
       ...make612Target(1, 1, 5, '단원종합'),
       ...make612Target(2, 2, 5, '단원종합'),
@@ -363,9 +411,7 @@ export function generateUnit_6_1_2_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '배수 계산 예열', n, '×', 3)
       : makeHorizOp(idx + 1, 2, '선수학습', '2배 계산 예열', n, '×', 2);
   });
-  const review = stepNo === 1 ? make612Target(1, 2, 3, '누적복습') : make612Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make612Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make612Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -434,12 +480,12 @@ function make623Target(stepNo: number, count: number, stage: ProblemStage, stage
           });
     }
     // stepNo === 5: 최대/최소 추론
-    const a = randInt(2, 3);
-    const b = randInt(1, 2);
+    const a = randInt(2, 4);
+    const b = randInt(1, 3);
     const askMax = idx % 2 === 0;
-    // 2x2 grid where front shows [a, b] and side shows [a, a]: max = a+b+a+b = 2a+2b, min = a+b+a = 2a+b (if b<=a)
+    // 2x2 grid (all 4 cells >= 1) with front heights [a, b]: max = 2a + 2b, min = (a + 1) + (b + 1) = a + b + 2
     const maxCount = a * 2 + b * 2;
-    const minCount = a + b + a + 1;
+    const minCount = a + b + 2;
     return makeQuiz(
       idx + 1,
       stage,
@@ -471,9 +517,7 @@ export function generateUnit_6_2_3_Problems(stepId: string): Problem[] {
       ? makeQuiz(idx + 1, 1, '선수학습', '세 수 덧셈 예열', `${a} + ${b} + ${c} =`, `${a + b + c}`)
       : makeHorizOp(idx + 1, 2, '선수학습', '직육면체 부피 예열', a * b, '×', c);
   });
-  const review = stepNo === 1 ? make623Target(1, 2, 3, '누적복습') : make623Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make623Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make623Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -488,7 +532,9 @@ export const UNIT_6_2_6_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 원뿔의 구성요소 (꼭짓점·모선·높이)', shortLabel: '원뿔 구성요소', example: '원뿔의 꼭짓점, 모선, 밑면 1개' },
     { id: 4, title: '④ 구의 구성요소 (구의 중심·반지름·지름)', shortLabel: '구의 구성요소', example: '어느 방향에서 보아도 원 모양' },
     { id: 5, title: '⑤ 회전체와 원기둥·원뿔·구 비교', shortLabel: '회전체와 비교', example: '직사각형 회전→원기둥, 직각삼각형→원뿔, 반원→구' },
-    { id: 6, title: '⑥ [종합] 6단원 원기둥, 원뿔, 구 전체', shortLabel: '[종합] 원기둥·원뿔·구', example: '원기둥 · 전개도 · 원뿔 · 구 · 회전체 총정리' },
+    { id: 6, title: '⑥ [종합] 원기둥의 구성요소와 전개도', shortLabel: '[종합] 원기둥·전개도', example: '원기둥 밑면·옆면·높이 · 전개도 가로와 옆면 넓이' },
+    { id: 7, title: '⑦ [종합] 원뿔 · 구 · 회전체 비교', shortLabel: '[종합] 원뿔·구·회전체', example: '원뿔 모선·높이 · 구의 반지름·지름 · 회전체 비교' },
+    { id: 8, title: '⑧ [종합] 6단원 원기둥, 원뿔, 구 전체', shortLabel: '[종합] 원기둥·원뿔·구 전체', example: '원기둥 · 전개도 · 원뿔 · 구 · 회전체 총정리' },
   ],
   '원주와 지름의 관계(6-2 5단원), 원의 반지름·지름, 직전 차시 누적 복습'
 );
@@ -498,14 +544,21 @@ function make626Target(stepNo: number, count: number, stage: ProblemStage, stage
     if (stepNo === 1) {
       const r = randInt(3, 9);
       const h = randInt(6, 15);
-      return idx % 2 === 0
-        ? makeQuiz(idx + 1, stage, stageName, '원기둥 밑면 지름', `밑면의 반지름이 ${r} cm, 높이가 ${h} cm인 원기둥의 밑면 지름은 [  ] cm입니다.`, `${r * 2}`, {
-            mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } },
-          })
-        : makeQuiz(idx + 1, stage, stageName, '원기둥 특징', '원기둥에서 서로 평행하고 합동인 두 원 모양의 면을 [  ]이라고 합니다.', '밑면', {
-            choiceItems: ['밑면', '옆면', '모선'],
-            mathVisual: { kind: 'solid-3d', shape: 'cylinder' },
-          });
+      if (idx % 2 === 0) {
+        return makeQuiz(idx + 1, stage, stageName, '원기둥 밑면 지름', `밑면의 반지름이 ${r} cm, 높이가 ${h} cm인 원기둥의 밑면 지름은 [  ] cm입니다.`, `${r * 2}`, {
+          mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } },
+        });
+      }
+      const cylQs = [
+        { q: '원기둥에서 서로 평행하고 합동인 두 원 모양의 면을 [  ]이라고 합니다.', ans: '밑면', choices: ['밑면', '옆면', '모선'] },
+        { q: '원기둥에서 두 밑면과 만나는 굽은 면을 [  ]이라고 합니다.', ans: '옆면', choices: ['밑면', '옆면', '모선'] },
+        { q: '원기둥에서 두 밑면에 수직인 선분의 길이를 원기둥의 [  ]라고 합니다.', ans: '높이', choices: ['높이', '지름', '반지름'] },
+      ];
+      const cq = cylQs[Math.floor(idx / 2) % cylQs.length];
+      return makeQuiz(idx + 1, stage, stageName, '원기둥 특징', cq.q, cq.ans, {
+        choiceItems: cq.choices,
+        mathVisual: { kind: 'solid-3d', shape: 'cylinder' },
+      });
     }
     if (stepNo === 2) {
       const r = randInt(2, 7);
@@ -538,14 +591,21 @@ function make626Target(stepNo: number, count: number, stage: ProblemStage, stage
       const r = randInt(3, 8);
       const h = randInt(4, 10);
       const slant = h + 2;
-      return idx % 2 === 0
-        ? makeQuiz(idx + 1, stage, stageName, '원뿔 구성요소', '원뿔의 꼭짓점과 밑면인 원의 둘레의 한 점을 이은 선분을 [  ]이라고 합니다.', '모선', {
-            choiceItems: ['모선', '높이', '지름'],
-            mathVisual: { kind: 'solid-3d', shape: 'cone', labels: { h: `${h} cm`, slant: `${slant} cm`, r: `${r} cm` } },
-          })
-        : makeQuiz(idx + 1, stage, stageName, '원뿔 앞면 삼각형', `밑면의 반지름이 ${r} cm인 원뿔을 앞에서 본 이등변삼각형의 밑변의 길이는 [  ] cm입니다.`, `${r * 2}`, {
-            mathVisual: { kind: 'solid-3d', shape: 'cone', labels: { r: `${r} cm`, h: `${h} cm` } },
-          });
+      if (idx % 2 === 0) {
+        const coneQs = [
+          { q: '원뿔의 꼭짓점과 밑면인 원의 둘레의 한 점을 이은 선분을 [  ]이라고 합니다.', ans: '모선', choices: ['모선', '높이', '지름'] },
+          { q: '원뿔의 꼭짓점에서 밑면에 수직인 선분의 길이를 원뿔의 [  ]라고 합니다.', ans: '높이', choices: ['높이', '모선', '반지름'] },
+          { q: '원뿔에서 평평한 원 모양의 밑면은 [  ]개입니다.', ans: '1', choices: ['1', '2', '3'] },
+        ];
+        const cq = coneQs[Math.floor(idx / 2) % coneQs.length];
+        return makeQuiz(idx + 1, stage, stageName, '원뿔 구성요소', cq.q, cq.ans, {
+          choiceItems: cq.choices,
+          mathVisual: { kind: 'solid-3d', shape: 'cone', labels: { h: `${h} cm`, slant: `${slant} cm`, r: `${r} cm` } },
+        });
+      }
+      return makeQuiz(idx + 1, stage, stageName, '원뿔 앞면 삼각형', `밑면의 반지름이 ${r} cm인 원뿔을 앞에서 본 이등변삼각형의 밑변의 길이는 [  ] cm입니다.`, `${r * 2}`, {
+        mathVisual: { kind: 'solid-3d', shape: 'cone', labels: { r: `${r} cm`, h: `${h} cm` } },
+      });
     }
     if (stepNo === 4) {
       const r = randInt(4, 12);
@@ -571,7 +631,20 @@ function make626Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_6_2_6_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
-  if (stepNo >= 6) {
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make626Target(1, 4, 5, '종합평가'),
+      ...make626Target(2, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make626Target(3, 3, 5, '종합평가'),
+      ...make626Target(4, 3, 5, '종합평가'),
+      ...make626Target(5, 3, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo >= 8) {
     return reindexProblems([
       ...make626Target(1, 2, 5, '단원종합'),
       ...make626Target(2, 2, 5, '단원종합'),
@@ -586,7 +659,5 @@ export function generateUnit_6_2_6_Problems(stepId: string): Problem[] {
       ? makeQuiz(idx + 1, 1, '선수학습', '원주 예열 (원주율 3)', `지름이 ${r * 2} cm인 원의 원주는 [  ] cm입니다. (원주율: 3)`, `${r * 6}`)
       : makeHorizOp(idx + 1, 2, '선수학습', '원의 지름·반지름', r, '×', 2);
   });
-  const review = stepNo === 1 ? make626Target(1, 2, 3, '누적복습') : make626Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make626Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make626Target, stepNo)]);
 }

@@ -6,8 +6,18 @@
 import { ALL_GRADE_TERM_TABS, getUnitsForGrade } from './unitCatalog';
 import { getUnitConceptSheet } from './conceptSheets';
 import { isPublicUnitOpen } from './adminConfig';
+import { hasEnglishUnitTranslation } from './i18n';
+import { getDefaultVacationStepIds } from './vacationBundle';
+import { BUILT_SEMESTER_SUMMARY_IDS } from './semesterSummary';
 
 export type CurriculumStrand = '연산' | '도형' | '측정' | '기타';
+
+/**
+ * 학기별 총정리표(총) 제작 완료 레지스트리 (1-1 ~ 6-2 전 12학기 완비).
+ */
+export const BUILT_SEMESTER_SUMMARY_SHEETS: ReadonlySet<string> = new Set<string>(
+  BUILT_SEMESTER_SUMMARY_IDS
+);
 
 export interface MasterUnitBlueprint {
   gradeTerm: string;
@@ -22,6 +32,7 @@ export interface ResolvedMasterUnit extends MasterUnitBlueprint {
   stepCount: number;
   stepTitles: string[];
   hasConceptSheet: boolean;
+  hasEnglishVersion: boolean;
   appShortName?: string;
 }
 
@@ -32,6 +43,8 @@ export interface ResolvedMasterSemester {
   builtCount: number;
   totalCount: number;
   totalSteps: number;
+  hasVacationBook: boolean;
+  hasSummarySheet: boolean;
 }
 
 /**
@@ -150,6 +163,7 @@ export function getMasterCurriculumBySemester(): ResolvedMasterSemester[] {
     const units: ResolvedMasterUnit[] = blueprint.map(item => {
       const built = builtMap.get(item.unitId);
       const isBuilt = Boolean(built);
+      const stepIds = built ? built.steps.map(s => s.id) : [];
       return {
         gradeTerm: tab.id,
         unitId: item.unitId,
@@ -160,6 +174,7 @@ export function getMasterCurriculumBySemester(): ResolvedMasterSemester[] {
         stepCount: built ? built.steps.length : 0,
         stepTitles: built ? built.steps.map(s => s.title) : [],
         hasConceptSheet: isBuilt && Boolean(getUnitConceptSheet(tab.id, item.unitId)),
+        hasEnglishVersion: isBuilt && hasEnglishUnitTranslation(tab.id, item.unitId, stepIds),
         appShortName: built?.shortName,
       };
     });
@@ -171,6 +186,8 @@ export function getMasterCurriculumBySemester(): ResolvedMasterSemester[] {
       builtCount: units.filter(u => u.isBuilt).length,
       totalCount: units.length,
       totalSteps: units.reduce((acc, u) => acc + u.stepCount, 0),
+      hasVacationBook: getDefaultVacationStepIds(tab.id).length > 0,
+      hasSummarySheet: BUILT_SEMESTER_SUMMARY_SHEETS.has(tab.id),
     };
   });
 }
@@ -180,6 +197,11 @@ export interface MasterCurriculumStats {
   builtUnits: number;
   unbuiltUnits: number;
   totalSteps: number;
+  conceptCount: number;
+  englishCount: number;
+  vacationBookCount: number;
+  summarySheetCount: number;
+  totalSemesters: number;
   byStrand: Record<CurriculumStrand, { built: number; total: number }>;
 }
 
@@ -195,8 +217,14 @@ export function computeMasterCurriculumStats(
   let totalUnits = 0;
   let builtUnits = 0;
   let totalSteps = 0;
+  let conceptCount = 0;
+  let englishCount = 0;
+  let vacationBookCount = 0;
+  let summarySheetCount = 0;
 
   for (const sem of semesters) {
+    if (sem.hasVacationBook) vacationBookCount++;
+    if (sem.hasSummarySheet) summarySheetCount++;
     for (const u of sem.units) {
       totalUnits++;
       byStrand[u.strand].total++;
@@ -205,6 +233,8 @@ export function computeMasterCurriculumStats(
         totalSteps += u.stepCount;
         byStrand[u.strand].built++;
       }
+      if (u.hasConceptSheet) conceptCount++;
+      if (u.hasEnglishVersion) englishCount++;
     }
   }
 
@@ -213,6 +243,11 @@ export function computeMasterCurriculumStats(
     builtUnits,
     unbuiltUnits: totalUnits - builtUnits,
     totalSteps,
+    conceptCount,
+    englishCount,
+    vacationBookCount,
+    summarySheetCount,
+    totalSemesters: semesters.length,
     byStrand,
   };
 }
@@ -223,16 +258,19 @@ export function buildMasterCurriculumCopyText(includeStepDetails: boolean): stri
   const lines: string[] = [
     `[해볼수학 초등 1~6학년 전 학기 단원·차시 현황표]`,
     `전체 ${stats.totalUnits}단원 | 제작 완료 ${stats.builtUnits}단원 (✓) | 미제작 ${stats.unbuiltUnits}단원 | 누적 ${stats.totalSteps}차시`,
+    `제작 점검: 개념한장(개) ${stats.conceptCount}/${stats.totalUnits} · 영문판(영) ${stats.englishCount}/${stats.totalUnits} · 방학책(방) ${stats.vacationBookCount}/${stats.totalSemesters} · 총정리표(총) ${stats.summarySheetCount}/${stats.totalSemesters}`,
     `계통별 완료: 연산 ${stats.byStrand['연산'].built}/${stats.byStrand['연산'].total} · 도형 ${stats.byStrand['도형'].built}/${stats.byStrand['도형'].total} · 측정 ${stats.byStrand['측정'].built}/${stats.byStrand['측정'].total} · 기타 ${stats.byStrand['기타'].built}/${stats.byStrand['기타'].total}`,
     '',
   ];
 
   for (const sem of semesters) {
-    lines.push(`■ ${sem.label} (${sem.gradeTerm}) — ${sem.builtCount}/${sem.totalCount}단원 완료`);
+    const semFlags = `방${sem.hasVacationBook ? '✓' : '□'} 총${sem.hasSummarySheet ? '✓' : '□'}`;
+    lines.push(`■ ${sem.label} (${sem.gradeTerm}) — ${sem.builtCount}/${sem.totalCount}단원 [${semFlags}]`);
     for (const u of sem.units) {
-      const mark = u.isBuilt ? '[✓ 제작완료]' : '[   미제작 ]';
-      const stepInfo = u.isBuilt ? ` (${u.stepCount}차시)` : '';
-      lines.push(`  ${mark} ${u.unitId}. ${u.title} [${u.strand}]${stepInfo}`);
+      const mark = u.isBuilt ? '[✓]' : '[ ]';
+      const stepInfo = u.isBuilt ? ` ${u.stepCount}` : ' -';
+      const unitFlags = `개${u.hasConceptSheet ? '✓' : '□'} 영${u.hasEnglishVersion ? '✓' : '□'}`;
+      lines.push(`  ${mark} ${u.unitId}. ${u.title} [${u.strand}/${stepInfo}] (${unitFlags})`);
       if (includeStepDetails && u.isBuilt && u.stepTitles.length > 0) {
         u.stepTitles.forEach((st, idx) => {
           lines.push(`      - ${idx + 1}차시: ${st}`);

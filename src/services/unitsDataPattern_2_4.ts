@@ -4,6 +4,7 @@
  */
 
 import { Problem, ProblemStage, TargetAnalysis } from '../types/math';
+import { eulReul, gwaWa } from '../utils/koreanJosa';
 import {
   buildTargetSteps,
   generateUniqueItems,
@@ -13,6 +14,7 @@ import {
   pick,
   randInt,
   reindexProblems,
+  splitReviewAndTarget,
 } from './unitBuilderShared';
 
 /* ============================================================================
@@ -53,6 +55,8 @@ function make215Target(stepNo: number, count: number, stage: ProblemStage, stage
         { q: '다음 중 알맞은 분류 기준이 아닌 것에 O 하세요.', ans: '귀여운 동물', choices: ['다리 수', '사는 곳', '귀여운 동물'] },
         { q: '도형 카드를 나눌 때 알맞은 분류 기준에 O 하세요.', ans: '모양', choices: ['모양', '멋진 정도', '내가 좋아하는 것'] },
         { q: '운동화를 분류할 때 누가 나누어도 결과가 같은 기준에 O 하세요.', ans: '크기(mm)', choices: ['크기(mm)', '예쁜 디자인', '편한 정도'] },
+        { q: '우리 반 친구들을 나눌 때 알맞은 분류 기준에 O 하세요.', ans: '안경 쓴 여부', choices: ['안경 쓴 여부', '친절한 정도', '재미있는 정도'] },
+        { q: '과일을 분류할 때 누가 분류해도 결과가 같은 기준에 O 하세요.', ans: '씨의 유무', choices: ['씨의 유무', '맛있는 정도', '내가 좋아하는 것'] },
       ];
       const c = qs[idx % qs.length];
       return makeQuiz(idx + 1, stage, stageName, '분류 기준 찾기', c.q, c.ans, { choiceItems: c.choices });
@@ -120,9 +124,7 @@ export function generateUnit_2_1_5_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '덧셈 예열', a, '+', b)
       : makeHorizOp(idx + 1, 2, '선수학습', '뺄셈 예열', a + b, '-', b);
   });
-  const review = stepNo === 1 ? make215Target(1, 2, 3, '누적복습') : make215Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make215Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make215Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -169,12 +171,13 @@ function make225Target(stepNo: number, count: number, stage: ProblemStage, stage
     }
     if (stepNo === 2) {
       const targetIdx = idx % items.length;
+      const targetLabel = items[targetIdx].label;
       return makeQuiz(
         idx + 1,
         stage,
         stageName,
         '○ 그래프 읽기',
-        `그래프를 보고 '${items[targetIdx].label}'을(를) 좋아하는 학생은 몇 명인지 쓰세요. (○ 1개 = 1명)`,
+        `그래프를 보고 '${targetLabel}'${eulReul(targetLabel)} 좋아하는 학생은 몇 명인지 쓰세요. (○ 1개 = 1명)`,
         `${items[targetIdx].value}명`,
         {
           acceptedAnswers: [`${items[targetIdx].value}`, `${items[targetIdx].value}명`],
@@ -188,25 +191,30 @@ function make225Target(stepNo: number, count: number, stage: ProblemStage, stage
         ? makeQuiz(idx + 1, stage, stageName, '그래프 최다 항목', '그래프에서 가장 많은 학생이 좋아하는 항목은 무엇일까요?', items[0].label, {
             mathVisual: { kind: 'chart-mini', chartType: 'dot', title: s.title, unit: '명', yStep: 1, items },
           })
-        : makeQuiz(idx + 1, stage, stageName, '그래프 항목 차이', `'${items[0].label}'과 '${items[3].label}'의 학생 수 차이는 몇 명일까요?`, `${diff}명`, {
+        : makeQuiz(idx + 1, stage, stageName, '그래프 항목 차이', `'${items[0].label}'${gwaWa(items[0].label)} '${items[3].label}'의 학생 수 차이는 몇 명일까요?`, `${diff}명`, {
             acceptedAnswers: [`${diff}`, `${diff}명`],
             mathVisual: { kind: 'chart-mini', chartType: 'dot', title: s.title, unit: '명', yStep: 1, items },
           });
     }
     // stepNo === 4: 표 빈칸 & 장점
-    return idx % 2 === 0
-      ? makeQuiz(idx + 1, stage, stageName, '표의 빈칸 채우기', `전체 학생이 ${total}명일 때, '${items[2].label}'의 학생 수는 몇 명일까요?`, `${items[2].value}명`, {
-          acceptedAnswers: [`${items[2].value}`, `${items[2].value}명`],
-          mathVisual: {
-            kind: 'pattern-table',
-            caption: s.title,
-            headers: ['항목', ...items.map(i => i.label), '합계'],
-            rows: [['명', items[0].value, items[1].value, null, items[3].value, total]],
-          },
-        })
-      : makeQuiz(idx + 1, stage, stageName, '표와 그래프 특징', '항목별 수의 많고 적음을 한눈에 비교하기 가장 편리한 것은 [  ]입니다.', '그래프', {
-          choiceItems: ['표', '그래프'],
-        });
+    if (idx % 2 === 0) {
+      return makeQuiz(idx + 1, stage, stageName, '표의 빈칸 채우기', `전체 학생이 ${total}명일 때, '${items[2].label}'의 학생 수는 몇 명일까요?`, `${items[2].value}명`, {
+        acceptedAnswers: [`${items[2].value}`, `${items[2].value}명`],
+        mathVisual: {
+          kind: 'pattern-table',
+          caption: s.title,
+          headers: ['항목', ...items.map(i => i.label), '합계'],
+          rows: [['명', items[0].value, items[1].value, null, items[3].value, total]],
+        },
+      });
+    }
+    const featQs = [
+      { q: '항목별 수의 많고 적음을 한눈에 비교하기 가장 편리한 것은 [  ]입니다.', ans: '그래프', choices: ['표', '그래프'] },
+      { q: '각 항목의 정확한 수와 전체 합계를 한눈에 알아보기 편리한 것은 [  ]입니다.', ans: '표', choices: ['표', '그래프'] },
+      { q: '자료를 표로 정리할 때 전체 수를 알기 위해 마지막 칸에 [  ]를 씁니다.', ans: '합계', choices: ['합계', '제목'] },
+    ];
+    const fq = featQs[Math.floor(idx / 2) % featQs.length];
+    return makeQuiz(idx + 1, stage, stageName, '표와 그래프 특징', fq.q, fq.ans, { choiceItems: fq.choices });
   });
 }
 
@@ -227,9 +235,7 @@ export function generateUnit_2_2_5_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '덧셈 예열', a + 10, '+', b)
       : makeHorizOp(idx + 1, 2, '선수학습', '곱셈구구 복습', a, '×', b);
   });
-  const review = stepNo === 1 ? make225Target(1, 2, 3, '누적복습') : make225Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make225Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make225Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -323,9 +329,7 @@ export function generateUnit_2_2_6_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '덧셈 기초', a * 2, '+', b)
       : makeHorizOp(idx + 1, 2, '선수학습', '곱셈구구 복습', a, '×', b);
   });
-  const review = stepNo === 1 ? make226Target(1, 2, 3, '누적복습') : make226Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make226Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make226Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -381,17 +385,19 @@ function make415Target(stepNo: number, count: number, stage: ProblemStage, stage
           });
     }
     // stepNo === 4: 해석·배수
-    items[0].value = step * 4;
-    items[3].value = step * 2;
+    const mult = pick([2, 3]);
+    const base = mult === 3 ? 1 : pick([1, 2]);
+    items[3].value = step * base;
+    items[0].value = step * base * mult;
     return makeQuiz(
       idx + 1,
       stage,
       stageName,
       '막대 배수 비교',
       `막대그래프에서 '${items[0].label}'의 값은 '${items[3].label}'의 값의 몇 배일까요?`,
-      '2배',
+      `${mult}배`,
       {
-        acceptedAnswers: ['2', '2배'],
+        acceptedAnswers: [`${mult}`, `${mult}배`],
         mathVisual: { kind: 'chart-mini', chartType: 'bar', title: th.title, unit: '명', yStep: step, items },
       }
     );
@@ -415,9 +421,7 @@ export function generateUnit_4_1_5_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '합계 덧셈', a, '+', b)
       : makeHorizOp(idx + 1, 2, '선수학습', '차이 뺄셈', a + b, '-', b);
   });
-  const review = stepNo === 1 ? make415Target(1, 2, 3, '누적복습') : make415Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make415Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make415Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -446,7 +450,7 @@ function make416Target(stepNo: number, count: number, stage: ProblemStage, stage
         const arr = [s, s + diff, s + diff * 2, s + diff * 3, s + diff * 4];
         return makeQuiz(idx + 1, stage, stageName, '등차 수 배열', `규칙에 따라 빈칸에 알맞은 수를 쓰세요.\n${arr[0]} → ${arr[1]} → ${arr[2]} → ${arr[3]} → [  ]`, `${arr[4]}`);
       }
-      const base = pick([2, 3, 5]);
+      const base = pick([2, 3, 4, 5, 6]);
       const arr = [base, base * 2, base * 4, base * 8, base * 16];
       return makeQuiz(idx + 1, stage, stageName, '2배씩 커지는 수 배열', `규칙에 따라 빈칸에 알맞은 수를 쓰세요.\n${arr[0]} → ${arr[1]} → ${arr[2]} → ${arr[3]} → [  ]`, `${arr[4]}`);
     }
@@ -499,7 +503,7 @@ function make416Target(stepNo: number, count: number, stage: ProblemStage, stage
       });
     }
     if (stepNo === 4) {
-      const k = pick([10, 20, 30, 50]);
+      const k = pick([10, 20, 30, 40, 50, 60]);
       return makeQuiz(
         idx + 1,
         stage,
@@ -539,9 +543,7 @@ export function generateUnit_4_1_6_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '덧셈 감각', a, '+', b * 3)
       : makeHorizOp(idx + 1, 2, '선수학습', '곱셈 감각', a, '×', b);
   });
-  const review = stepNo === 1 ? make416Target(1, 2, 3, '누적복습') : make416Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make416Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make416Target, stepNo)]);
 }
 
 /* ============================================================================
@@ -583,9 +585,16 @@ function make425Target(stepNo: number, count: number, stage: ProblemStage, stage
       });
     }
     if (stepNo === 2) {
+      const pairJosa = gwaWa(items[2].label);
+      const ansPair = `${items[2].label}${pairJosa} ${items[3].label}`;
       return idx % 2 === 0
-        ? makeQuiz(idx + 1, stage, stageName, '가장 크게 변한 구간', '앞 구간보다 값이 가장 크게 늘어난 구간은 언제와 언제 사이인가요?', `${items[2].label}과 ${items[3].label}`, {
-            acceptedAnswers: [`${items[2].label}과 ${items[3].label}`, `${items[2].label}~${items[3].label}`, `${items[2].label}과${items[3].label}`],
+        ? makeQuiz(idx + 1, stage, stageName, '가장 크게 변한 구간', '앞 구간보다 값이 가장 크게 늘어난 구간은 언제와 언제 사이인가요?', ansPair, {
+            acceptedAnswers: [
+              ansPair,
+              `${items[2].label}${pairJosa}${items[3].label}`,
+              `${items[2].label}~${items[3].label}`,
+              `${items[2].label} ~ ${items[3].label}`,
+            ],
             mathVisual: { kind: 'chart-mini', chartType: 'line', title: th.title, unit: th.unit, yStep: step, items },
           })
         : makeQuiz(idx + 1, stage, stageName, '전체 변화량', `${items[0].label}부터 ${items[4].label}까지 값은 모두 얼마만큼 늘어났나요?`, `${items[4].value - items[0].value} ${th.unit}`, {
@@ -594,19 +603,23 @@ function make425Target(stepNo: number, count: number, stage: ProblemStage, stage
           });
     }
     if (stepNo === 3) {
-      const evenStep = 4;
-      const eItems = th.labels.map((label, i) => ({ label, value: 4 + i * evenStep }));
-      const avg = (eItems[1].value + eItems[2].value) / 2;
+      const evenStep = pick([2, 4, 6]);
+      const startVal = evenStep * randInt(1, 3);
+      const eItems = th.labels.map((label, i) => ({ label, value: startVal + i * evenStep }));
+      const pairIdx = idx % 4;
+      const v1 = eItems[pairIdx].value;
+      const v2 = eItems[pairIdx + 1].value;
+      const avg = (v1 + v2) / 2;
       return makeQuiz(
         idx + 1,
         stage,
         stageName,
         '중간값 예상하기',
-        `규칙적으로 늘어나는 그래프에서 ${eItems[1].label}(${eItems[1].value})과 ${eItems[2].label}(${eItems[2].value})의 딱 중간 시점의 값은 얼마로 예상할 수 있나요?`,
+        `규칙적으로 늘어나는 그래프에서 ${eItems[pairIdx].label}(${v1})${gwaWa(v1)} ${eItems[pairIdx + 1].label}(${v2})의 딱 중간 시점의 값은 얼마로 예상할 수 있나요?`,
         `${avg}`,
         {
           acceptedAnswers: [`${avg}`, `${avg}${th.unit}`, `${avg} ${th.unit}`],
-          mathVisual: { kind: 'chart-mini', chartType: 'line', title: th.title, unit: th.unit, yStep: 4, items: eItems },
+          mathVisual: { kind: 'chart-mini', chartType: 'line', title: th.title, unit: th.unit, yStep: evenStep, items: eItems },
         }
       );
     }
@@ -639,7 +652,5 @@ export function generateUnit_4_2_5_Problems(stepId: string): Problem[] {
       ? makeHorizOp(idx + 1, 1, '선수학습', '변화량 뺄셈', a + b, '-', a)
       : makeHorizOp(idx + 1, 2, '선수학습', '합계 덧셈', a, '+', b);
   });
-  const review = stepNo === 1 ? make425Target(1, 2, 3, '누적복습') : make425Target(stepNo - 1, 2, 3, '누적복습');
-  const target = make425Target(stepNo, 4, 5, '오늘목표');
-  return reindexProblems([...prereq, ...review, ...target]);
+  return reindexProblems([...prereq, ...splitReviewAndTarget(make425Target, stepNo)]);
 }

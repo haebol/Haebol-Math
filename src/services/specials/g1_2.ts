@@ -465,7 +465,7 @@ export function generateSpecialProblemsG1_2(targetId: string): Problem[] | null 
         ),
         ...relPool.map((item, idx) => {
           const sum = item.a + item.b;
-          const q = `${item.a} + ${item.b} = ${sum}  ➔  ${sum} − ${item.a} = [   ],  ${sum} − ${item.b} = [   ]`;
+          const q = `${item.a} + ${item.b} = ${sum}\n➔ ${sum} − ${item.a} = [   ], ${sum} − ${item.b} = [   ]`;
           return base(5 + idx, '덧셈·뺄셈 관계', {
             questionText: q,
             displayStr: q,

@@ -386,8 +386,12 @@ export function generateUnit_1_2_5_Problems(targetId: string): Problem[] {
     );
   }
 
-  // 7~10번 오늘목표
-  const targetHours = pickUnique(allHours, 4);
+  // 7~10번 오늘목표 (5~6번 누적복습 시계 시각과 겹치지 않도록 분리 추출)
+  const usedRevHours = new Set(revHours.slice(0, 2));
+  const targetHours = pickUnique(
+    allHours.filter(h => !usedRevHours.has(h)),
+    4
+  );
   if (stepNum === 1) {
     targetHours.forEach((h, i) => {
       problems.push(buildClockRead(7 + i, i < 2 ? 4 : 5, '오늘목표', h, 0));

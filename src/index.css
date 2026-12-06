@@ -228,7 +228,8 @@
     break-before: avoid !important;
   }
 
-  .worksheet-page:not(.consolidated-answer-sheet) {
+  .worksheet-page:not(.consolidated-answer-sheet),
+  .worksheet-page.single-page-answer-sheet {
     display: flex !important;
     flex-direction: column !important;
     height: 273mm !important;
@@ -298,15 +299,15 @@
 
   /* 두 자리 × 두 자리 · 세 자리 × 두 자리 세로 곱셈 A4 인쇄 */
   .worksheet-grid.has-two-by-two-mul > .worksheet-row.two-by-two-mul-row {
-    flex: 1.48 1 0% !important;
+    flex: 1.46 1 0% !important;
   }
   .worksheet-grid.has-two-by-two-mul > .worksheet-row.compact-for-mul-row {
-    flex: 0.74 1 0% !important;
+    flex: 0.82 1 0% !important;
   }
   .worksheet-grid.has-two-by-two-mul > .worksheet-row.compact-for-mul-row-horiz {
-    flex: 0.56 1 0% !important;
+    flex: 0.52 1 0% !important;
   }
-  .worksheet-grid.has-two-by-two-mul .two-by-two-mul-row .calc-space {
+  .worksheet-grid.has-two-by-two-mul .two-by-two-mul-row .calc-space:not(.calc-space-micro) {
     min-height: 24mm !important;
   }
   .worksheet-grid.has-two-by-two-mul .compact-for-mul-row .calc-space,
@@ -314,14 +315,18 @@
     min-height: 2mm !important;
   }
 
-  /* 세로 나눗셈 A4 인쇄: 하단 나눗셈 칸 확대 + 상단 가로 예열 칸 압축 */
+  /* 세로 나눗셈 A4 인쇄: 하단 나눗셈 칸 확대 + 1행 세로뺄셈 공간 확보 + 2행 가로곱셈 압축 */
   .worksheet-grid.has-div-rows > .worksheet-row.div-row {
-    flex: 1.58 1 0% !important;
+    flex: 1.56 1 0% !important;
   }
   .worksheet-grid.has-div-rows > .worksheet-row.compact-for-div-row {
-    flex: 0.6 1 0% !important;
+    flex: 0.86 1 0% !important;
   }
-  .worksheet-grid.has-div-rows .compact-for-div-row .calc-space {
+  .worksheet-grid.has-div-rows > .worksheet-row.compact-for-div-row-horiz {
+    flex: 0.46 1 0% !important;
+  }
+  .worksheet-grid.has-div-rows .compact-for-div-row .calc-space,
+  .worksheet-grid.has-div-rows .compact-for-div-row-horiz .calc-space {
     min-height: 2mm !important;
   }
 
@@ -335,10 +340,10 @@
   .worksheet-grid.has-vertical-solve > .worksheet-row.compact-for-vertical-horiz {
     flex: 0.55 1 0% !important;
   }
-  .worksheet-grid.has-vertical-solve .vertical-solve-row .calc-space {
+  .worksheet-grid.has-vertical-solve .vertical-solve-row .calc-space:not(.calc-space-micro) {
     min-height: 12mm !important;
   }
-  .worksheet-grid.has-vertical-solve .vertical-solve-row-tall .calc-space {
+  .worksheet-grid.has-vertical-solve .vertical-solve-row-tall .calc-space:not(.calc-space-micro) {
     min-height: 18mm !important;
   }
   .worksheet-grid.has-vertical-solve .compact-for-vertical-horiz .calc-space {

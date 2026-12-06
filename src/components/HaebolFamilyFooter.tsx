@@ -62,7 +62,9 @@ export const HAEBOL_FAMILY_SITES: readonly HaebolFamilySite[] = [
 export interface HaebolOfficialChannel {
   id: 'youtube' | 'blog';
   name: string;
+  nameEn: string;
   subLabel: string;
+  subLabelEn: string;
   href: string;
 }
 
@@ -70,13 +72,17 @@ export const HAEBOL_OFFICIAL_CHANNELS: readonly HaebolOfficialChannel[] = [
   {
     id: 'youtube',
     name: '해볼클래스',
+    nameEn: 'Haebol Class',
     subLabel: '영상으로 배우기',
+    subLabelEn: 'Video Lessons',
     href: 'https://www.youtube.com/@haebolclass',
   },
   {
     id: 'blog',
     name: '해볼의 기록생활',
+    nameEn: 'Haebol Blog',
     subLabel: '합본 PDF · 자료',
+    subLabelEn: 'Bundle PDFs',
     href: 'https://blog.naver.com/do_mandu',
   },
 ] as const;
@@ -120,14 +126,16 @@ export const HaebolFamilyFooter: React.FC<HaebolFamilyFooterProps> = ({
           </span>
           <span className="h-2.5 w-px bg-slate-200 shrink-0" aria-hidden="true" />
           <div className="inline-flex items-center gap-1 shrink-0">
-            {HAEBOL_OFFICIAL_CHANNELS.map((ch) => (
+            {HAEBOL_OFFICIAL_CHANNELS.map((ch) => {
+              const chLabel = lang === 'ko' ? ch.name : ch.nameEn;
+              return (
               <a
                 key={ch.id}
                 href={ch.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={ch.name}
-                title={ch.name}
+                aria-label={chLabel}
+                title={chLabel}
                 className="w-5 h-5 inline-flex items-center justify-center text-slate-400 hover:text-slate-800 transition-colors"
               >
                 {ch.id === 'youtube' ? (
@@ -161,7 +169,8 @@ export const HaebolFamilyFooter: React.FC<HaebolFamilyFooterProps> = ({
                   </svg>
                 )}
               </a>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -217,7 +226,7 @@ export const HaebolFamilyFooter: React.FC<HaebolFamilyFooterProps> = ({
               rel="noopener noreferrer"
               className="text-slate-500 hover:text-slate-900 font-normal whitespace-nowrap pb-0.5 border-b-2 border-transparent hover:border-slate-300 transition-colors"
             >
-              유튜브
+              {lang === 'ko' ? '유튜브' : 'YouTube'}
             </a>
             <a
               href="https://blog.naver.com/do_mandu"
@@ -225,7 +234,13 @@ export const HaebolFamilyFooter: React.FC<HaebolFamilyFooterProps> = ({
               rel="noopener noreferrer"
               className="text-slate-500 hover:text-slate-900 font-normal whitespace-nowrap pb-0.5 border-b-2 border-transparent hover:border-slate-300 transition-colors"
             >
-              블로그(합본 pdf)
+              {lang === 'ko'
+                ? '블로그(합본 pdf)'
+                : lang === 'vi'
+                ? 'Blog (PDF)'
+                : lang === 'bn'
+                ? 'ব্লগ (PDF)'
+                : 'Blog (Bundle PDF)'}
             </a>
           </nav>
         </div>

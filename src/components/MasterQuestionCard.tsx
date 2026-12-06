@@ -33,7 +33,9 @@ interface MasterQuestionCardProps {
   sheetHasWord: boolean;
   sheetHasVertical?: boolean;
   showAllAnswers: boolean;
+  isExampleCard?: boolean;
   exampleGuideText?: string;
+  pinsetArithmetic?: boolean;
   roleLabel?: string;
   minHeightPx?: number;
   studentAnswer?: string;
@@ -53,14 +55,17 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
   sheetHasWord,
   sheetHasVertical = false,
   showAllAnswers,
+  isExampleCard = false,
   exampleGuideText,
+  pinsetArithmetic = false,
   roleLabel,
   minHeightPx,
   studentAnswer,
   onAnswerChange,
 }) => {
   const is3x3 = layout === '3x3';
-  const effectiveShowAnswer = showAllAnswers || Boolean(exampleGuideText);
+  const isExample = isExampleCard || Boolean(exampleGuideText);
+  const effectiveShowAnswer = showAllAnswers || isExample;
   const {
     isVerticalProblem,
     isMiniTable,
@@ -164,11 +169,23 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
     }
 
     if (isVerticalProblem) {
+      const showDivSteps =
+        effectiveShowAnswer && problem.type === 'division' && !problem.decimalMath;
+      const showMulSteps =
+        effectiveShowAnswer && problem.type === 'multiplication' && !problem.decimalMath;
+      const showArithmeticCarries =
+        isExample && !problem.compoundMath;
+      const isPureArithmeticVertical = pinsetArithmetic && !problem.compoundMath;
       return (
         <>
           <VerticalMath
             problem={problem}
             showAnswer={effectiveShowAnswer}
+            showLongDivisionSteps={showDivSteps}
+            showMultiplicationSteps={showMulSteps}
+            showCarries={showArithmeticCarries}
+            isRedExample={isExample}
+            pinsetArithmetic={isPureArithmeticVertical}
             size={is3x3 ? 'compact' : 'normal'}
             isPrint={true}
             studentAnswer={studentAnswer}
@@ -177,8 +194,8 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
           {is3x3 && (
             <div
               className={`flex-1 w-full pointer-events-none ${
-                exampleGuideText
-                  ? 'min-h-[8px] print:min-h-[3mm]'
+                isExample || isPureArithmeticVertical || showDivSteps || showMulSteps
+                  ? 'min-h-[4px] print:min-h-[1.5mm]'
                   : 'min-h-[50px] print:min-h-[30mm]'
               }`}
             />
@@ -201,6 +218,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
           <HorizontalMath
             problem={problem}
             showAnswer={effectiveShowAnswer}
+            pinsetArithmetic={pinsetArithmetic}
             size={is3x3 ? 'compact' : 'normal'}
             isPrint={true}
             studentAnswer={studentAnswer}
@@ -229,19 +247,22 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
       .split('\n')
       .map(l => l.trim())
       .filter(Boolean);
+    if (lines.length === 0) return null;
     return (
-      <div className="mt-1 px-2 py-1.5 rounded-[4px] bg-[#FFF5F5] border border-dashed border-[#FCA5A5] text-[#DC2626] text-[10.5px] sm:text-[11px] print:text-[9px] font-semibold leading-[1.35] break-keep w-full shrink-0 space-y-0.5">
-        {lines.map((line, idx) => (
-          <div key={idx} className="leading-[1.35]">
-            {idx === 0 && <span className="font-extrabold mr-1">[풀이팁]</span>}
-            <span>{renderTextWithFractions(line)}</span>
-          </div>
-        ))}
+      <div className="mt-1 px-2 py-1.5 rounded-[4px] bg-[#FFF5F5] border border-dashed border-[#FCA5A5] text-[#DC2626] text-[10.5px] sm:text-[11px] print:text-[9px] font-semibold leading-[1.35] break-keep w-full shrink-0 flex items-start gap-1.5">
+        <span className="font-extrabold shrink-0 whitespace-nowrap leading-[1.35]">[풀이팁]</span>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          {lines.map((line, idx) => (
+            <div key={idx} className="leading-[1.35]">
+              {renderTextWithFractions(line)}
+            </div>
+          ))}
+        </div>
       </div>
     );
   };
 
-  const isRedExampleCard = Boolean(exampleGuideText) && !showAllAnswers;
+  const isRedExampleCard = isExample;
 
   if (is3x3) {
     return (
@@ -259,7 +280,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
                   도전
                 </span>
               )}
-              {exampleGuideText && (
+              {isExample && (
                 <span className="ml-1.5 px-1.5 py-0.2 rounded bg-[#FEE2E2] text-[#DC2626] text-[10px] font-extrabold shrink-0">
                   예시풀이
                 </span>
@@ -271,12 +292,6 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
               )}
             </span>
           </div>
-
-          {showAllAnswers && (
-            <span className="no-print font-bold text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded inline-flex items-center gap-1">
-              정답: {renderTextWithFractions(problem.answerStr)}
-            </span>
-          )}
         </div>
 
         <div
@@ -304,7 +319,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
             {problem.id}.
           </span>
           {roleLabel && <span className="shrink-0">{roleLabel}</span>}
-          {exampleGuideText && (
+          {isExample && (
             <span className="ml-1.5 px-1.5 py-0.2 rounded bg-[#FEE2E2] text-[#DC2626] text-[10px] font-extrabold shrink-0">
               예시풀이
             </span>
@@ -315,12 +330,6 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
             </span>
           )}
         </span>
-
-        {showAllAnswers && (
-          <span className="no-print font-semibold text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded inline-flex items-center gap-1 shrink-0">
-            정답: {renderTextWithFractions(problem.answerStr)}
-          </span>
-        )}
       </div>
 
       <div
@@ -336,10 +345,12 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
       {!isDirectTextQuiz && !exampleGuideText && (
         <div
           className={`calc-space flex-1 w-full pointer-events-none ${
-            problem.fractionVisual ||
-            problem.mathVisual ||
-            problem.customSvg ||
-            (problem.choiceItems && problem.choiceItems.length > 0)
+            (pinsetArithmetic || showAllAnswers || isExample) && isVerticalProblem
+              ? 'calc-space-micro min-h-[6px] print:min-h-[1.5mm]'
+              : problem.fractionVisual ||
+                problem.mathVisual ||
+                problem.customSvg ||
+                (problem.choiceItems && problem.choiceItems.length > 0)
               ? 'calc-space-compact min-h-[16px] print:min-h-[5mm]'
               : 'min-h-[36px] print:min-h-[14mm]'
           }`}

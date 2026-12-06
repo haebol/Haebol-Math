@@ -187,7 +187,7 @@ const LEGACY_COMPREHENSIVE_IDS = new Set([
 const COMPREHENSIVE_START_RULES: ReadonlyArray<readonly [string, number, number?]> = [
   ['unit1_step', 10],
   ['unit4_step', 10],
-  ['unit5_step', 11],
+  ['unit5_step', 9],
   ['unit6_step', 5],
   ['unit3_ch', 5],
   ['unit1_3_1_step', 10],
@@ -262,6 +262,7 @@ const COMPREHENSIVE_START_RULES: ReadonlyArray<readonly [string, number, number?
 export function isComprehensive3x3Target(target: TargetAnalysis): boolean {
   if (isSpecial2x4Target(target)) return false;
   const id = target.id;
+  if (id.startsWith('semester_summary_')) return true;
   if (LEGACY_COMPREHENSIVE_IDS.has(id)) return true;
 
   const ch = target.chapterNumber ?? 0;
@@ -1193,7 +1194,10 @@ function generateSingleDivisionByType(
       }
     } else if (typeId === 'twodigit_borrow_with_rem') {
       const safeD = (divisor >= 3 && divisor <= 7) ? divisor : randomInt(3, 7);
-      quotient = randomInt(11, 24);
+      const maxQ = Math.min(29, Math.floor(98 / safeD));
+      if (maxQ < 12) continue;
+      quotient = randomInt(12, maxQ);
+      if (String(quotient).includes('0')) continue;
       remainder = randomInt(1, safeD - 1);
       dividend = safeD * quotient + remainder;
       if (dividend < 20 || dividend > 99 || !hasDivisionBorrowing(dividend, safeD)) continue;
@@ -1251,12 +1255,14 @@ function generateSingleDivisionByType(
         return { dividend, divisor: safeD, quotient, remainder };
       }
     } else if (typeId === 'threedigit_with_rem') {
-      const safeD = (divisor >= 2 && divisor <= 8) ? divisor : randomInt(2, 8);
+      const safeD = (divisor >= 2 && divisor <= 7) ? divisor : randomInt(2, 7);
       const maxQ = Math.floor(998 / safeD);
-      quotient = randomInt(Math.min(112, maxQ - 20), maxQ);
+      if (maxQ < 112) continue;
+      quotient = randomInt(112, maxQ);
+      if (String(quotient).includes('0')) continue;
       remainder = randomInt(1, safeD - 1);
       dividend = safeD * quotient + remainder;
-      if (dividend < 100 || dividend > 999) continue;
+      if (dividend < 100 || dividend > 999 || !hasDivisionBorrowing(dividend, safeD)) continue;
       const key = `${dividend}_${safeD}`;
       if (!usedKeys.has(key)) {
         usedKeys.add(key);
@@ -1490,22 +1496,21 @@ export function generateDivisionVerificationProblems(): Problem[] {
 }
 
 /**
- * 연산목표 15번: 두 자리 수 ÷ 한 자리 수 종합 (10문제 2x5 레이아웃)
- * 받아내림/나머지 모든 유형 고루 출제
+ * 연산목표 15번: 두 자리 수 ÷ 한 자리 수 종합 (9문제 3×3 레이아웃)
+ * - 1번(예시풀이 대표 문항): 몫에 0이 없고 받아내림·나머지가 모두 있는 가장 어려운 유형 출제
  */
 export function generateTwoDigitComprehensiveProblems(): Problem[] {
   const problems: Problem[] = [];
   const usedKeys = new Set<string>();
   const configs = [
-    { type: 'tens_div_one', subtitle: '몇십 ÷ 몇' },
-    { type: 'tens_div_one', subtitle: '몇십 ÷ 몇' },
-    { type: 'twodigit_no_borrow_no_rem', subtitle: '내림 없는 나눗셈' },
-    { type: 'twodigit_no_borrow_no_rem', subtitle: '내림 없는 나눗셈' },
-    { type: 'twodigit_borrow_no_rem', subtitle: '내림 있는 나눗셈' },
-    { type: 'twodigit_borrow_no_rem', subtitle: '내림 있는 나눗셈' },
-    { type: 'twodigit_with_rem', subtitle: '나머지 있는 나눗셈' },
-    { type: 'twodigit_with_rem', subtitle: '나머지 있는 나눗셈' },
     { type: 'twodigit_borrow_with_rem', subtitle: '내림 & 나머지 나눗셈' },
+    { type: 'tens_div_one', subtitle: '몇십 ÷ 몇' },
+    { type: 'twodigit_no_borrow_no_rem', subtitle: '내림 없는 나눗셈' },
+    { type: 'twodigit_no_borrow_no_rem', subtitle: '내림 없는 나눗셈' },
+    { type: 'twodigit_borrow_no_rem', subtitle: '내림 있는 나눗셈' },
+    { type: 'twodigit_borrow_no_rem', subtitle: '내림 있는 나눗셈' },
+    { type: 'twodigit_with_rem', subtitle: '나머지 있는 나눗셈' },
+    { type: 'twodigit_with_rem', subtitle: '나머지 있는 나눗셈' },
     { type: 'twodigit_borrow_with_rem', subtitle: '내림 & 나머지 나눗셈' },
   ];
 
@@ -1518,23 +1523,22 @@ export function generateTwoDigitComprehensiveProblems(): Problem[] {
 }
 
 /**
- * 연산목표 16번: 세 자리 수 ÷ 한 자리 수 종합 (10문제 2x5 레이아웃)
- * 신규 ⑩~⑬단계 포함 전 유형 고루 출제
+ * 연산목표 16번: 세 자리 수 ÷ 한 자리 수 종합 (9문제 3×3 레이아웃)
+ * - 1번(예시풀이 대표 문항): 몫에 0이 없고 받아내림·나머지가 모두 있는 세 자리 나눗셈 출제
  */
 export function generateThreeDigitComprehensiveProblems(): Problem[] {
   const problems: Problem[] = [];
   const usedKeys = new Set<string>();
   const configs = [
+    { type: 'threedigit_with_rem', subtitle: '내림 & 나머지 세 자리 나눗셈' },
     { type: 'threedigit_basic_no_rem', subtitle: '기본 세 자리 나눗셈' },
     { type: 'threedigit_borrow_no_rem', subtitle: '내림 있는 세 자리 나눗셈' },
     { type: 'threedigit_no_borrow_with_rem', subtitle: '내림 없고 나머지 있는 나눗셈' },
-    { type: 'threedigit_with_rem', subtitle: '내림 & 나머지 세 자리 나눗셈' },
     { type: 'threedigit_quotient_twodigit_no_rem', subtitle: '몫 두 자리 · 나머지X' },
     { type: 'threedigit_quotient_twodigit_with_rem', subtitle: '몫 두 자리 · 나머지O' },
     { type: 'threedigit_zero_in_quotient_middle', subtitle: '몫 가운데 0' },
     { type: 'threedigit_zero_in_quotient_end', subtitle: '몫 끝자리 0' },
-    { type: 'threedigit_zero_in_quotient_middle', subtitle: '몫 가운데 0' },
-    { type: 'threedigit_zero_in_quotient_end', subtitle: '몫 끝자리 0' },
+    { type: 'threedigit_with_rem', subtitle: '내림 & 나머지 세 자리 나눗셈' },
   ];
 
   configs.forEach((cfg, idx) => {
@@ -1546,23 +1550,25 @@ export function generateThreeDigitComprehensiveProblems(): Problem[] {
 }
 
 /**
- * 연산목표 17번: 2단원 나눗셈 종합 (10문제 2x5 레이아웃)
- * 두 자리 수와 세 자리 수 나눗셈 전 유형 고루 출제
+ * 연산목표 17번: 2단원 나눗셈 종합 (9문제 3×3 레이아웃)
+ * - 1번(예시풀이 대표 문항): 몫에 0이 없고 받아내림·나머지가 모두 있는 세 자리 나눗셈 출제
  */
 export function generateAllDivisionComprehensiveProblems(): Problem[] {
   const problems: Problem[] = [];
   const usedKeys = new Set<string>();
   const configs = [
+    { type: 'threedigit_with_rem', subtitle: '내림 & 나머지 세 자리 수' },
     { type: 'twodigit_no_borrow_no_rem', subtitle: '내림 없는 두 자리 수' },
     { type: 'twodigit_borrow_no_rem', subtitle: '내림 있는 두 자리 수' },
     { type: 'twodigit_with_rem', subtitle: '나머지 있는 두 자리 수' },
     { type: 'twodigit_borrow_with_rem', subtitle: '내림 & 나머지 두 자리 수' },
     { type: 'threedigit_basic_no_rem', subtitle: '기본 세 자리 수' },
     { type: 'threedigit_borrow_no_rem', subtitle: '내림 있는 세 자리 수' },
-    { type: 'threedigit_quotient_twodigit_no_rem', subtitle: '몫 두 자리 · 나머지X' },
     { type: 'threedigit_quotient_twodigit_with_rem', subtitle: '몫 두 자리 · 나머지O' },
-    { type: 'threedigit_zero_in_quotient_middle', subtitle: '몫 가운데 0' },
-    { type: 'threedigit_zero_in_quotient_end', subtitle: '몫 끝자리 0' },
+    {
+      type: Math.random() < 0.5 ? 'threedigit_zero_in_quotient_middle' : 'threedigit_zero_in_quotient_end',
+      subtitle: '몫에 0이 있는 나눗셈',
+    },
   ];
 
   configs.forEach((cfg, idx) => {

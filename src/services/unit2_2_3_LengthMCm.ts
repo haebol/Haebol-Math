@@ -14,9 +14,10 @@ import { Problem, TargetAnalysis, ProblemStage } from '../types/math';
      * 5~6번 [누적복습]: 직전 차시 누적 복습 (1차시는 2-1 cm 자·합차 복습)
      * 7~10번 [오늘목표]: 해당 차시 핵심 m·cm 변환/연산 4문항
        - 4~6차시(길이의 합·차): 7~8번 가로셈, 9~10번 compoundMath 세로셈
-   - 7~8차시 ([종합] 9문항, 3x3 그리드):
+   - 7~9차시 ([종합] 9문항, 3x3 그리드):
      * 7차시: [종합] m·cm 단위 변환과 크기 비교
-     * 8차시: [종합] 3단원 길이 재기 전체 (변환·합·차)
+     * 8차시: [종합] 길이의 합과 차 (받아올림 · 받아내림)
+     * 9차시: [종합] 3단원 길이 재기 전체 (변환·합·차)
    ========================================================================== */
 
 export const UNIT_2_2_3_LEVELS = [
@@ -64,7 +65,13 @@ export const UNIT_2_2_3_LEVELS = [
   },
   {
     id: 8,
-    title: '⑧ [종합] 3단원 길이 재기 전체 (변환·합·차)',
+    title: '⑧ [종합] 길이의 합과 차 (받아올림 · 받아내림)',
+    shortLabel: '[종합] 길이의 합과 차',
+    example: '1 m 60 cm + 2 m 55 cm, 4 m 20 cm − 1 m 50 cm',
+  },
+  {
+    id: 9,
+    title: '⑨ [종합] 3단원 길이 재기 전체 (변환·합·차)',
     shortLabel: '[종합] 3단원 길이 재기 전체',
     example: '단위 변환 + m·cm 합과 차 세로셈 종합',
   },
@@ -577,8 +584,19 @@ export function generateUnit_2_2_3_Problems(stepId: string): Problem[] {
     }));
   }
 
-  // 8차시 [종합] 3단원 길이 재기 전체 (3x3, 9문항 — 변환 3 + 합 3 + 차 3, 합·차는 세로셈)
+  // 8차시 [종합] 길이의 합과 차 (3x3, 9문항 — 합 올림X 2 + 합 100cm 올림 3 + 차 내림X/O 4, 세로셈)
   if (stepNum === 8) {
+    const p1to2 = makeStep4Items(2, 1, 5, '종합', true);
+    const p3to5 = makeStep5Items(3, 3, 5, '종합', true);
+    const p6to9 = makeStep6Items(4, 6, 5, '종합', true);
+    return [...p1to2, ...p3to5, ...p6to9].map((p, idx) => ({
+      ...p,
+      id: idx + 1,
+    }));
+  }
+
+  // 9차시 [종합] 3단원 길이 재기 전체 (3x3, 9문항 — 변환 3 + 합 3 + 차 3, 합·차는 세로셈)
+  if (stepNum >= 9) {
     const p1 = makeStep2Items(1, 1, 5, '종합');
     const p2 = makeStep3Items(1, 2, 5, '종합');
     const p3 = makeCompareItems(1, 3, 5, '종합');

@@ -16,9 +16,10 @@ import { makeSpecialBase, makeSpecialTarget, pickUnique } from './specials/share
      * 5~6번 [누적복습]: 직전 차시 핵심 2문항 (1차시는 지름↔반지름 · 정사각형 넓이 복습)
      * 7~10번 [오늘목표]: 해당 차시 핵심 원주·원의 넓이 4문항
    - [특화] (2x4, 8문항): 지름↔반지름 혼동 · 원주 vs 원의 넓이 · 도넛/반원 함정
-   - 7~8차시 ([종합] 9문항, 3x3 그리드):
+   - 7~9차시 ([종합] 9문항, 3x3 그리드):
      * 7차시: [종합] 원주율 · 원주 구하기 · 지름과 반지름 역산
-     * 8차시: [종합] 5단원 원의 넓이 전체
+     * 8차시: [종합] 원의 넓이 구하기와 도넛 · 반원 활용
+     * 9차시: [종합] 5단원 원의 넓이 전체
    ========================================================================== */
 
 export const UNIT_6_2_5_LEVELS = [
@@ -66,7 +67,13 @@ export const UNIT_6_2_5_LEVELS = [
   },
   {
     id: 8,
-    title: '⑧ [종합] 5단원 원의 넓이 전체',
+    title: '⑧ [종합] 원의 넓이 구하기와 도넛 · 반원 활용',
+    shortLabel: '[종합] 원의 넓이·도넛·반원',
+    example: '반지름×반지름×원주율 + 도넛·반원·색칠한 부분 집중',
+  },
+  {
+    id: 9,
+    title: '⑨ [종합] 5단원 원의 넓이 전체',
     shortLabel: '[종합] 원의 넓이 전체',
     example: '원주·역산·원의 넓이·도넛/반원/색칠한 부분 종합',
   },
@@ -840,8 +847,18 @@ export function generateUnit_6_2_5_Problems(stepId: string): Problem[] {
     return list.map((p, idx) => ({ ...p, id: idx + 1 }));
   }
 
-  // 8차시 [종합]: 5단원 원의 넓이 전체 (3x3, 9문항)
-  if (stepNo >= 8) {
+  // 8차시 [종합]: 원의 넓이 구하기와 도넛 · 반원 활용 (3x3, 9문항)
+  if (stepNo === 8) {
+    const list: Problem[] = [
+      ...makeStep4Items(2, 1, 5, '종합평가'),
+      ...makeStep5Items(4, 3, 5, '종합평가'),
+      ...makeStep6Items(3, 7, 5, '종합평가'),
+    ];
+    return list.map((p, idx) => ({ ...p, id: idx + 1 }));
+  }
+
+  // 9차시 [종합]: 5단원 원의 넓이 전체 (3x3, 9문항)
+  if (stepNo >= 9) {
     const list: Problem[] = [
       ...makeStep1Items(1, 1, 5, '단원종합'),
       ...makeStep2Items(1, 2, 5, '단원종합'),
