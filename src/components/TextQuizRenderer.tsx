@@ -9,6 +9,8 @@ import { renderTextWithFractions } from '../utils/fraction';
 import { FractionVisualSvg } from './FractionVisualSvg';
 import { MathVisualSvg } from './MathVisualSvg';
 import { WORKSHEET_STYLE } from './masterCardStyle';
+import { AutoFitWidth } from './AutoFitWidth';
+import { useI18n } from '../services/i18n';
 
 interface TextQuizRendererProps {
   problem: Problem;
@@ -18,6 +20,8 @@ interface TextQuizRendererProps {
   isPrint?: boolean;
   hideHeaderEquationPrompt?: boolean;
   isCompact3x3?: boolean;
+  inlineWithNumber?: boolean;
+  inlinePrefix?: React.ReactNode;
 }
 
 interface AnswerBoxSpec {
@@ -27,7 +31,113 @@ interface AnswerBoxSpec {
 }
 
 const SIMPLE_UNITS_PATTERN =
-  '(개|묶음|명|장|자루|봉지|조각|마리|권|송이|병|컵|배|원|%|살|회|층|칸|곳|시|분|초|cm|mm|m|km|mL|L|g|kg|t)';
+  '(km²|m²|cm²|mm²|m³|cm³|시간|개월|주일|묶음|조각|마리|자루|봉지|송이|개|명|장|권|병|컵|배|원|%|살|회|층|칸|곳|시|분|초|일|년|°|도|cm|mm|km|mL|kg|m|L|g|t)';
+
+const INLINE_FOLLOWING_UNITS = [
+  'km²', 'm²', 'cm²', 'mm²',
+  'm³', 'cm³',
+  'km', 'cm', 'mm', 'mL', 'kg',
+  '시간', '개월', '주일', '묶음', '조각', '마리', '자루', '봉지', '송이',
+  'm', 'L', 'g', 't',
+  '시', '분', '초', '일', '년',
+  '°', '도', '%', '개', '명', '원', '배', '칸', '권', '장', '병', '컵', '살', '회', '층', '곳',
+];
+
+/**
+ * Splits compound-unit or comma-separated answers across multiple inline blanks
+ * (e.g. "3 m 60 cm" -> ["3", "60"], "1시간 35분" -> ["1", "35"], "1일 12시간" -> ["1", "12"]).
+ */
+export function extractBlankAnswerTokens(
+  rawText: string,
+  answerStr: string,
+  answerTemplate?: Problem['answerTemplate']
+): string[] {
+  if (answerTemplate && answerTemplate.slots.length > 0) {
+    return answerTemplate.slots.map(s => s.answer);
+  }
+
+  const trimmedAns = String(answerStr || '').trim();
+  const blankCount = (rawText.match(/\[[^\]]*\]|□/g) || []).length;
+  if (blankCount < 2) {
+    return [trimmedAns];
+  }
+
+  const compoundPatterns: RegExp[] = [
+    // 3-part time (시 분 초)
+    /(\d+(?:\.\d+)?)\s*시\s*(\d+(?:\.\d+)?)\s*분\s*(\d+(?:\.\d+)?)\s*초/,
+    // 2-part calendar / time (most specific first)
+    /(\d+(?:\.\d+)?)\s*년\s*(\d+(?:\.\d+)?)\s*개월/,
+    /(\d+(?:\.\d+)?)\s*주일\s*(\d+(?:\.\d+)?)\s*일/,
+    /(\d+(?:\.\d+)?)\s*일\s*(\d+(?:\.\d+)?)\s*시간/,
+    /(\d+(?:\.\d+)?)\s*시간\s*(\d+(?:\.\d+)?)\s*분/,
+    /(\d+(?:\.\d+)?)\s*시\s*(\d+(?:\.\d+)?)\s*분/,
+    /(\d+(?:\.\d+)?)\s*분\s*(\d+(?:\.\d+)?)\s*초/,
+    // 2-part weight / capacity / length (longer unit names first)
+    /(\d+(?:\.\d+)?)\s*t\s*(\d+(?:\.\d+)?)\s*kg/,
+    /(\d+(?:\.\d+)?)\s*kg\s*(\d+(?:\.\d+)?)\s*g/,
+    /(\d+(?:\.\d+)?)\s*L\s*(\d+(?:\.\d+)?)\s*mL/i,
+    /(\d+(?:\.\d+)?)\s*km\s*(\d+(?:\.\d+)?)\s*m(?![a-zA-Z])/,
+    /(\d+(?:\.\d+)?)\s*cm\s*(\d+(?:\.\d+)?)\s*mm/,
+    /(\d+(?:\.\d+)?)\s*m\s*(\d+(?:\.\d+)?)\s*cm/,
+  ];
+
+  for (const regex of compoundPatterns) {
+    const m = trimmedAns.match(regex);
+    if (m) {
+      return m.slice(1);
+    }
+  }
+
+  if (trimmedAns.includes(',')) {
+    return trimmedAns.split(',').map(s => s.trim());
+  }
+
+  return [trimmedAns];
+}
+
+/**
+ * Removes a duplicated trailing unit from an answer rendered inside an inline blank
+ * when the text immediately following the blank already displays that same unit
+ * (e.g. "[ 3 m ] m" -> "[ 3 ] m", "[ 600 cm ] cm" -> "[ 600 ] cm", "[ 75° ]°" -> "[ 75 ]°").
+ */
+export function stripDuplicatedFollowingUnit(ans: string, nextSegment: string): string {
+  const trimmedAns = String(ans || '').trim();
+  const trimmedNext = String(nextSegment || '').trimStart();
+  if (!trimmedAns || !trimmedNext) return trimmedAns;
+
+  for (const unit of INLINE_FOLLOWING_UNITS) {
+    const isAsciiUnit = /^[a-zA-Z]+$/.test(unit);
+    let nextStartsWithUnit = false;
+
+    if (isAsciiUnit) {
+      if (trimmedNext.startsWith(unit)) {
+        const afterChar = trimmedNext.slice(unit.length, unit.length + 1);
+        nextStartsWithUnit = !afterChar || !/[a-zA-Z²³]/.test(afterChar);
+      }
+    } else if (unit === '시' || unit === '분' || unit === '일') {
+      if (trimmedNext.startsWith(unit)) {
+        const afterChar = trimmedNext.slice(unit.length, unit.length + 1);
+        if (unit === '시' && afterChar === '간') nextStartsWithUnit = false;
+        else if (unit === '분' && /[수모자율]/.test(afterChar)) nextStartsWithUnit = false;
+        else if (unit === '일' && /[까입인]/.test(afterChar)) nextStartsWithUnit = false;
+        else nextStartsWithUnit = true;
+      }
+    } else {
+      nextStartsWithUnit = trimmedNext.startsWith(unit);
+    }
+
+    if (!nextStartsWithUnit) continue;
+
+    const escapedUnit = unit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const ansRegex = new RegExp(`^([\\d.,/\\s]+(?:[과와]\\s*\\d+\\/\\d+)?)\\s*${escapedUnit}$`);
+    const m = trimmedAns.match(ansRegex);
+    if (m) {
+      return m[1].trim();
+    }
+  }
+
+  return trimmedAns;
+}
 
 /**
  * Automatically determines the best answer box shape & unit suffix
@@ -94,8 +204,14 @@ function analyzeWordProblemAnswerBox(
  * with generous symmetric horizontal breathing room around operators (+, −, =, ×, ÷)
  * so flex containers never collapse spaces between fractions and operators.
  */
-function renderEquationWithFractions(expr: string): React.ReactNode {
+function renderEquationWithFractions(
+  expr: string,
+  compact: boolean = false
+): React.ReactNode {
   const parts = expr.split(/(\s*[+−\-=×÷]\s*)/g);
+  const opSpacingClass = compact
+    ? 'mx-1 sm:mx-1.5 print:mx-1'
+    : 'mx-2 sm:mx-2.5 print:mx-1.5';
   return parts.map((part, idx) => {
     if (!part) return null;
     const trimmedOp = part.trim();
@@ -104,7 +220,7 @@ function renderEquationWithFractions(expr: string): React.ReactNode {
       return (
         <span
           key={`op-${idx}`}
-          className="inline-block mx-2 sm:mx-2.5 print:mx-1.5 leading-none select-none"
+          className={`inline-block ${opSpacingClass} leading-none select-none`}
         >
           {displayOp}
         </span>
@@ -131,7 +247,10 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
   showAnswer = false,
   hideHeaderEquationPrompt = false,
   isCompact3x3 = false,
+  inlineWithNumber = false,
+  inlinePrefix,
 }) => {
+  const { t } = useI18n();
   const rawText = (problem.questionText || problem.displayStr || '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/\s*\(\s*○\s*안에\s*알맞은\s*부호\s*\)/g, '')
@@ -164,7 +283,14 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
 
   // Master typography tokens from MasterQuestionCard
   const unifiedEqSize = isCompact3x3 ? WORKSHEET_STYLE.size3x3 : WORKSHEET_STYLE.size2x5;
-  const unifiedWordSize = isCompact3x3 ? WORKSHEET_STYLE.wordSize3x3 : WORKSHEET_STYLE.wordSize2x5;
+  const unifiedPureNumSize = isCompact3x3
+    ? WORKSHEET_STYLE.pureNumSize3x3
+    : WORKSHEET_STYLE.pureNumSize2x5;
+  const unifiedWordSize = isCompact3x3
+    ? inlineWithNumber
+      ? WORKSHEET_STYLE.inlineWordSize3x3
+      : WORKSHEET_STYLE.wordSize3x3
+    : WORKSHEET_STYLE.wordSize2x5;
   const isWordText = /[가-힣a-zA-Z]/.test(rawText);
   const unifiedTextSize = isWordText ? unifiedWordSize : unifiedEqSize;
 
@@ -174,8 +300,9 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
     const isCapacityTrace = rawText.includes('mL') || rawText.includes('L');
 
     return (
-      <div className="w-full h-full flex-1 flex flex-col justify-between py-1">
-        <p className={`font-sans tabular-nums font-medium tracking-normal ${unifiedTextSize} text-[#111827] leading-[1.5] break-keep`}>
+      <div className={`w-full h-full flex-1 flex flex-col justify-between ${inlineWithNumber ? 'pt-0 pb-1' : 'py-1'}`}>
+        <p className={`font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] leading-[1.45] break-keep`}>
+          {inlinePrefix}
           {renderTextWithFractions(rawText.replace(/\s*\(\s*[^)]+\s*\)\s*$/, ''))}
         </p>
 
@@ -206,12 +333,13 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
   // 2. Special Case: Reading practice (읽어보세요)
   if (rawText.includes('읽어보세요')) {
     return (
-      <div className="w-full h-full flex-1 flex flex-col justify-start py-1">
-        <p className={`font-sans tabular-nums font-medium tracking-normal ${unifiedTextSize} text-[#111827] leading-[1.5] break-keep`}>
+      <div className={`w-full h-full flex-1 flex flex-col justify-start ${inlineWithNumber ? 'pt-0 pb-1' : 'py-1'}`}>
+        <p className={`font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] leading-[1.45] break-keep`}>
+          {inlinePrefix}
           {renderTextWithFractions(rawText)}
         </p>
         {showAnswer && (
-          <div className={`mt-2 ${unifiedTextSize} font-medium text-[#1D4ED8] flex items-center`}>
+          <div className={`mt-2 ${unifiedTextSize} font-semibold text-[#1D4ED8] flex items-center`}>
             {renderTextWithFractions(answerStr)}
           </div>
         )}
@@ -226,43 +354,75 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
   if (isEquationEndingWithEqual && !hasInlineBlank) {
     const eqLines = trimmed.split('\n').map(l => l.trim()).filter(Boolean);
     const targetEqLine = eqLines[eqLines.length - 1] || trimmed;
-    const isLongCompactEq = isCompact3x3 && targetEqLine.length >= 18;
+    const opCount = (targetEqLine.match(/[+−\-=×÷]/g) || []).length;
+    const fracCount =
+      (targetEqLine.match(/\d+\s*\/\s*\d+/g) || []).length +
+      (showAnswer ? (answerStr.match(/\d+\s*\/\s*\d+/g) || []).length : 0);
+    const mixedCount =
+      (targetEqLine.match(/\d+\s*[과와]\s*\d+\s*\/\s*\d+/g) || []).length +
+      (showAnswer ? (answerStr.match(/\d+\s*[과와]\s*\d+\s*\/\s*\d+/g) || []).length : 0);
+    const combinedLen = targetEqLine.length + (showAnswer ? answerStr.length + 1 : 0);
+
+    const useCompactOpSpacing =
+      isCompact3x3 &&
+      (opCount >= 3 ||
+        mixedCount >= 1 ||
+        (showAnswer && (fracCount >= 2 || combinedLen >= 13)) ||
+        combinedLen >= 14);
+    const isLongCompactEq =
+      isCompact3x3 &&
+      (opCount >= 3 ||
+        mixedCount >= 2 ||
+        (showAnswer && (fracCount >= 3 || mixedCount >= 1 || combinedLen >= 17)) ||
+        targetEqLine.length >= 16);
+    const hasFractionInEq = fracCount > 0 || mixedCount > 0;
+    const isPureNumericEq =
+      !hasFractionInEq &&
+      !/[가-힣a-zA-Z]/.test(targetEqLine) &&
+      !/[가-힣a-zA-Z]/.test(showAnswer ? answerStr : '');
     const effectiveEqSize = isLongCompactEq
-      ? 'text-[15px] sm:text-[15.5px] print:text-[13px]'
+      ? isPureNumericEq
+        ? 'text-[16px] sm:text-[16.5px] print:text-[14px]'
+        : 'text-[15.5px] sm:text-[16px] print:text-[13.5px]'
+      : isPureNumericEq
+      ? unifiedPureNumSize
       : unifiedEqSize;
-    const numericEqSizeClass = `${effectiveEqSize} font-medium text-[#111827]`;
-    const numericEqAnsClass = `text-[#1D4ED8] font-medium ${effectiveEqSize}`;
+    const eqWeightClass = isPureNumericEq ? 'font-bold' : 'font-semibold';
+    const numericEqSizeClass = `${effectiveEqSize} ${eqWeightClass} text-[#0B172A]`;
+    const numericEqAnsClass = `text-[#1D4ED8] ${eqWeightClass} ${effectiveEqSize}`;
 
     if (eqLines.length > 1) {
       const promptLines = eqLines.slice(0, -1);
       const equationLine = eqLines[eqLines.length - 1];
       return (
-        <div className="w-full flex-1 flex flex-col justify-start py-0.5 gap-1 min-w-0">
+        <div className={`w-full flex-1 flex flex-col justify-start ${inlineWithNumber ? 'pt-0 pb-0.5' : 'py-0.5'} gap-1 min-w-0`}>
           {!hideHeaderEquationPrompt &&
             promptLines.map((pLine, pIdx) => (
               <div
                 key={pIdx}
-                className={`font-sans tabular-nums font-medium tracking-normal ${unifiedTextSize} text-[#111827] leading-[1.45] break-keep`}
+                className={`font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] leading-[1.45] break-keep`}
               >
+                {pIdx === 0 && inlinePrefix}
                 {renderTextWithFractions(pLine)}
               </div>
             ))}
-          <div className="w-full flex items-center justify-start pt-0.5 min-w-0 max-w-full overflow-x-auto no-scrollbar">
+          <AutoFitWidth
+            className="pt-0.5"
+            contentKey={`eq-m-${problem.id}-${equationLine}-${showAnswer ? answerStr : ''}-${isCompact3x3}`}
+          >
             <div
-              className={`equation-row flex items-center flex-nowrap whitespace-nowrap gap-1 font-sans tabular-nums tracking-normal select-none min-w-0 ${numericEqSizeClass}`}
+              className={`equation-row inline-flex items-center flex-nowrap whitespace-nowrap gap-1 font-sans tabular-nums tracking-normal select-none ${numericEqSizeClass}`}
             >
               <span className="equation-expr flex items-center shrink-0 whitespace-nowrap">
-                {renderEquationWithFractions(equationLine)}
+                {renderEquationWithFractions(equationLine, useCompactOpSpacing)}
               </span>
-              {showAnswer ? (
+              {showAnswer && (
                 <span className={`${numericEqAnsClass} flex items-center shrink-0`}>
                   {renderTextWithFractions(answerStr)}
                 </span>
-              ) : (
-                <span className="inline-block w-14 sm:w-16 shrink-0 select-none">&nbsp;</span>
               )}
             </div>
-          </div>
+          </AutoFitWidth>
           {problem.fractionVisual && (
             <div className="mt-1.5 shrink-0">
               <FractionVisualSvg spec={problem.fractionVisual} />
@@ -286,22 +446,22 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
 
     return (
       <div className="w-full flex-1 flex flex-col justify-start py-1 gap-1 min-w-0">
-        <div className="w-full flex items-center justify-start min-w-0 max-w-full overflow-x-auto no-scrollbar">
+        <AutoFitWidth
+          contentKey={`eq-s-${problem.id}-${trimmed}-${showAnswer ? answerStr : ''}-${isCompact3x3}`}
+        >
           <div
-            className={`equation-row flex items-center flex-nowrap whitespace-nowrap gap-1 font-sans tabular-nums tracking-normal select-none min-w-0 ${numericEqSizeClass}`}
+            className={`equation-row inline-flex items-center flex-nowrap whitespace-nowrap gap-1 font-sans tabular-nums tracking-normal select-none ${numericEqSizeClass}`}
           >
             <span className="equation-expr flex items-center shrink-0 whitespace-nowrap">
-              {renderEquationWithFractions(trimmed)}
+              {renderEquationWithFractions(trimmed, useCompactOpSpacing)}
             </span>
-            {showAnswer ? (
+            {showAnswer && (
               <span className={`${numericEqAnsClass} flex items-center shrink-0`}>
                 {renderTextWithFractions(answerStr)}
               </span>
-            ) : (
-              <span className="inline-block w-14 sm:w-16 shrink-0 select-none">&nbsp;</span>
             )}
           </div>
-        </div>
+        </AutoFitWidth>
         {problem.fractionVisual && (
           <div className="mt-1.5 shrink-0">
             <FractionVisualSvg spec={problem.fractionVisual} />
@@ -344,6 +504,11 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
 
       const getFittedUnitBlankWidth = (slotAns: string) => {
         const len = String(slotAns || '').trim().length;
+        if (!isCompact3x3) {
+          if (len <= 2) return 'min-w-[48px] sm:min-w-[54px] print:min-w-[42px] px-1.5';
+          if (len <= 4) return 'min-w-[68px] sm:min-w-[76px] print:min-w-[60px] px-1.5';
+          return 'min-w-[88px] sm:min-w-[96px] print:min-w-[76px] px-2';
+        }
         if (len <= 1) return 'w-[28px] sm:w-[30px] print:w-[24px]';
         if (len === 2) return 'w-[38px] sm:w-[40px] print:w-[33px]';
         if (len === 3) return 'w-[48px] sm:w-[52px] print:w-[43px]';
@@ -362,38 +527,47 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
         (lhsHasCompoundUnits || slots.length >= 2 || estLhsPx + 22 + estRhsPx > 152);
 
       const renderUnitSlots = () => (
-        <span className="inline-flex items-center gap-2">
-          {slots.map((slot, sIdx) => (
-            <span key={sIdx} className="inline-flex items-center whitespace-nowrap">
-              <span
-                className={`inline-flex items-center justify-center rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] h-[30px] sm:h-[32px] print:h-[26px] leading-none ${getFittedUnitBlankWidth(
-                  slot.answer
-                )}`}
-              >
-                {showAnswer ? (
-                  <span className={`${WORKSHEET_STYLE.answerText} ${unifiedEqSize} leading-none`}>
-                    {slot.answer}
-                  </span>
-                ) : (
-                  <span className="select-none text-transparent">&nbsp;</span>
-                )}
+        <span className={`inline-flex items-center ${isCompact3x3 ? 'gap-2' : 'gap-2.5'}`}>
+          {slots.map((slot, sIdx) => {
+            const cleanSlotAns = stripDuplicatedFollowingUnit(slot.answer, slot.unit);
+            return (
+              <span key={sIdx} className="inline-flex items-center whitespace-nowrap">
+                <span
+                  className={`inline-flex items-center justify-center rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] ${
+                    isCompact3x3
+                      ? 'h-[30px] sm:h-[32px] print:h-[26px]'
+                      : 'h-[34px] sm:h-[36px] print:h-[28px]'
+                  } leading-none ${getFittedUnitBlankWidth(cleanSlotAns)}`}
+                >
+                  {showAnswer ? (
+                    <span className={`${WORKSHEET_STYLE.answerText} ${unifiedEqSize} leading-none`}>
+                      {cleanSlotAns}
+                    </span>
+                  ) : (
+                    <span className="select-none text-transparent">&nbsp;</span>
+                  )}
+                </span>
+                <span className={isCompact3x3 ? 'ml-[3px]' : 'ml-1.5'}>{slot.unit}</span>
               </span>
-              <span className="ml-[3px]">{slot.unit}</span>
-            </span>
-          ))}
+            );
+          })}
         </span>
       );
 
       if (shouldBreakBeforeEqual) {
         return (
           <div
-            className={`w-full flex-1 flex flex-col justify-start py-1 gap-2 min-w-0 font-sans tabular-nums font-medium tracking-normal text-[#111827] ${unifiedEqSize}`}
+            className={`w-full flex-1 flex flex-col justify-start py-1 gap-2 min-w-0 font-sans tabular-nums font-semibold tracking-normal text-[#0B172A] ${unifiedEqSize}`}
           >
-            <div className="whitespace-nowrap leading-snug">{lhsText}</div>
-            <div className="inline-flex items-center whitespace-nowrap leading-none">
-              <span className="mr-2 select-none">=</span>
-              {renderUnitSlots()}
-            </div>
+            <AutoFitWidth contentKey={`unit-b1-${problem.id}-${lhsText}`}>
+              <div className="whitespace-nowrap leading-snug">{lhsText}</div>
+            </AutoFitWidth>
+            <AutoFitWidth contentKey={`unit-b2-${problem.id}-${showAnswer}-${answerStr}`}>
+              <div className="inline-flex items-center whitespace-nowrap leading-none">
+                <span className="mr-2 select-none">=</span>
+                {renderUnitSlots()}
+              </div>
+            </AutoFitWidth>
             <div className="calc-space flex-1 w-full pointer-events-none min-h-[12px] print:min-h-[4mm]" />
           </div>
         );
@@ -401,13 +575,15 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
 
       return (
         <div
-          className={`w-full flex-1 flex flex-col justify-start py-1.5 min-w-0 font-sans tabular-nums font-medium tracking-normal text-[#111827] ${unifiedEqSize}`}
+          className={`w-full flex-1 flex flex-col justify-start py-1.5 min-w-0 font-sans tabular-nums font-semibold tracking-normal text-[#0B172A] ${unifiedEqSize}`}
         >
-          <div className="inline-flex items-center whitespace-nowrap leading-none">
-            <span>{lhsText}</span>
-            <span className="mx-2 select-none">=</span>
-            {renderUnitSlots()}
-          </div>
+          <AutoFitWidth contentKey={`unit-s-${problem.id}-${lhsText}-${showAnswer}-${answerStr}`}>
+            <div className="inline-flex items-center whitespace-nowrap leading-none">
+              <span>{lhsText}</span>
+              <span className="mx-2 select-none">=</span>
+              {renderUnitSlots()}
+            </div>
+          </AutoFitWidth>
           <div className="calc-space flex-1 w-full pointer-events-none min-h-[16px] print:min-h-[6mm]" />
         </div>
       );
@@ -419,40 +595,8 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
       /((?<![/\d])\d+\s*[과와]\s*(?:\[[^\]]*\]|□)\s*\/\s*\d+(?!\d)|(?:\[[^\]]*\]|□)\s*\/\s*\d+(?!\d)|\[[^\]]*\]|□)/g;
     const parts = rawText.split(inlineTokenRegex);
 
-    // Multi-blank answer extraction
-    let ansTokens =
-      problem.answerTemplate && problem.answerTemplate.slots.length > 0
-        ? problem.answerTemplate.slots.map(s => s.answer)
-        : [answerStr];
-    if (problem.answerTemplate && problem.answerTemplate.slots.length > 0) {
-      // Already populated from answerTemplate slots
-    } else if (answerStr.includes('kg') && answerStr.includes('g')) {
-      const m = answerStr.match(/(\d+)\s*kg\s*(\d+)\s*g/);
-      if (m) ansTokens = [m[1], m[2]];
-    } else if (answerStr.includes('L') && answerStr.includes('mL')) {
-      const m = answerStr.match(/(\d+)\s*L\s*(\d+)\s*mL/i);
-      if (m) ansTokens = [m[1], m[2]];
-    } else if (answerStr.includes('t') && answerStr.includes('kg')) {
-      const m = answerStr.match(/(\d+)\s*t\s*(\d+)\s*kg/);
-      if (m) ansTokens = [m[1], m[2]];
-    } else if (answerStr.includes('km') && answerStr.includes('m')) {
-      const m = answerStr.match(/(\d+)\s*km\s*(\d+)\s*m/);
-      if (m) ansTokens = [m[1], m[2]];
-    } else if (answerStr.includes('cm') && answerStr.includes('mm')) {
-      const m = answerStr.match(/(\d+)\s*cm\s*(\d+)\s*mm/);
-      if (m) ansTokens = [m[1], m[2]];
-    } else if (answerStr.includes('시') && answerStr.includes('분') && answerStr.includes('초')) {
-      const m = answerStr.match(/(\d+)\s*시\s*(\d+)\s*분\s*(\d+)\s*초/);
-      if (m) ansTokens = [m[1], m[2], m[3]];
-    } else if (answerStr.includes('시') && answerStr.includes('분')) {
-      const m = answerStr.match(/(\d+)\s*시\s*(\d+)\s*분/);
-      if (m) ansTokens = [m[1], m[2]];
-    } else if (answerStr.includes('분') && answerStr.includes('초')) {
-      const m = answerStr.match(/(\d+)\s*분\s*(\d+)\s*초/);
-      if (m) ansTokens = [m[1], m[2]];
-    } else if (answerStr.includes(',')) {
-      ansTokens = answerStr.split(',').map(s => s.trim());
-    }
+    // Multi-blank answer extraction (supports all compound length/weight/capacity/time units + comma lists)
+    const ansTokens = extractBlankAnswerTokens(rawText, answerStr, problem.answerTemplate);
 
     let blankIdx = 0;
 
@@ -472,7 +616,7 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
       const numBox = (
         <span className="inline-flex items-center justify-center min-w-[32px] sm:min-w-[36px] print:min-w-[28px] h-[26px] sm:h-[28px] print:h-[22px] px-1 rounded-[3px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] leading-none mb-[2px]">
           {showAnswer ? (
-            <span className="text-[#1D4ED8] font-medium text-[1em] leading-none">
+            <span className="text-[#1D4ED8] font-semibold text-[1em] leading-none">
               {currentAns}
             </span>
           ) : (
@@ -509,7 +653,7 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
         return showAnswer ? (
           <span
             key={key}
-            className={`text-[#1D4ED8] font-medium ${unifiedTextSize} inline-flex items-center px-1`}
+            className={`text-[#1D4ED8] font-semibold ${unifiedTextSize} inline-flex items-center px-1`}
           >
             {renderTextWithFractions(currentAns)}
           </span>
@@ -528,7 +672,7 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
       return (
         <span
           key={key}
-          className={`inline-flex items-center justify-center align-middle mx-1 px-1.5 rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] relative leading-none ${minWidth} ${
+          className={`inline-flex items-center justify-center align-middle mx-1 px-1.5 max-w-full rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] relative leading-none ${minWidth} ${
             isFracAns || isMixedAns
               ? WORKSHEET_STYLE.answerBoxSize.inlineFractionBlank
               : 'h-[34px] sm:h-[36px] print:h-[28px] my-0.5'
@@ -536,7 +680,7 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
         >
           {showAnswer ? (
             <span
-              className={`text-[#1D4ED8] font-medium ${unifiedTextSize} inline-flex items-center justify-center`}
+              className={`text-[#1D4ED8] font-semibold ${unifiedTextSize} inline-flex items-center justify-center`}
             >
               {renderTextWithFractions(currentAns)}
             </span>
@@ -582,14 +726,15 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
         );
       }
       const currentBlankNo = blankIdx++;
-      const currentAns = ansTokens[currentBlankNo] || ansTokens[0] || answerStr;
+      const rawCurrentAns = ansTokens[currentBlankNo] || ansTokens[0] || answerStr;
+      const currentAns = stripDuplicatedFollowingUnit(rawCurrentAns, arr[idx + 1] || '');
       return renderCleanBlank(currentAns, idx, isTrailingAfterEqual(arr, idx));
     };
 
     // Multi-line Question Layout
     if (rawLines.length > 1) {
       return (
-        <div className="w-full flex-1 flex flex-col justify-start py-0.5 space-y-1 min-w-0">
+        <div className={`w-full flex-1 flex flex-col justify-start ${inlineWithNumber ? 'pt-0 pb-0.5 space-y-1.5' : 'py-0.5 space-y-1'} min-w-0`}>
           {rawLines.map((line, lIdx) => {
             const hasBlankInLine = /(\[[^\]]*\]|□)/.test(line);
             if (!hasBlankInLine) {
@@ -602,10 +747,11 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
                     isLegend
                       ? 'text-xs sm:text-sm font-medium text-[#132B4F] bg-[#E6EEF8]/80 border border-[#D0DCEB] px-2.5 py-0.5 rounded inline-block self-start break-keep'
                       : isGraph
-                      ? `font-sans tabular-nums font-medium ${unifiedTextSize} text-[#111827] tracking-wider leading-[1.5] py-0.5 break-keep min-w-0 w-full`
-                      : `font-sans tabular-nums font-medium tracking-normal ${unifiedTextSize} text-[#111827] leading-[1.6] break-keep min-w-0 w-full`
+                      ? `font-sans tabular-nums font-semibold ${unifiedTextSize} text-[#0B172A] tracking-wider leading-[1.5] py-0.5 break-keep min-w-0 w-full`
+                      : `font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] ${inlineWithNumber ? 'leading-[1.45]' : 'leading-[1.6]'} break-keep min-w-0 w-full`
                   }
                 >
+                  {lIdx === 0 && inlinePrefix}
                   {renderTextWithFractions(line)}
                 </div>
               );
@@ -615,8 +761,9 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
             return (
               <div
                 key={lIdx}
-                className={`font-sans tabular-nums font-medium tracking-normal ${unifiedTextSize} text-[#111827] leading-[1.7] break-keep min-w-0 w-full`}
+                className={`font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] leading-[1.7] break-keep min-w-0 w-full`}
               >
+                {lIdx === 0 && inlinePrefix}
                 {lineParts.map((segment, sIdx) => renderInlineSegment(lineParts, segment, sIdx))}
               </div>
             );
@@ -645,10 +792,11 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
     // Single-line with embedded inline blanks (equations, unit conversions, word problems)
     const hasVisual = Boolean(problem.fractionVisual || problem.mathVisual || problem.customSvg);
     return (
-      <div className={`w-full flex-1 flex flex-col justify-start ${hasVisual ? 'py-0.5 gap-1' : 'py-1'} min-w-0`}>
+      <div className={`w-full flex-1 flex flex-col justify-start ${inlineWithNumber ? 'pt-0 pb-0.5 gap-1' : hasVisual ? 'py-0.5 gap-1' : 'py-1'} min-w-0`}>
         <div
-          className={`font-sans tabular-nums font-medium tracking-normal ${unifiedTextSize} text-[#111827] leading-[1.7] break-keep min-w-0 w-full`}
+          className={`font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] ${inlineWithNumber ? 'leading-[1.55]' : 'leading-[1.7]'} break-keep min-w-0 w-full`}
         >
+          {inlinePrefix}
           {parts.map((segment, idx) => renderInlineSegment(parts, segment, idx))}
         </div>
         {problem.fractionVisual && (
@@ -708,26 +856,48 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
       return WORKSHEET_STYLE.answerBoxSize.number;
     }
     const len = spec.displayAnswer.length;
+    if (isCompact3x3) {
+      if (len <= 4) return 'min-w-[88px] max-w-full h-[40px] print:min-w-[78px] print:h-[34px] px-2.5';
+      if (len <= 8) return 'min-w-[116px] max-w-full h-[40px] print:min-w-[102px] print:h-[34px] px-2.5';
+      return 'min-w-[128px] max-w-full min-h-[40px] py-1 print:min-w-[112px] print:min-h-[34px] px-2';
+    }
     if (len <= 4) return 'min-w-[122px] h-[44px] print:min-w-[108px] print:h-[38px] px-3';
     if (len <= 8) return 'min-w-[164px] h-[44px] print:min-w-[144px] print:h-[38px] px-3';
     return 'min-w-[196px] max-w-full h-[44px] print:min-w-[168px] print:h-[38px] px-3';
   };
 
+  const isPureNumComparison =
+    isComparisonQuestion &&
+    !/\d+\s*\/\s*\d+/.test(rawText) &&
+    !/[가-힣a-zA-Z]/.test(rawText.replace(/○/g, ''));
+  const isPureNumericChoices = Boolean(
+    problem.choiceItems &&
+      problem.choiceItems.length > 0 &&
+      problem.choiceItems.every(c => /^[\d.,\s]+$/.test(c.trim()))
+  );
+
   return (
     <div
       className={`w-full flex-1 flex flex-col justify-start ${
-        hasVisual || hasChoices ? 'py-0.5 gap-1' : 'py-0.5 gap-1.5'
+        inlineWithNumber
+          ? 'pt-0 pb-0.5 gap-1.5'
+          : hasVisual || hasChoices
+          ? 'py-0.5 gap-1'
+          : 'py-0.5 gap-1.5'
       } min-w-0`}
     >
       <div
         className={
           isComparisonQuestion
-            ? `shrink-0 font-sans tabular-nums font-medium tracking-normal ${unifiedEqSize} text-[#111827] leading-relaxed py-1 break-keep flex flex-wrap items-center justify-start gap-x-1 gap-y-0.5 w-full min-w-0`
-            : `shrink-0 font-sans tabular-nums font-medium tracking-normal ${unifiedTextSize} text-[#111827] ${
-                hasVisual || hasChoices ? 'leading-[1.45]' : 'leading-[1.55]'
+            ? `shrink-0 font-sans tabular-nums ${
+                isPureNumComparison ? `${unifiedPureNumSize} font-bold` : `${unifiedEqSize} font-semibold`
+              } tracking-normal text-[#0B172A] leading-relaxed py-1 break-keep flex flex-wrap items-center justify-start gap-x-1 gap-y-0.5 w-full min-w-0`
+            : `shrink-0 font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] ${
+                inlineWithNumber || hasVisual || hasChoices ? 'leading-[1.45]' : 'leading-[1.55]'
               } break-keep whitespace-pre-line w-full min-w-0`
         }
       >
+        {inlinePrefix}
         {renderTextWithFractions(rawText, isComparisonQuestion && showAnswer ? answerStr : undefined)}
       </div>
 
@@ -756,7 +926,9 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
       {/* Clean Choice Box for Multiple-Choice Problems */}
       {hasChoices && problem.choiceItems && (
         <div
-          className={`shrink-0 w-full rounded-[4px] border border-[#D0DCEB] bg-[#F8FAFD] px-2.5 py-2 flex flex-wrap items-center justify-around gap-x-3 gap-y-1.5 font-sans tabular-nums font-medium text-[#111827] ${unifiedTextSize}`}
+          className={`shrink-0 w-full rounded-[4px] border border-[#D0DCEB] bg-[#F8FAFD] px-2.5 py-2 flex flex-wrap items-center justify-around gap-x-3 gap-y-1.5 font-sans tabular-nums ${
+            isPureNumericChoices ? 'font-bold' : 'font-semibold'
+          } text-[#0B172A] ${unifiedTextSize}`}
         >
           {(() => {
             const trimmedAnswer = answerStr.trim();
@@ -801,9 +973,9 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
 
       {/* Automatic 1.5x enlarged bottom-right Answer Box with 2.5x breathing room from dashed borders */}
       {showWordProblemAnswerBox && answerBoxSpec && (
-        <div className={WORKSHEET_STYLE.answerBoxWrap}>
-          <span className="text-[13px] print:text-[11.5px] font-medium text-[#475569]">
-            답
+        <div className={isCompact3x3 ? WORKSHEET_STYLE.answerBoxWrap3x3 : WORKSHEET_STYLE.answerBoxWrap}>
+          <span className="text-[13px] print:text-[11.5px] font-medium text-[#475569] shrink-0">
+            {t.worksheetAnswerWord}
           </span>
           <span
             className={`inline-flex items-center justify-center rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF] ${getAnswerBoxSizingClass(
@@ -826,7 +998,7 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
             )}
           </span>
           {answerBoxSpec.unitSuffix && (
-            <span className={`${unifiedTextSize} font-medium text-[#111827]`}>
+            <span className={`${unifiedTextSize} font-semibold text-[#0B172A]`}>
               {answerBoxSpec.unitSuffix}
             </span>
           )}

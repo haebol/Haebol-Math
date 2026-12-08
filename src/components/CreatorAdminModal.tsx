@@ -27,7 +27,6 @@ import {
   PanelLeftOpen,
   PanelLeftClose,
   ClipboardList,
-  FileCheck2,
   Printer,
   List,
 } from 'lucide-react';
@@ -36,6 +35,7 @@ import {
   getUnitsForGrade,
   QuickUnitConfig,
 } from '../services/unitCatalog';
+import { CustomSelectDropdown } from './CustomSelectDropdown';
 import {
   computeMasterCurriculumStats,
   getMasterCurriculumBySemester,
@@ -75,12 +75,11 @@ import { saveSelectedVacationGradeTerm } from '../services/vacationBundle';
 import { WorksheetView } from './WorksheetView';
 import { ConceptSheetView } from './ConceptSheetView';
 import { CurriculumMasterPaper } from './CurriculumMasterPaper';
-import { SemesterSummaryTab } from './SemesterSummaryTab';
 import { triggerMultiPagePrint } from '../services/printService';
 import { DecodedQrAnswerKey } from '../services/qrAnswerKey';
 
 export type PdfExportVariant = 'blank' | 'filled_answers' | 'bottom_strip';
-type AdminTabId = 'preview' | 'vacation' | 'summary' | 'blog' | 'pdf' | 'plan';
+type AdminTabId = 'preview' | 'vacation' | 'blog' | 'pdf' | 'plan';
 type G2ConceptVariant = 'default' | '2-5' | '6-9';
 type PlanSubTabId = 'paper' | 'memo';
 
@@ -156,7 +155,6 @@ function loadActiveTab(): AdminTabId {
     if (
       saved === 'preview' ||
       saved === 'vacation' ||
-      saved === 'summary' ||
       saved === 'blog' ||
       saved === 'pdf' ||
       saved === 'plan'
@@ -228,7 +226,6 @@ const ADMIN_TABS: Array<{
 }> = [
   { id: 'preview', label: '학습지 검수', mobileLabel: '검수', icon: SearchCheck },
   { id: 'vacation', label: '방학용 묶음', mobileLabel: '방학', icon: BookOpen },
-  { id: 'summary', label: '학기 총정리', mobileLabel: '총정리', icon: FileCheck2 },
   { id: 'blog', label: '블로그', mobileLabel: '블로그', icon: PenTool },
   { id: 'pdf', label: 'PDF 저장', mobileLabel: 'PDF', icon: Download },
   { id: 'plan', label: '현황·메모', mobileLabel: '현황', icon: ClipboardList },
@@ -261,7 +258,6 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
   const [pinError, setPinError] = useState('');
 
   const [activeTab, setActiveTab] = useState<AdminTabId>(() => loadActiveTab());
-  const [summaryJumpGradeTerm, setSummaryJumpGradeTerm] = useState<string | null>(null);
   const [vacationJumpTick, setVacationJumpTick] = useState<number>(0);
   const previewSheetContainerRef = useRef<HTMLDivElement>(null);
 
@@ -1090,39 +1086,35 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                     <label className="block text-[11px] font-bold text-[#3E5573] mb-1">
                       학년 · 학기 (전체 12학기)
                     </label>
-                    <select
+                    <CustomSelectDropdown
                       value={previewGradeTerm}
-                      onChange={e => handlePreviewGradeChange(e.target.value)}
-                      className="w-full h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
-                    >
-                      {GRADE_TERM_TABS.map(tab => (
-                        <option key={tab.id} value={tab.id}>
-                          {tab.id} ({tab.top} {tab.sub})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={val => handlePreviewGradeChange(val)}
+                      ariaLabel="학년 · 학기 선택"
+                      options={GRADE_TERM_TABS.map(tab => ({
+                        value: tab.id,
+                        label: `${tab.id} (${tab.top} ${tab.sub})`,
+                      }))}
+                    />
                   </div>
 
                 <div className="sm:col-span-4">
                   <label className="block text-[11px] font-bold text-[#3E5573] mb-1">
                     단원 ({isPreviewUnitPublic ? '공개 중' : '미공개 검수용'})
                   </label>
-                  <select
-                    value={previewUnit.id}
-                    onChange={e => handlePreviewUnitChange(Number(e.target.value))}
-                    className="w-full h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
-                  >
-                    {previewGradeUnits.map(u => {
+                  <CustomSelectDropdown
+                    value={String(previewUnit.id)}
+                    onChange={val => handlePreviewUnitChange(Number(val))}
+                    ariaLabel="단원 선택"
+                    options={previewGradeUnits.map(u => {
                       const open = isPublicUnitOpen(previewGradeTerm, u.id);
                       const hasConcept = Boolean(getUnitConceptSheet(previewGradeTerm, u.id));
-                      return (
-                        <option key={u.id} value={u.id}>
-                          {open ? '[공개] ' : '[미공개] '}
-                          {u.shortName} ({u.steps.length}차시{hasConcept ? '·개념' : ''})
-                        </option>
-                      );
+                      return {
+                        value: String(u.id),
+                        label: `${open ? '[공개] ' : '[미공개] '}${u.shortName}`,
+                        meta: `${u.steps.length}차시${hasConcept ? '·개념' : ''}`,
+                      };
                     })}
-                  </select>
+                  />
                 </div>
 
                 <div className="sm:col-span-5">
@@ -1131,15 +1123,16 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                       <label className="block text-[11px] font-bold text-[#3E5573] mb-1">
                         개념 1장 종류
                       </label>
-                      <select
+                      <CustomSelectDropdown
                         value={g2ConceptVariant}
-                        onChange={e => setG2ConceptVariant(e.target.value as G2ConceptVariant)}
-                        className="w-full h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none"
-                      >
-                        <option value="default">기본 개념 1장 (대표 6장)</option>
-                        <option value="2-5">2~5단 합본용 개념 1장</option>
-                        <option value="6-9">6~9단 합본용 개념 1장</option>
-                      </select>
+                        onChange={val => setG2ConceptVariant(val as G2ConceptVariant)}
+                        ariaLabel="개념 1장 종류 선택"
+                        options={[
+                          { value: 'default', label: '기본 개념 1장 (대표 6장)' },
+                          { value: '2-5', label: '2~5단 합본용 개념 1장' },
+                          { value: '6-9', label: '6~9단 합본용 개념 1장' },
+                        ]}
+                      />
                     </>
                   ) : (
                     <>
@@ -1166,11 +1159,12 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                         >
                           <ChevronLeft className="w-4 h-4" />
                         </button>
-                        <select
+                        <CustomSelectDropdown
                           disabled={previewIsConcept}
                           value={activePreviewStep?.id || ''}
-                          onChange={e => {
-                            const nextId = e.target.value;
+                          ariaLabel="차시 선택"
+                          className="flex-1 min-w-0"
+                          onChange={nextId => {
                             setPreviewStepId(nextId);
                             setPreviewIsConcept(false);
                             if (previewContinuous) {
@@ -1179,14 +1173,11 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             }
                           }}
-                          className="flex-1 min-w-0 h-10 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-[13px] font-semibold text-[#102340] focus:border-[#132B4F] focus:outline-none disabled:bg-[#F1F5F9] disabled:text-[#64748B]"
-                        >
-                          {previewSteps.map((s, idx) => (
-                            <option key={s.id} value={s.id}>
-                              {idx + 1}차시 · {s.title}
-                            </option>
-                          ))}
-                        </select>
+                          options={previewSteps.map((s, idx) => ({
+                            value: s.id,
+                            label: `${idx + 1}차시 · ${s.title}`,
+                          }))}
+                        />
                         <button
                           type="button"
                           disabled={
@@ -1448,15 +1439,6 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
           />
         )}
 
-        {/* TAB 2.5: 12-SEMESTER ONE-PAGE SUMMARY SHEETS + 3×3 EVALUATION WORKSHEETS */}
-        {activeTab === 'summary' && (
-          <SemesterSummaryTab
-            key={summaryJumpGradeTerm || currentGradeTerm}
-            initialGradeTerm={summaryJumpGradeTerm || currentGradeTerm}
-            headerConfig={headerConfig}
-          />
-        )}
-
         {/* TAB 3: BLOG WORKSPACE */}
         {activeTab === 'blog' && (
           <CreatorBlogTab
@@ -1469,10 +1451,6 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
               saveSelectedVacationGradeTerm(gradeTerm);
               setVacationJumpTick(t => t + 1);
               setActiveTab('vacation');
-            }}
-            onOpenSummaryTab={gradeTerm => {
-              setSummaryJumpGradeTerm(gradeTerm);
-              setActiveTab('summary');
             }}
           />
         )}

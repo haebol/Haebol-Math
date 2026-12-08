@@ -18,6 +18,13 @@ import {
 } from '../services/teacherPrefs';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
 import { ManduMascot } from './ManduMascot';
+import {
+  getLocalizedG2SectionBadge,
+  getLocalizedG2SectionTitle,
+  getLocalizedStepTitle,
+  getLocalizedUnitShortName,
+  useI18n,
+} from '../services/i18n';
 
 interface Grade2WorksheetViewProps {
   target: TargetAnalysis;
@@ -58,12 +65,15 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
   customHeaderRight,
   pageNumberLabel,
 }) => {
+  const { lang, t } = useI18n();
   const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
 
   const worksheet: Grade2WorksheetData = pregeneratedWorksheet || getGrade2Worksheet(target.id);
   const defaultModeBrand =
-    worksheetMode === 'drill' ? '해볼수학 반복연산' : '해볼수학 누적연산';
+    worksheetMode === 'drill' ? t.worksheetBrandDrill : t.worksheetBrandCumulative;
   const brandLabel = headerConfig.customBrandName.trim() || defaultModeBrand;
+  const localizedUnit2 = getLocalizedUnitShortName('2-2', 2, '2. 곱셈구구', lang);
+  const localizedStepTitle = getLocalizedStepTitle(target.id, target.title, lang);
   const autoDateStr = headerConfig.dateMode === 'auto' ? formatTodayCompactDate() : '';
 
   const handleAnswerChange = (itemId: number, val: string) => {
@@ -92,10 +102,10 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
 
     const exampleHint = isFirstExample
       ? item.type === 'blank'
-        ? `예시: ${item.num1 ?? item.answer}×${item.num2 ?? item.answer}=${item.product ?? ''}`
+        ? `${t.worksheetG2ExamplePrefix}: ${item.num1 ?? item.answer}×${item.num2 ?? item.answer}=${item.product ?? ''}`
         : item.num1 !== undefined && item.num2 !== undefined && (item.op || '×') === '×'
-        ? `예시: ${item.num1}씩 ${item.num2}번`
-        : '예시풀이'
+        ? t.worksheetG2ExampleSkip(item.num1, item.num2)
+        : t.worksheetBadgeExample
       : '';
 
     // Adaptive line-spacing and box sizing to evenly fill A4 portrait page
@@ -187,7 +197,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
         <button
           type="button"
           onClick={() => handleRefreshOne(item.sectionNum, item.id)}
-          title="이 문제만 새로고침"
+          title={t.worksheetRefreshOneTitle}
           className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#5A708D] hover:text-[#132B4F] font-sans tabular-nums shrink-0 cursor-pointer transition-colors"
         >
           <span className="w-6 text-left">{item.id}.</span>
@@ -285,7 +295,8 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
                 <ManduMascot variant="worksheet" isStatic={isPrintStaging} />
                 <div className="text-[15px] print:text-[13.5px] font-bold tracking-tight font-sans whitespace-nowrap truncate">
                   <span>
-                    {customHeaderTitle || `${brandLabel} | 2. 곱셈구구 ${target.title}`}
+                    {customHeaderTitle ||
+                      `${brandLabel} | ${localizedUnit2} ${localizedStepTitle}`}
                   </span>
                   {setBadgeLabel && (
                     <span className="ml-1.5 text-xs font-extrabold text-[#3E5573]">
@@ -294,7 +305,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
                   )}
                   {isAnswerPrintPage && (
                     <span className="ml-1.5 text-[#1D4ED8] font-extrabold">
-                      (정답지)
+                      {t.worksheetAnswerKeyTag}
                     </span>
                   )}
                 </div>
@@ -303,10 +314,10 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
               {/* Grade-term + Name blank on one crisp line */}
               <div className="flex items-center gap-3 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
                 <span className="font-bold text-[#102340]">
-                  {customHeaderRight || '2학년 2학기'}
+                  {customHeaderRight || t.gradeLabelFull('2-2')}
                 </span>
                 <span className="inline-flex items-center">
-                  <span>이름 (</span>
+                  <span>{t.worksheetNameLabel} (</span>
                   <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
                   <span>)</span>
                 </span>
@@ -336,10 +347,10 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
                 <div className="border-b border-[#E5EDF6] pb-2 mb-2 print:pb-1.5 print:mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs print:text-xs font-bold text-[#132B4F] bg-[#E6EEF8]/85 px-1.5 py-0.5 rounded-[4px]">
-                      [{section.badge}]
+                      [{getLocalizedG2SectionBadge(section.badge, lang)}]
                     </span>
                     <h3 className="text-sm print:text-sm font-bold text-stone-900 font-sans">
-                      {section.title}
+                      {getLocalizedG2SectionTitle(section.title, lang)}
                     </h3>
                   </div>
                 </div>
@@ -357,11 +368,13 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
             <div className="teacher-answer-strip mt-2.5 pt-1.5 print:mt-1.5 print:pt-1 border-t border-dotted border-[#B6C7DE] text-[9.5px] print:text-[7.5px] leading-tight text-[#3E5573]">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="font-semibold text-[#132B4F] shrink-0">
-                  [정답]
+                  {t.worksheetAnswerStripTag}
                 </span>
                 {worksheet.sections.map(section => (
                   <span key={section.sectionId} className="inline-flex flex-wrap items-center gap-x-1.5">
-                    <span className="font-semibold text-[#132B4F]">[{section.badge}]</span>
+                    <span className="font-semibold text-[#132B4F]">
+                      [{getLocalizedG2SectionBadge(section.badge, lang)}]
+                    </span>
                     {section.items.map(item => (
                       <span key={`${section.sectionId}-${item.id}`} className="whitespace-nowrap">
                         {item.id}) <span className="text-[#1D4ED8] font-medium">{item.answer}</span>
@@ -376,7 +389,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
           {/* Worksheet Footer Note */}
           <footer className="font-body mt-2 pt-1 flex items-center justify-between text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] print:mt-1 print:pt-0.5">
             <span>{pageNumberLabel || ''}</span>
-            <span>© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산</span>
+            <span>{t.worksheetFooterBrand}</span>
           </footer>
         </div>
   );

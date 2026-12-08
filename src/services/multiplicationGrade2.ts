@@ -66,6 +66,7 @@ export const CUMULATIVE_DAN_PRESETS: CumulativeDanPreset[] = [
   // 종합
   { id: 'g2_s2_2345', title: '[종합] 2~5단', stageGroup: '후반', dans: [2, 3, 4, 5], description: '전반부 2~5단 종합 누적' },
   { id: 'g2_s2_6789', title: '[종합] 6~9단', stageGroup: '후반', dans: [6, 7, 8, 9], description: '후반부 6~9단 종합 누적' },
+  { id: 'g2_s2_blank', title: '[종합] 빈칸(□) 구구단 집중', stageGroup: '후반', dans: [2, 3, 4, 5, 6, 7, 8, 9], description: '6~9단 비중을 높인 나눗셈 예비 빈칸(□) 구구단 30문항' },
   { id: 'g2_s2_all', title: '[종합] 2 ~ 9단 전체', stageGroup: '후반', dans: [2, 3, 4, 5, 6, 7, 8, 9], description: '구구단 전체 마스터 완성형' },
 ];
 
@@ -431,6 +432,93 @@ export function generateStep2Worksheet(presetId: string): Grade2WorksheetData {
   const dans = preset.dans;
 
   let globalId = 1;
+
+  // 전용 분기: 빈칸(□) 구구단 집중 30문항 (6~9단 비중 2/3, 앞·뒤 빈칸 각 15문항)
+  if (preset.id === 'g2_s2_blank') {
+    const pickWeightedPairs = (count: number): { dan: number; mult: number }[] => {
+      const highDans = [6, 7, 8, 9];
+      const lowDans = [2, 3, 4, 5];
+      const highPool: { dan: number; mult: number }[] = [];
+      const lowPool: { dan: number; mult: number }[] = [];
+      for (const d of highDans) {
+        for (let m = 2; m <= 9; m++) highPool.push({ dan: d, mult: m });
+      }
+      for (const d of lowDans) {
+        for (let m = 2; m <= 9; m++) lowPool.push({ dan: d, mult: m });
+      }
+      const highCount = Math.round(count * 0.67);
+      const lowCount = count - highCount;
+      return shuffle([
+        ...shuffle(highPool).slice(0, highCount),
+        ...shuffle(lowPool).slice(0, lowCount),
+      ]);
+    };
+
+    const leftPairs = pickWeightedPairs(15);
+    const rightPairs = pickWeightedPairs(15);
+
+    const leftItems: MultiplicationItem[] = leftPairs.map((pair) => {
+      const ans = pair.dan * pair.mult;
+      return {
+        id: globalId++,
+        sectionNum: 1,
+        type: 'blank',
+        displayStr: `${pair.dan} × □ = ${ans}`,
+        blankPart: 'num2',
+        num1: pair.dan,
+        num2: pair.mult,
+        product: ans,
+        op: '×',
+        answer: pair.mult,
+        acceptedAnswers: [pair.mult.toString()],
+      };
+    });
+
+    const rightItems: MultiplicationItem[] = rightPairs.map((pair) => {
+      const ans = pair.dan * pair.mult;
+      return {
+        id: globalId++,
+        sectionNum: 2,
+        type: 'blank',
+        displayStr: `□ × ${pair.mult} = ${ans}`,
+        blankPart: 'num1',
+        num1: pair.dan,
+        num2: pair.mult,
+        product: ans,
+        op: '×',
+        answer: pair.dan,
+        acceptedAnswers: [pair.dan.toString()],
+      };
+    });
+
+    return {
+      targetId: preset.id,
+      gradeTerm: '2-2',
+      unitId: 2,
+      unitName: '2단원. 곱셈구구',
+      stepNumber: 2,
+      stepTitle: '제2단계: 누적 구구단',
+      subTitle: `${preset.title} (${preset.description})`,
+      layoutGrid: '2x2',
+      sections: [
+        {
+          sectionId: 1,
+          title: '① 뒤 빈칸(× □) 구구단 (15문항)',
+          subTitle: '',
+          badge: '뒤 빈칸',
+          items: leftItems,
+        },
+        {
+          sectionId: 2,
+          title: '② 앞 빈칸(□ ×) 구구단 (15문항)',
+          subTitle: '',
+          badge: '앞 빈칸',
+          items: rightItems,
+        },
+      ],
+      totalProblemCount: 30,
+    };
+  }
 
   // 1. 혼합 구구단 25문제:
   // 모든 단이 균등하게 최소 1회 이상 포함되도록 보장!

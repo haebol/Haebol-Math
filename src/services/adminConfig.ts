@@ -29,10 +29,20 @@ export const PUBLIC_OPEN_UNIT_KEYS: readonly string[] = [
   '3-2::4', // 3학년 2학기 4. 분수
 ];
 
+/**
+ * 코드 기반 홈페이지 공개 방학연산 학기 화이트리스트 ("학년-학기")
+ * 추후 다른 학기 방학연산을 공개할 때 이 배열에 한 줄만 추가하세요. (예: '2-2', '4-2')
+ */
+export const PUBLIC_OPEN_VACATION_GRADES: readonly string[] = [
+  '3-2', // 3학년 2학기 방학연산
+];
+
 const PUBLIC_OPEN_UNIT_KEY_SET = new Set<string>(PUBLIC_OPEN_UNIT_KEYS);
+const PUBLIC_OPEN_VACATION_GRADE_SET = new Set<string>(PUBLIC_OPEN_VACATION_GRADES);
 
 export const DEFAULT_PUBLIC_GRADE_TERM = '3-2';
 export const DEFAULT_PUBLIC_UNIT_ID = 4;
+export const DEFAULT_PUBLIC_VACATION_GRADE_TERM = '3-2';
 
 export interface AdminCatalogConfig {
   version: 1;
@@ -58,7 +68,16 @@ export function isPublicUnitOpen(gradeTerm: string, unitId: number): boolean {
   return PUBLIC_OPEN_UNIT_KEY_SET.has(makeUnitKey(gradeTerm, unitId));
 }
 
+export function isPublicVacationGradeOpen(gradeTerm: string): boolean {
+  return PUBLIC_OPEN_VACATION_GRADE_SET.has(gradeTerm);
+}
+
+export function getPublicVacationGrades(): string[] {
+  return [...PUBLIC_OPEN_VACATION_GRADES];
+}
+
 export function isPublicGradeTermOpen(gradeTerm: string): boolean {
+  if (isPublicVacationGradeOpen(gradeTerm)) return true;
   const units = getUnitsForGrade(gradeTerm);
   return units.some(u => isPublicUnitOpen(gradeTerm, u.id));
 }

@@ -1024,38 +1024,81 @@ export const MathVisualExtendedSvg: React.FC<MathVisualExtendedSvgProps> = ({
   }
 
   // ---------------------------------------------------------------------------
-  // 6. Base-Ten Blocks (100모형 · 10개씩 묶음 · 낱개)
+  // 6. Base-Ten Blocks (100모형 · 10 막대 · 낱개)
+  //    - 10모형은 5칸 등분 오개념을 막기 위해 긴 막대 중앙에 '10'을 선명히 표기
   // ---------------------------------------------------------------------------
   if (spec.kind === 'base-ten-blocks') {
     const hundreds = Math.min(spec.hundreds ?? 0, 5);
     const tens = Math.min(spec.tens, 9);
     const ones = Math.min(spec.ones, 9);
-    let x = 8;
+    let x = 6;
     const parts: React.ReactNode[] = [];
 
     for (let i = 0; i < hundreds; i++) {
       parts.push(
         <g key={`h-${i}`}>
-          <rect x={x} y={10} width={30} height={30} fill={fillSoft} stroke={strokeMain} strokeWidth={1.3} />
-          <text x={x + 15} y={29} textAnchor="middle" fontSize={10} fontWeight={700} fill={strokeMain}>100</text>
+          <rect
+            x={x}
+            y={12}
+            width={30}
+            height={30}
+            rx={2}
+            fill={fillSoft}
+            stroke={strokeMain}
+            strokeWidth={1.3}
+          />
+          <text
+            x={x + 15}
+            y={30.5}
+            textAnchor="middle"
+            fontSize={10}
+            fontWeight={700}
+            fill={strokeMain}
+          >
+            100
+          </text>
         </g>
       );
       x += 34;
     }
     if (hundreds > 0 && (tens > 0 || ones > 0)) x += 6;
 
+    const rodW = tens >= 7 ? 14 : 15.5;
+    const rodH = 42;
+    const rodY = 6;
+    const rodGap = tens >= 7 ? 2.2 : 2.8;
+    const rodFontSize = tens >= 7 ? 8.5 : 9.2;
+
     for (let i = 0; i < tens; i++) {
+      // 6개 이상일 때 5개 묶음 뒤 살짝 여유 간격을 두어 한눈에 수량 파악 지원
+      if (i === 5 && tens >= 6) x += 4;
       parts.push(
         <g key={`t-${i}`}>
-          <rect x={x} y={8} width={10} height={38} rx={1.5} fill={fillLight} stroke={strokeMain} strokeWidth={1.2} />
-          {[1, 2, 3, 4].map(k => (
-            <line key={k} x1={x} y1={8 + k * 7.6} x2={x + 10} y2={8 + k * 7.6} stroke={strokeSoft} strokeWidth={0.6} />
-          ))}
+          <rect
+            x={x}
+            y={rodY}
+            width={rodW}
+            height={rodH}
+            rx={2.2}
+            fill={fillLight}
+            stroke={strokeMain}
+            strokeWidth={1.25}
+          />
+          <text
+            x={x + rodW / 2}
+            y={rodY + rodH / 2 + rodFontSize * 0.36}
+            textAnchor="middle"
+            fontSize={rodFontSize}
+            fontWeight={700}
+            fill={strokeMain}
+          >
+            10
+          </text>
         </g>
       );
-      x += 13;
+      x += rodW + rodGap;
     }
-    if (tens > 0 && ones > 0) x += 8;
+    if (tens > 0 && ones > 0) x += 7;
 
     for (let i = 0; i < ones; i++) {
       const col = i % 3;
@@ -1065,18 +1108,23 @@ export const MathVisualExtendedSvg: React.FC<MathVisualExtendedSvgProps> = ({
           key={`o-${i}`}
           x={x + col * 11}
           y={12 + row * 11}
-          width={8}
-          height={8}
-          rx={1}
+          width={8.5}
+          height={8.5}
+          rx={1.2}
           fill="#FFFFFF"
           stroke={strokeMain}
           strokeWidth={1.2}
         />
       );
     }
-    const totalW = Math.max(120, x + (ones > 0 ? Math.min(3, ones) * 11 + 8 : 8));
+    const totalW = Math.max(120, Math.ceil(x + (ones > 0 ? Math.min(3, ones) * 11 + 6 : 6)));
     return (
-      <svg viewBox={`0 0 ${totalW} 54`} style={{ height: `${compact ? 48 : 56}px`, width: 'auto' }} className="block max-w-full overflow-visible select-none" aria-label="수 모형">
+      <svg
+        viewBox={`0 0 ${totalW} 54`}
+        style={{ height: `${compact ? 50 : 58}px`, width: 'auto' }}
+        className="block max-w-full overflow-visible select-none"
+        aria-label="수 모형"
+      >
         {parts}
       </svg>
     );

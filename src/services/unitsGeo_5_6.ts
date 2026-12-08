@@ -183,7 +183,8 @@ export const UNIT_5_2_5_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 직육면체에서 평행한 면과 수직인 면', shortLabel: '면의 위치 관계', example: '한 면에 평행한 면 1개, 수직인 면 4개' },
     { id: 4, title: '④ 직육면체 겨냥도 (보이는·보이지 않는 모서리)', shortLabel: '겨냥도', example: '보이는 모서리 9개(실선), 안 보이는 모서리 3개(점선)' },
     { id: 5, title: '⑤ 직육면체·정육면체 전개도 이해하기', shortLabel: '전개도', example: '접었을 때 마주 보는 면, 전개도 둘레' },
-    { id: 6, title: '⑥ [종합] 5단원 직육면체 전체', shortLabel: '[종합] 직육면체 전체', example: '구성요소 · 모서리 합 · 평행/수직 · 겨냥도 · 전개도' },
+    { id: 7, title: '⑥ [종합] 직육면체 · 정육면체 모서리 길이의 합', shortLabel: '[종합] 모서리 길이의 합', example: '(가로+세로+높이)×4, 정육면체 12×모서리, 역산 집중' },
+    { id: 6, title: '⑦ [종합] 5단원 직육면체 전체', shortLabel: '[종합] 직육면체 전체', example: '구성요소 · 모서리 합 · 평행/수직 · 겨냥도 · 전개도' },
   ],
   '직사각형·정사각형 성질, 혼합 계산, 직전 차시 누적 복습'
 );
@@ -259,6 +260,45 @@ function make525Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_5_2_5_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  if (stepNo === 7) {
+    const items = generateUniqueItems(9, idx => {
+      if (idx < 4) {
+        const w = randInt(4, 12);
+        const d = randInt(3, 9);
+        const h = randInt(3, 8);
+        const ans = (w + d + h) * 4;
+        return makeQuiz(idx + 1, 5, '단원종합', '직육면체 모서리 합', '직육면체의 모든 모서리의 길이의 합은 몇 cm일까요?', `${ans} cm`, {
+          acceptedAnswers: [`${ans}`, `${ans}cm`, `${ans} cm`],
+          mathVisual: { kind: 'solid-3d', shape: 'box', labels: { w: `${w} cm`, d: `${d} cm`, h: `${h} cm` } },
+        });
+      }
+      if (idx < 7) {
+        const s = randInt(4, 13);
+        if (idx === 6) {
+          return makeQuiz(idx + 1, 5, '단원종합', '정육면체 한 모서리', `모든 모서리의 길이의 합이 ${s * 12} cm인 정육면체의 한 모서리의 길이는 [  ] cm입니다.`, `${s}`, {
+            mathVisual: { kind: 'solid-3d', shape: 'cube', labels: { w: '□ cm' } },
+          });
+        }
+        return makeQuiz(idx + 1, 5, '단원종합', '정육면체 모서리 합', `한 모서리가 ${s} cm인 정육면체의 모든 모서리의 길이의 합은 [  ] cm입니다.`, `${s * 12}`, {
+          mathVisual: { kind: 'solid-3d', shape: 'cube', labels: { w: `${s} cm` } },
+        });
+      }
+      const w = randInt(5, 11);
+      const d = randInt(3, 8);
+      const h = randInt(3, 9);
+      const total = (w + d + h) * 4;
+      return makeQuiz(
+        idx + 1,
+        5,
+        '단원종합',
+        '직육면체 높이 역산',
+        `모든 모서리의 길이의 합이 ${total} cm이고, 가로가 ${w} cm, 세로가 ${d} cm인 직육면체의 높이는 [  ] cm입니다.`,
+        `${h}`,
+        { mathVisual: { kind: 'solid-3d', shape: 'box', labels: { w: `${w} cm`, d: `${d} cm`, h: '□ cm' } } }
+      );
+    });
+    return reindexProblems(items);
+  }
   if (stepNo >= 6) {
     return reindexProblems([
       ...make525Target(1, 2, 5, '단원종합'),
@@ -292,7 +332,8 @@ export const UNIT_6_1_2_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 5, title: '⑤ 각뿔의 면·모서리·꼭짓점의 수', shortLabel: '각뿔 구성요소', example: 'n각뿔: 면 n+1, 모서리 2n, 꼭짓점 n+1' },
     { id: 6, title: '⑥ [종합] 각기둥의 이름·구성요소·전개도', shortLabel: '[종합] 각기둥 종합', example: '각기둥 이름 · 면·모서리·꼭짓점 · 전개도 집중 점검' },
     { id: 7, title: '⑦ [종합] 각뿔의 이름과 구성요소', shortLabel: '[종합] 각뿔 종합', example: '각뿔 이름 · 옆면 삼각형 · 면·모서리·꼭짓점 역추론' },
-    { id: 8, title: '⑧ [종합] 2단원 각기둥과 각뿔 전체', shortLabel: '[종합] 각기둥·각뿔 전체', example: '각기둥 · 각뿔 이름 · 면/모서리/꼭짓점 역추론 총정리' },
+    { id: 9, title: '⑧ [종합] 각기둥 · 각뿔 면·모서리·꼭짓점 개수 계산', shortLabel: '[종합] 면·모서리·꼭짓점 계산', example: 'n각기둥(n+2, 3n, 2n) · n각뿔(n+1, 2n, n+1) 공식 계산' },
+    { id: 8, title: '⑨ [종합] 2단원 각기둥과 각뿔 전체', shortLabel: '[종합] 각기둥·각뿔 전체', example: '각기둥 · 각뿔 이름 · 면/모서리/꼭짓점 역추론 총정리' },
   ],
   '직육면체(5-2), 다각형의 이름, 직전 차시 누적 복습'
 );
@@ -394,6 +435,29 @@ export function generateUnit_6_1_2_Problems(stepId: string): Problem[] {
     return reindexProblems([
       ...make612Target(4, 4, 5, '종합평가'),
       ...make612Target(5, 5, 5, '종합평가'),
+    ]);
+  }
+  if (stepNo === 9) {
+    const combo = generateUniqueItems(1, idx => {
+      const pairs = [
+        { p: '오각기둥', pEdge: 15, y: '육각뿔', yEdge: 12 },
+        { p: '육각기둥', pEdge: 18, y: '오각뿔', yEdge: 10 },
+        { p: '사각기둥', pEdge: 12, y: '육각뿔', yEdge: 12 },
+      ];
+      const c = pairs[idx % pairs.length];
+      return makeQuiz(
+        idx + 1,
+        5,
+        '단원종합',
+        '모서리 개수 합산',
+        `${c.p}의 모서리 수와 ${c.y}의 모서리 수의 합은 [  ]개입니다.`,
+        `${c.pEdge + c.yEdge}`
+      );
+    });
+    return reindexProblems([
+      ...make612Target(2, 4, 5, '단원종합'),
+      ...make612Target(5, 4, 5, '단원종합'),
+      ...combo,
     ]);
   }
   if (stepNo >= 8) {
@@ -534,7 +598,8 @@ export const UNIT_6_2_6_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 5, title: '⑤ 회전체와 원기둥·원뿔·구 비교', shortLabel: '회전체와 비교', example: '직사각형 회전→원기둥, 직각삼각형→원뿔, 반원→구' },
     { id: 6, title: '⑥ [종합] 원기둥의 구성요소와 전개도', shortLabel: '[종합] 원기둥·전개도', example: '원기둥 밑면·옆면·높이 · 전개도 가로와 옆면 넓이' },
     { id: 7, title: '⑦ [종합] 원뿔 · 구 · 회전체 비교', shortLabel: '[종합] 원뿔·구·회전체', example: '원뿔 모선·높이 · 구의 반지름·지름 · 회전체 비교' },
-    { id: 8, title: '⑧ [종합] 6단원 원기둥, 원뿔, 구 전체', shortLabel: '[종합] 원기둥·원뿔·구 전체', example: '원기둥 · 전개도 · 원뿔 · 구 · 회전체 총정리' },
+    { id: 9, title: '⑧ [종합] 원기둥 전개도 옆면 가로(원주)·세로·둘레 계산', shortLabel: '[종합] 원기둥 전개도 계산', example: '옆면 가로(원주)·넓이·직사각형 둘레 연산 집중' },
+    { id: 8, title: '⑨ [종합] 6단원 원기둥, 원뿔, 구 전체', shortLabel: '[종합] 원기둥·원뿔·구 전체', example: '원기둥 · 전개도 · 원뿔 · 구 · 회전체 총정리' },
   ],
   '원주와 지름의 관계(6-2 5단원), 원의 반지름·지름, 직전 차시 누적 복습'
 );
@@ -643,6 +708,45 @@ export function generateUnit_6_2_6_Problems(stepId: string): Problem[] {
       ...make626Target(4, 3, 5, '종합평가'),
       ...make626Target(5, 3, 5, '종합평가'),
     ]);
+  }
+  if (stepNo === 9) {
+    const items = generateUniqueItems(9, idx => {
+      const r = randInt(2, 8);
+      const h = randInt(5, 14);
+      const width = r * 2 * 3;
+      if (idx < 3) {
+        return makeQuiz(
+          idx + 1,
+          5,
+          '단원종합',
+          '전개도 옆면 가로(원주)',
+          `밑면의 반지름이 ${r} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면의 가로 길이는 [  ] cm입니다. (원주율: 3)`,
+          `${width}`,
+          { mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } } }
+        );
+      }
+      if (idx < 6) {
+        return makeQuiz(
+          idx + 1,
+          5,
+          '단원종합',
+          '전개도 옆면 둘레',
+          `밑면의 반지름이 ${r} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면 직사각형의 둘레는 [  ] cm입니다. (원주율: 3)`,
+          `${(width + h) * 2}`,
+          { mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } } }
+        );
+      }
+      return makeQuiz(
+        idx + 1,
+        5,
+        '단원종합',
+        '전개도 옆면 넓이',
+        `밑면의 지름이 ${r * 2} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면의 넓이는 [  ] cm²입니다. (원주율: 3)`,
+        `${width * h}`,
+        { mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } } }
+      );
+    });
+    return reindexProblems(items);
   }
   if (stepNo >= 8) {
     return reindexProblems([

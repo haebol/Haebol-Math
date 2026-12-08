@@ -100,6 +100,7 @@ export const STEP_TITLES_EN_G5_6: Record<string, string> = {
   unit_5_2_2_special: '[Special] Cross-Canceling, Mixed→Improper & Size',
   unit_5_2_2_step07: '[Review] Fraction × Whole Number',
   unit_5_2_2_step08: '[Review] Fraction × Fraction',
+  unit_5_2_2_step10: '[Review] Mixed × Mixed & Three Fractions Focus',
   unit_5_2_2_step09: '[Review] Unit 2 Multiplying Fractions',
 
   // 5-2 Unit 3: Congruence & Symmetry
@@ -123,6 +124,7 @@ export const STEP_TITLES_EN_G5_6: Record<string, string> = {
   unit_5_2_4_special: '[Special] Decimal Point Position & Leading Zeros',
   unit_5_2_4_step07: '[Review] Decimal × Whole Number',
   unit_5_2_4_step08: '[Review] Decimal × Decimal',
+  unit_5_2_4_step10: '[Review] Decimal Point Placement & ×0.1/0.01/10/100',
   unit_5_2_4_step09: '[Review] Unit 4 Multiplying Decimals',
 
   // 5-2 Unit 5: Rectangular Prisms
@@ -132,6 +134,7 @@ export const STEP_TITLES_EN_G5_6: Record<string, string> = {
   unit_5_2_5_step04: '3D Sketches (Visible & Hidden Edges)',
   unit_5_2_5_step05: 'Understanding Nets of Cubes & Prisms',
   unit_5_2_5_special: '[Special] Dashed Edges, Face Relations & Nets',
+  unit_5_2_5_step07: '[Review] Total Edge Length of Prisms & Cubes',
   unit_5_2_5_step06: '[Review] Unit 5 Rectangular Prisms Full Unit',
 
   // 5-2 Unit 6: Mean & Probability
@@ -165,6 +168,7 @@ export const STEP_TITLES_EN_G5_6: Record<string, string> = {
   unit_6_1_2_special: '[Special] Prism/Pyramid Formulas & Reverse Lookup',
   unit_6_1_2_step06: '[Review] Prisms: Names, Parts & Nets',
   unit_6_1_2_step07: '[Review] Pyramids: Names & Parts',
+  unit_6_1_2_step09: '[Review] Counting Prism & Pyramid Faces, Edges & Vertices',
   unit_6_1_2_step08: '[Review] Unit 2 Prisms & Pyramids Full Unit',
 
   // 6-1 Unit 3: Decimal Division (÷ Whole)
@@ -235,6 +239,7 @@ export const STEP_TITLES_EN_G5_6: Record<string, string> = {
   unit_6_2_2_special: '[Special] Shifting Points, Remainder Point & Size',
   unit_6_2_2_step07: '[Review] Same-Place & Whole ÷ Decimal',
   unit_6_2_2_step08: '[Review] Different-Place & Decimal Quotients',
+  unit_6_2_2_step10: '[Review] Rounding Quotients & Original-Point Remainders',
   unit_6_2_2_step09: '[Review] Unit 2 Decimal Division Full Unit',
 
   // 6-2 Unit 3: Space & Solids
@@ -278,5 +283,6 @@ export const STEP_TITLES_EN_G5_6: Record<string, string> = {
   unit_6_2_6_special: '[Special] Cylinder Net Width, Cone Slant & Solids',
   unit_6_2_6_step06: '[Review] Cylinder Parts & Nets',
   unit_6_2_6_step07: '[Review] Cones, Spheres & Solids of Revolution',
+  unit_6_2_6_step09: '[Review] Cylinder Net Circumference, Perimeter & Area',
   unit_6_2_6_step08: '[Review] Unit 6 Cylinder, Cone & Sphere',
 };

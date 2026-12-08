@@ -25,19 +25,34 @@ import {
   applyStepOrder,
   applyUnitOrder,
   getPublicUnitsForGrade,
+  isPublicGradeTermOpen,
+  isPublicVacationGradeOpen,
   makeUnitKey,
 } from '../services/adminConfig';
-import { getLocalizedStepTitle, getLocalizedUnitShortName, useI18n } from '../services/i18n';
+import { ALL_GRADE_TERM_TABS } from '../services/unitCatalog';
+import {
+  getLocalizedCoverStyleText,
+  getLocalizedStepTitle,
+  getLocalizedUnitShortName,
+  useI18n,
+} from '../services/i18n';
+import { PublicVacationBundleState } from '../hooks/usePublicVacationBundle';
+import { VACATION_COVER_STYLES } from './VacationCoverSheet';
 
 interface GoalSelectorProps {
   currentTarget: TargetAnalysis;
   onSelectTarget: (target: TargetAnalysis) => void;
   gradeTerm?: string | null;
+  onSelectGradeTerm?: (gradeTerm: string) => void;
   worksheetMode: WorksheetMode;
   onChangeWorksheetMode: (mode: WorksheetMode) => void;
   isConceptView?: boolean;
   hasConceptSheet?: boolean;
   onSelectConceptView?: () => void;
+  isVacationView?: boolean;
+  hasVacationBundle?: boolean;
+  onSelectVacationView?: () => void;
+  vacationState?: PublicVacationBundleState | null;
   showAllAnswers: boolean;
   setShowAllAnswers: (val: boolean) => void;
   showFirstTargetExample?: boolean;
@@ -141,53 +156,81 @@ const WavingJmanCharacter: React.FC<{ className?: string }> = ({
 );
 
 /**
- * Compact 3-Row Control Deck right below Row 1 Deep Navy Banner:
- * - Row 2: Reference-matched Unit Pill Bar (compact rounded-b-xl tray)
- * - Row 3: Crisp squared Mode Tabs ([누적연산] [반복연산]) on LEFT + Answer/Refresh Icons on RIGHT
- * - Row 4: Crisp squared Slim Step Selector Bar ([‹] [Step Title · n/N ▾] [›])
+ * Clean 2-Tier Control Deck directly below Row 1 Deep Navy Banner:
+ * - Row 2: Fixed Mode Pill Bar ([누적연산] [반복연산] [개념 1장] | [방학연산] + J-man)
+ * - Row 3 (PC) / Rows 3-4 (Mobile):
+ *   - Grade-Term Dropdown ([3-2 ▾])
+ *   - Unit Dropdown ([4. 분수 ▾]) — replaced by Vacation Cover/School/Name inputs in Vacation Mode
+ *   - Slim Ivory Step/Page Selector Bar ([‹] [Step Title · n/N ▾] [›])
+ *   - Answer & Refresh Action Buttons
  */
 export const GoalSelector: React.FC<GoalSelectorProps> = ({
   currentTarget,
   onSelectTarget,
   gradeTerm = '3-2',
+  onSelectGradeTerm,
   worksheetMode,
   onChangeWorksheetMode,
   isConceptView = false,
   hasConceptSheet = false,
   onSelectConceptView,
+  isVacationView = false,
+  hasVacationBundle = false,
+  onSelectVacationView,
+  vacationState = null,
   showAllAnswers,
   setShowAllAnswers,
   showFirstTargetExample = false,
   setShowFirstTargetExample,
   onRegenerate,
-  recentSteps = [],
-  onJumpToRecentStep,
   adminConfig,
 }) => {
   const { lang, t } = useI18n();
   const activeGrade = gradeTerm || '3-2';
+  const [isGradeDropdownOpen, setIsGradeDropdownOpen] = useState(false);
+  const [isUnitDropdownOpen, setIsUnitDropdownOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isAnswerMenuOpen, setIsAnswerMenuOpen] = useState(false);
+  const [isCoverMenuOpen, setIsCoverMenuOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const dropdownRowRef = useRef<HTMLDivElement>(null);
-  const unitBarRef = useRef<HTMLDivElement>(null);
+  const mobileGradeMenuRef = useRef<HTMLDivElement>(null);
+  const desktopGradeMenuRef = useRef<HTMLDivElement>(null);
+  const mobileUnitMenuRef = useRef<HTMLDivElement>(null);
+  const desktopUnitMenuRef = useRef<HTMLDivElement>(null);
   const mobileAnswerMenuRef = useRef<HTMLDivElement>(null);
   const desktopAnswerMenuRef = useRef<HTMLDivElement>(null);
+  const mobileCoverMenuRef = useRef<HTMLDivElement>(null);
+  const desktopCoverMenuRef = useRef<HTMLDivElement>(null);
   const refreshTimerRef = useRef<number | null>(null);
+  const isActiveVacation = Boolean(isVacationView && vacationState);
+
+  const closeAllMenus = () => {
+    setIsGradeDropdownOpen(false);
+    setIsUnitDropdownOpen(false);
+    setIsDropdownOpen(false);
+    setIsAnswerMenuOpen(false);
+    setIsCoverMenuOpen(false);
+  };
 
   const units = useMemo(() => {
     const base = getPublicUnitsForGrade(activeGrade, worksheetMode);
+    if (base.length === 0 && hasVacationBundle) {
+      return [];
+    }
     const resolved =
       base.length > 0 ? base : getPublicUnitsForGrade(DEFAULT_PUBLIC_GRADE_TERM, worksheetMode);
     return adminConfig ? applyUnitOrder(activeGrade, resolved, adminConfig) : resolved;
-  }, [activeGrade, worksheetMode, adminConfig]);
+  }, [activeGrade, worksheetMode, adminConfig, hasVacationBundle]);
 
   const activeUnit = useMemo(() => {
+    if (units.length === 0) return null;
     const found = units.find(u => u.steps.some(s => s.id === currentTarget.id));
     return found || units[0];
   }, [units, currentTarget.id]);
 
   const orderedSteps = useMemo(() => {
+    if (!activeUnit) return [];
     const unitKey = makeUnitKey(activeGrade, activeUnit.id);
     return adminConfig
       ? applyStepOrder(unitKey, activeUnit.steps, adminConfig)
@@ -199,7 +242,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
     return idx >= 0 ? idx : 0;
   }, [orderedSteps, currentTarget.id]);
 
-  const isGrade2_2 = activeGrade === '2-2' && activeUnit.id === 2;
+  const isGrade2_2 = activeGrade === '2-2' && activeUnit?.id === 2;
 
   const currentStepTitle = useMemo(() => {
     if (isGrade2_2) {
@@ -220,18 +263,43 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
   const prevStepIdx = currentStepIdx > 0 ? currentStepIdx - 1 : -1;
   const nextStepIdx = currentStepIdx < orderedSteps.length - 1 ? currentStepIdx + 1 : -1;
 
-  const canGoPrev = prevStepIdx >= 0;
-  const canGoNext = nextStepIdx >= 0;
+  const canGoPrev = isActiveVacation
+    ? (vacationState?.activePageIndex ?? 0) > 0
+    : prevStepIdx >= 0;
+  const canGoNext = isActiveVacation
+    ? (vacationState?.activePageIndex ?? 0) < (vacationState?.previewPages.length ?? 0) - 1
+    : nextStepIdx >= 0;
 
-  // Close step dropdown or answer menu on outside click or Escape
+  // Close any open dropdown/popover on outside click or Escape
   useEffect(() => {
-    if (!isDropdownOpen && !isAnswerMenuOpen) return;
+    if (
+      !isGradeDropdownOpen &&
+      !isUnitDropdownOpen &&
+      !isDropdownOpen &&
+      !isAnswerMenuOpen &&
+      !isCoverMenuOpen
+    ) {
+      return;
+    }
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as Node;
+      if (isGradeDropdownOpen) {
+        const inMobile = mobileGradeMenuRef.current?.contains(target);
+        const inDesktop = desktopGradeMenuRef.current?.contains(target);
+        if (!inMobile && !inDesktop) {
+          setIsGradeDropdownOpen(false);
+        }
+      }
+      if (isUnitDropdownOpen) {
+        const inMobile = mobileUnitMenuRef.current?.contains(target);
+        const inDesktop = desktopUnitMenuRef.current?.contains(target);
+        if (!inMobile && !inDesktop) {
+          setIsUnitDropdownOpen(false);
+        }
+      }
       if (isDropdownOpen) {
         const inDropdown = dropdownRowRef.current?.contains(target);
-        const inUnitBar = unitBarRef.current?.contains(target);
-        if (!inDropdown && !inUnitBar) {
+        if (!inDropdown) {
           setIsDropdownOpen(false);
         }
       }
@@ -242,11 +310,17 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
           setIsAnswerMenuOpen(false);
         }
       }
+      if (isCoverMenuOpen) {
+        const inMobile = mobileCoverMenuRef.current?.contains(target);
+        const inDesktop = desktopCoverMenuRef.current?.contains(target);
+        if (!inMobile && !inDesktop) {
+          setIsCoverMenuOpen(false);
+        }
+      }
     };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsDropdownOpen(false);
-        setIsAnswerMenuOpen(false);
+        closeAllMenus();
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -255,7 +329,13 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
       document.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [isDropdownOpen, isAnswerMenuOpen]);
+  }, [
+    isGradeDropdownOpen,
+    isUnitDropdownOpen,
+    isDropdownOpen,
+    isAnswerMenuOpen,
+    isCoverMenuOpen,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -266,6 +346,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
   }, []);
 
   const handleToggleDropdown = () => {
+    setIsGradeDropdownOpen(false);
+    setIsUnitDropdownOpen(false);
+    setIsAnswerMenuOpen(false);
+    setIsCoverMenuOpen(false);
     setIsDropdownOpen(prev => !prev);
   };
 
@@ -275,18 +359,30 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
   };
 
   const handlePrevStep = () => {
+    if (isActiveVacation && vacationState) {
+      vacationState.goPrevPage();
+      return;
+    }
     if (prevStepIdx < 0) return;
     onSelectTarget(orderedSteps[prevStepIdx]);
   };
 
   const handleNextStep = () => {
+    if (isActiveVacation && vacationState) {
+      vacationState.goNextPage();
+      return;
+    }
     if (nextStepIdx < 0) return;
     onSelectTarget(orderedSteps[nextStepIdx]);
   };
 
   const handleRegenerateClick = () => {
-    if (isConceptView) return;
-    onRegenerate();
+    if (isActiveVacation && vacationState) {
+      vacationState.regenerateAll();
+    } else {
+      if (isConceptView) return;
+      onRegenerate();
+    }
     setIsRefreshing(true);
     if (refreshTimerRef.current !== null) {
       window.clearTimeout(refreshTimerRef.current);
@@ -297,64 +393,411 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
     }, 380);
   };
 
-  const pcTrackingClass = lang === 'ko' ? 'sm:tracking-[0.06em]' : '';
+  const currentGradeFull = t.gradeLabelFull(activeGrade);
 
-  const modeButtons = (
-    <div
-      role="group"
-      aria-label={t.modeGroupAria}
-      className="flex items-center gap-1 shrink-0"
-    >
+  const displayActiveUnitName = useMemo(() => {
+    if (!activeUnit) return '';
+    return getLocalizedUnitShortName(activeGrade, activeUnit.id, activeUnit.shortName, lang);
+  }, [activeGrade, activeUnit, lang]);
+
+  const renderGradeSelector = (
+    gradeMenuRef: React.RefObject<HTMLDivElement | null>,
+    isMobile: boolean = false
+  ) => (
+    <div ref={gradeMenuRef} className="relative shrink-0">
       <button
         type="button"
-        onClick={() => onChangeWorksheetMode('cumulative')}
-        aria-pressed={!isConceptView && worksheetMode === 'cumulative'}
-        className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 sm:min-w-[84px] rounded-md text-[11.5px] sm:text-[13px] leading-none tracking-tight inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
-          !isConceptView && worksheetMode === 'cumulative'
+        onClick={() => {
+          setIsUnitDropdownOpen(false);
+          setIsDropdownOpen(false);
+          setIsAnswerMenuOpen(false);
+          setIsCoverMenuOpen(false);
+          setIsGradeDropdownOpen(prev => !prev);
+        }}
+        aria-haspopup="listbox"
+        aria-expanded={isGradeDropdownOpen}
+        title={t.selectGradeTermTitle}
+        className={`h-[28px] sm:h-[38px] ${
+          isMobile && !isActiveVacation ? 'px-2.5' : 'px-2 sm:px-2.5'
+        } rounded-md border flex items-center justify-center gap-1 tracking-tight transition-colors whitespace-nowrap cursor-pointer active:scale-95 ${
+          isGradeDropdownOpen
             ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold'
-            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-bold hover:bg-[#E6EEF8]'
+            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-extrabold hover:bg-[#E6EEF8]'
         }`}
       >
-        <span className="sm:hidden">{t.modeCumulativeMobile}</span>
-        <span className="hidden sm:inline">{t.modeCumulativeDesktop}</span>
+        <span className="text-[11.5px] sm:text-[13px] leading-none tabular-nums">
+          {isMobile && !isActiveVacation ? currentGradeFull : activeGrade}
+        </span>
+        <ChevronDown
+          className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${
+            isGradeDropdownOpen ? 'rotate-180 text-white/90' : 'text-[#5A708D]'
+          }`}
+        />
       </button>
 
-      <button
-        type="button"
-        onClick={() => onChangeWorksheetMode('drill')}
-        aria-pressed={!isConceptView && worksheetMode === 'drill'}
-        className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 sm:min-w-[84px] rounded-md text-[11.5px] sm:text-[13px] leading-none tracking-tight inline-flex items-center justify-center transition-colors whitespace-nowrap cursor-pointer border active:scale-95 ${
-          !isConceptView && worksheetMode === 'drill'
-            ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold'
-            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-bold hover:bg-[#E6EEF8]'
-        }`}
-      >
-        <span className="sm:hidden">{t.modeDrillMobile}</span>
-        <span className="hidden sm:inline">{t.modeDrillDesktop}</span>
-      </button>
+      {isGradeDropdownOpen && (
+        <div
+          role="listbox"
+          aria-label={t.gradeDropdownHeading}
+          className="absolute left-0 top-full mt-1.5 z-50 w-[268px] sm:w-[310px] bg-white border border-[#132B4F] rounded-[5px] shadow-[0_12px_28px_rgba(19,43,79,0.2)] p-2.5"
+        >
+          <div className="flex items-center justify-between px-0.5 mb-2">
+            <span className="text-[11px] font-bold text-[#132B4F]">
+              {t.gradeDropdownHeading}
+            </span>
+            <span className="text-[11px] font-medium text-[#6B809C]">
+              {t.currentPrefix(currentGradeFull)}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {ALL_GRADE_TERM_TABS.map(tab => {
+              const isSelected = activeGrade === tab.id;
+              const isOpen = tab.enabled && isPublicGradeTermOpen(tab.id);
+              const hasVac = isPublicVacationGradeOpen(tab.id);
+              const labelText = t.gradeLabelFull(tab.id);
 
-      <button
-        type="button"
-        disabled={!hasConceptSheet}
-        aria-disabled={!hasConceptSheet}
-        aria-pressed={isConceptView}
-        onClick={() => hasConceptSheet && onSelectConceptView?.()}
-        title={hasConceptSheet ? t.modeConceptTitle : undefined}
-        className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 sm:min-w-[84px] rounded-md text-[11.5px] sm:text-[13px] leading-none tracking-tight inline-flex items-center justify-center transition-colors whitespace-nowrap border ${
-          !hasConceptSheet
-            ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
-            : isConceptView
-            ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold cursor-pointer active:scale-95'
-            : 'bg-white border-[#D0DCEB] text-[#132B4F] font-bold hover:bg-[#E6EEF8] cursor-pointer active:scale-95'
-        }`}
-      >
-        <span className="sm:hidden">{t.modeConceptMobile}</span>
-        <span className="hidden sm:inline">{t.modeConceptDesktop}</span>
-      </button>
+              if (!isOpen) {
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    className="h-9 px-2 rounded-[4px] border border-[#E3E9F1] bg-[#F5F7FA] text-[#A0AAB8] text-[12px] font-medium flex items-center justify-center cursor-not-allowed whitespace-nowrap select-none"
+                  >
+                    <span className="tracking-tight">{labelText}</span>
+                  </button>
+                );
+              }
+
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onSelectGradeTerm?.(tab.id);
+                    setIsGradeDropdownOpen(false);
+                  }}
+                  title={labelText}
+                  className={`h-9 px-2 rounded-[4px] border text-[12px] flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-[#132B4F] border-[#0E213D] text-white font-bold shadow-[0_1px_3px_rgba(19,43,79,0.18)]'
+                      : 'bg-[#F4F7FC] border-[#D0DCEB] text-[#1E3F70] font-semibold hover:bg-[#E6EEF8] hover:text-[#132B4F]'
+                  }`}
+                >
+                  <span className="tracking-tight">{labelText}</span>
+                  {isActiveVacation && hasVac && (
+                    <span
+                      className={`text-[9.5px] px-1 py-0.2 rounded font-extrabold leading-tight ${
+                        isSelected
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[#DBEAFE] text-[#1D4ED8]'
+                      }`}
+                    >
+                      {t.vacationShortBadge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 
+  const renderUnitSelector = (
+    unitMenuRef: React.RefObject<HTMLDivElement | null>,
+    isMobile: boolean = false
+  ) => {
+    if (!activeUnit || units.length === 0) return null;
+    return (
+      <div ref={unitMenuRef} className={`relative min-w-0 ${isMobile ? 'flex-1' : 'shrink'}`}>
+        <button
+          type="button"
+          onClick={() => {
+            setIsGradeDropdownOpen(false);
+            setIsDropdownOpen(false);
+            setIsAnswerMenuOpen(false);
+            setIsCoverMenuOpen(false);
+            setIsUnitDropdownOpen(prev => !prev);
+          }}
+          aria-haspopup="listbox"
+          aria-expanded={isUnitDropdownOpen}
+          title={displayActiveUnitName}
+          className={`h-[28px] sm:h-[38px] px-2.5 ${
+            isMobile ? 'w-full' : 'max-w-[152px]'
+          } rounded-md border flex items-center justify-between gap-1.5 tracking-tight transition-colors whitespace-nowrap cursor-pointer active:scale-95 ${
+            isUnitDropdownOpen
+              ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold'
+              : 'bg-white border-[#D0DCEB] text-[#132B4F] font-extrabold hover:bg-[#E6EEF8]'
+          }`}
+        >
+          <span className="text-[11.5px] sm:text-[13px] leading-none truncate">
+            {displayActiveUnitName}
+          </span>
+          <ChevronDown
+            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${
+              isUnitDropdownOpen ? 'rotate-180 text-white/90' : 'text-[#5A708D]'
+            }`}
+          />
+        </button>
+
+        {isUnitDropdownOpen && (
+          <div
+            role="listbox"
+            aria-label={t.unitTabsAria}
+            className="absolute left-0 top-full mt-1.5 z-50 w-[224px] sm:w-[248px] bg-white border border-[#132B4F] rounded-[5px] shadow-[0_12px_28px_rgba(19,43,79,0.2)] overflow-hidden py-1"
+          >
+            <div className="px-3 py-1.5 border-b border-[#E6EEF8] bg-[#F4F7FC] flex items-center justify-between text-[11px]">
+              <span className="font-extrabold text-[#132B4F]">{currentGradeFull}</span>
+              <span className="text-[#64748B] font-medium">{t.unitsCount(units.length)}</span>
+            </div>
+            <div className="divide-y divide-[#EEF3FA] max-h-[50vh] overflow-y-auto">
+              {units.map(unit => {
+                const isSelected = activeUnit?.id === unit.id;
+                const unitKey = makeUnitKey(activeGrade, unit.id);
+                const unitStepsOrdered = adminConfig
+                  ? applyStepOrder(unitKey, unit.steps, adminConfig)
+                  : unit.steps;
+                const firstStep = unitStepsOrdered[0] || unit.steps[0];
+                const displayUnitName = getLocalizedUnitShortName(
+                  activeGrade,
+                  unit.id,
+                  unit.shortName,
+                  lang
+                );
+
+                return (
+                  <button
+                    key={unit.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      onSelectTarget(firstStep);
+                      setIsUnitDropdownOpen(false);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-[12.5px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-[#EEF4FC] text-[#132B4F] font-bold'
+                        : 'text-[#243B5A] hover:bg-[#F4F7FC] font-medium'
+                    }`}
+                  >
+                    <span className="truncate">{displayUnitName}</span>
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10.5px] text-[#64748B] font-medium">
+                        {t.totalStepsCount(unitStepsOrdered.length)}
+                      </span>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#132B4F] shrink-0" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const activeCoverMeta = useMemo(() => {
+    if (!vacationState) return VACATION_COVER_STYLES[0];
+    return (
+      VACATION_COVER_STYLES.find(s => s.id === vacationState.coverStyle) ||
+      VACATION_COVER_STYLES[0]
+    );
+  }, [vacationState]);
+
+  const renderVacationLeftControls = (
+    coverMenuRef: React.RefObject<HTMLDivElement | null>,
+    isMobile: boolean = false
+  ) => {
+    if (!vacationState) return null;
+    return (
+      <div className={`flex items-center gap-1 ${isMobile ? 'flex-1 min-w-0' : 'shrink-0'}`}>
+        {/* Compact Watercolor Cover Picker Popover */}
+        <div ref={coverMenuRef} className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setIsGradeDropdownOpen(false);
+              setIsUnitDropdownOpen(false);
+              setIsDropdownOpen(false);
+              setIsAnswerMenuOpen(false);
+              setIsCoverMenuOpen(prev => !prev);
+            }}
+            aria-haspopup="listbox"
+            aria-expanded={isCoverMenuOpen}
+            title={t.coverPickerBtnTitle}
+            className={`h-[28px] sm:h-[38px] px-1.5 sm:px-2.5 rounded-md border flex items-center justify-center gap-1 sm:gap-1.5 tracking-tight transition-colors whitespace-nowrap cursor-pointer active:scale-95 ${
+              isCoverMenuOpen
+                ? 'bg-[#132B4F] border-[#0E213D] text-white font-extrabold'
+                : 'bg-white border-[#D0DCEB] text-[#132B4F] font-bold hover:bg-[#E6EEF8]'
+            }`}
+          >
+            <span
+              className="w-3 h-4 sm:w-3.5 sm:h-4.5 rounded-[2px] overflow-hidden border border-black/15 shrink-0 block"
+              style={{ backgroundImage: activeCoverMeta.fallbackGradient }}
+            >
+              <img
+                src={activeCoverMeta.imageUrl}
+                alt=""
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-full object-cover"
+              />
+            </span>
+            <span className="text-[11.5px] sm:text-[13px] leading-none">{t.coverBtn}</span>
+            <ChevronDown
+              className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${
+                isCoverMenuOpen ? 'rotate-180 text-white/90' : 'text-[#5A708D]'
+              }`}
+            />
+          </button>
+
+          {isCoverMenuOpen && (
+            <div
+              role="listbox"
+              aria-label={t.coverPickerAria}
+              className="absolute -left-12 sm:left-0 top-full mt-1.5 z-50 w-[296px] sm:w-[332px] bg-white border border-[#132B4F] rounded-[5px] shadow-[0_12px_28px_rgba(19,43,79,0.2)] p-2"
+            >
+              <div className="px-1 pb-1.5 mb-1.5 border-b border-[#E6EEF8] flex items-center justify-between text-[11px]">
+                <span className="font-extrabold text-[#132B4F]">{t.coverPickerTitle}</span>
+                <span className="text-[#64748B]">{t.coverPickerSub}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {VACATION_COVER_STYLES.map(style => {
+                  const selected = vacationState.coverStyle === style.id;
+                  const localizedStyle = getLocalizedCoverStyleText(
+                    style.id,
+                    style.name,
+                    style.shortDesc,
+                    lang
+                  );
+                  return (
+                    <button
+                      key={style.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        vacationState.setCoverStyle(style.id);
+                        setIsCoverMenuOpen(false);
+                      }}
+                      className={`flex items-center gap-2 p-1.5 rounded-[4px] border text-left transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[#EEF4FC] border-[#132B4F] ring-1 ring-[#132B4F]/20'
+                          : 'bg-white border-[#D6E1EF] hover:bg-[#F4F7FC]'
+                      }`}
+                    >
+                      <div
+                        className="w-8 h-10 rounded-[2px] overflow-hidden shrink-0 border border-[#CBD5E1]"
+                        style={{ backgroundImage: style.fallbackGradient }}
+                      >
+                        <img
+                          src={style.imageUrl}
+                          alt={localizedStyle.name}
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11.5px] font-extrabold text-[#102340] leading-tight truncate">
+                          {localizedStyle.name}
+                        </div>
+                        <div className="text-[10px] text-[#64748B] leading-tight mt-0.5 truncate">
+                          {localizedStyle.shortDesc}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Inline School Name Input (blank prints handwritten underline) */}
+        <input
+          type="text"
+          maxLength={10}
+          value={vacationState.schoolName}
+          onChange={e => vacationState.setSchoolName(e.target.value)}
+          placeholder={t.schoolPlaceholder}
+          aria-label={t.schoolAria}
+          className={`h-[28px] sm:h-[38px] ${
+            isMobile ? 'flex-1 min-w-[44px]' : 'w-[74px]'
+          } px-1.5 sm:px-2 rounded-md border border-[#D0DCEB] bg-white text-[11.5px] sm:text-[12.5px] font-semibold text-[#102340] placeholder:text-[#8CA0BA] placeholder:font-medium focus:border-[#132B4F] focus:outline-none`}
+        />
+
+        {/* Inline Student Name Input (blank prints handwritten underline) */}
+        <input
+          type="text"
+          maxLength={10}
+          value={vacationState.studentName}
+          onChange={e => vacationState.setStudentName(e.target.value)}
+          placeholder={t.studentPlaceholder}
+          aria-label={t.studentAria}
+          className={`h-[28px] sm:h-[38px] ${
+            isMobile ? 'flex-1 min-w-[42px]' : 'w-[66px]'
+          } px-1.5 sm:px-2 rounded-md border border-[#D0DCEB] bg-white text-[11.5px] sm:text-[12.5px] font-semibold text-[#102340] placeholder:text-[#8CA0BA] placeholder:font-medium focus:border-[#132B4F] focus:outline-none`}
+        />
+      </div>
+    );
+  };
+
   const renderActionButtons = (menuRef: React.RefObject<HTMLDivElement | null>) => {
+    if (isActiveVacation && vacationState) {
+      const canToggleAnswer = vacationState.isOnWorksheetPage;
+      const isShowingVacAnswer = canToggleAnswer && vacationState.showAnswers;
+      return (
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            disabled={!canToggleAnswer}
+            onClick={() => {
+              if (!canToggleAnswer) return;
+              vacationState.setShowAnswers(!vacationState.showAnswers);
+            }}
+            aria-pressed={isShowingVacAnswer}
+            title={canToggleAnswer ? t.vacationAnswerTooltip : t.vacationAnswerDisabledTooltip}
+            className={`h-[28px] sm:h-[38px] px-2 sm:px-3.5 rounded-md border flex items-center justify-center gap-1 tracking-tight transition-colors ${
+              !canToggleAnswer
+                ? 'bg-[#F5F7FA] border-[#E3E9F1] text-[#A0AAB8] font-medium cursor-not-allowed'
+                : isShowingVacAnswer
+                ? 'bg-[#E11D48] border-[#BE123C] text-white font-extrabold shadow-[0_1px_4px_rgba(225,29,72,0.28)] hover:bg-[#BE123C] cursor-pointer active:scale-95'
+                : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 font-extrabold cursor-pointer active:scale-95'
+            }`}
+          >
+            <span className="text-[11.5px] sm:text-[13px] leading-none whitespace-nowrap">
+              {isShowingVacAnswer ? t.answerHide : t.answerShow}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRegenerateClick}
+            aria-label={t.vacationRefreshAria}
+            title={t.vacationRefreshAria}
+            className="h-[28px] w-[28px] sm:h-[38px] sm:w-auto px-0 sm:px-3.5 rounded-md border border-[#CBD8EA] bg-white text-[#1E3F70] hover:bg-[#EFF6FF] hover:border-[#2563EB]/40 font-extrabold tracking-tight flex items-center justify-center gap-0 sm:gap-1.5 transition-colors cursor-pointer active:scale-95"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#1E3F70] transition-transform duration-300 ${
+                isRefreshing ? 'rotate-180' : ''
+              }`}
+            />
+            <span className="hidden sm:inline text-[13px] leading-none whitespace-nowrap">
+              {t.refreshBtn}
+            </span>
+          </button>
+        </div>
+      );
+    }
+
     const activeAnswerMode: 'none' | 'example' | 'all' = isConceptView
       ? 'none'
       : showAllAnswers
@@ -372,6 +815,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
             disabled={isConceptView}
             onClick={() => {
               if (isConceptView) return;
+              setIsGradeDropdownOpen(false);
+              setIsUnitDropdownOpen(false);
+              setIsDropdownOpen(false);
+              setIsCoverMenuOpen(false);
               setIsAnswerMenuOpen(prev => !prev);
             }}
             aria-pressed={activeAnswerMode !== 'none'}
@@ -513,61 +960,110 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
     );
   };
 
+  const isCumulativeActive = !isActiveVacation && !isConceptView && worksheetMode === 'cumulative';
+  const isDrillActive = !isActiveVacation && !isConceptView && worksheetMode === 'drill';
+  const isConceptActive = !isActiveVacation && isConceptView;
+
   return (
     <>
-      {/* Row 2: Compact Unit Selection Pill Bar (non-sticky, flush under Row 1) */}
-      <div ref={unitBarRef} className="no-print px-2 sm:px-4">
+      {/* Row 2: Fixed Mode Selection Pill Bar (누적연산 / 반복연산 / 개념 1장 | 방학연산 + J-man) */}
+      <div className="no-print px-2 sm:px-4">
         <div className="max-w-[820px] mx-auto">
           <div className="bg-white border-x border-b border-t-0 border-[#D6E1EF] rounded-b-lg px-2 sm:px-2.5 py-1 sm:py-2 shadow-[0_4px_12px_rgba(19,43,79,0.06)]">
-            <div className="bg-[#EEF3FA] border border-[#DCE6F3] rounded-full h-[32px] sm:h-[40px] px-2 sm:px-4 flex items-center gap-1 sm:gap-1.5">
-              {units.length <= 4 && (
-                <span aria-hidden="true" className="w-[26px] sm:w-[32px] shrink-0" />
-              )}
+            <div className="bg-[#EEF3FA] border border-[#DCE6F3] rounded-full h-[32px] sm:h-[40px] px-1.5 sm:px-4 flex items-center gap-1 sm:gap-1.5">
+              <span aria-hidden="true" className="hidden sm:block w-[27px] shrink-0" />
               <div
                 role="tablist"
-                aria-label={t.unitTabsAria}
-                className={`flex-1 min-w-0 flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto no-scrollbar ${
-                  units.length <= 4 ? 'justify-around' : 'justify-start sm:justify-between'
-                }`}
+                aria-label={t.modeGroupAria}
+                className="flex-1 min-w-0 flex items-center justify-around sm:justify-around gap-0.5 sm:gap-2 overflow-x-auto no-scrollbar"
               >
-                {units.map(unit => {
-                  const isSelected = activeUnit.id === unit.id;
-                  const unitKey = makeUnitKey(activeGrade, unit.id);
-                  const unitStepsOrdered = adminConfig
-                    ? applyStepOrder(unitKey, unit.steps, adminConfig)
-                    : unit.steps;
-                  const firstStep = unitStepsOrdered[0] || unit.steps[0];
-                  const displayUnitName = getLocalizedUnitShortName(
-                    activeGrade,
-                    unit.id,
-                    unit.shortName,
-                    lang
-                  );
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isCumulativeActive}
+                  onClick={() => {
+                    closeAllMenus();
+                    onChangeWorksheetMode('cumulative');
+                  }}
+                  className={`h-[24px] sm:h-[30px] px-2 sm:px-4 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[11.5px] sm:text-[13.5px] leading-none tracking-tight ${
+                    isCumulativeActive
+                      ? 'bg-[#132B4F] text-white font-black shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
+                      : 'text-[#2C4261] font-bold hover:text-[#132B4F] hover:bg-white/75'
+                  }`}
+                >
+                  <span className="sm:hidden">{t.modeCumulativeMobile}</span>
+                  <span className="hidden sm:inline">{t.modeCumulativeDesktop}</span>
+                </button>
 
-                  return (
-                    <button
-                      key={unit.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => {
-                        if (activeUnit.id !== unit.id) {
-                          onSelectTarget(firstStep);
-                          setIsDropdownOpen(false);
-                        } else {
-                          setIsDropdownOpen(prev => !prev);
-                        }
-                      }}
-                      className={`h-[24px] sm:h-[30px] px-2.5 sm:px-3.5 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[12px] sm:text-[13.5px] leading-none tracking-tight ${
-                        isSelected
-                          ? 'bg-[#132B4F] text-white font-black shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
-                          : 'text-[#2C4261] font-bold hover:text-[#132B4F] hover:bg-white/70'
-                      }`}
-                    >
-                      {displayUnitName}
-                    </button>
-                  );
-                })}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isDrillActive}
+                  onClick={() => {
+                    closeAllMenus();
+                    onChangeWorksheetMode('drill');
+                  }}
+                  className={`h-[24px] sm:h-[30px] px-2 sm:px-4 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 cursor-pointer text-[11.5px] sm:text-[13.5px] leading-none tracking-tight ${
+                    isDrillActive
+                      ? 'bg-[#132B4F] text-white font-black shadow-[0_1px_4px_rgba(19,43,79,0.2)]'
+                      : 'text-[#2C4261] font-bold hover:text-[#132B4F] hover:bg-white/75'
+                  }`}
+                >
+                  <span className="sm:hidden">{t.modeDrillMobile}</span>
+                  <span className="hidden sm:inline">{t.modeDrillDesktop}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  disabled={!hasConceptSheet}
+                  aria-disabled={!hasConceptSheet}
+                  aria-selected={isConceptActive}
+                  title={hasConceptSheet ? t.modeConceptTitle : undefined}
+                  onClick={() => {
+                    if (!hasConceptSheet) return;
+                    closeAllMenus();
+                    onSelectConceptView?.();
+                  }}
+                  className={`h-[24px] sm:h-[30px] px-2 sm:px-4 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 text-[11.5px] sm:text-[13.5px] leading-none tracking-tight ${
+                    !hasConceptSheet
+                      ? 'text-[#9AA8BC] font-medium cursor-not-allowed'
+                      : isConceptActive
+                      ? 'bg-[#132B4F] text-white font-black shadow-[0_1px_4px_rgba(19,43,79,0.2)] cursor-pointer'
+                      : 'text-[#2C4261] font-bold hover:text-[#132B4F] hover:bg-white/75 cursor-pointer'
+                  }`}
+                >
+                  <span className="sm:hidden">{t.modeConceptMobile}</span>
+                  <span className="hidden sm:inline">{t.modeConceptDesktop}</span>
+                </button>
+
+                <span
+                  aria-hidden="true"
+                  className="w-px h-3.5 sm:h-4 bg-[#C6D5E8] shrink-0"
+                />
+
+                <button
+                  type="button"
+                  role="tab"
+                  disabled={!hasVacationBundle || !onSelectVacationView}
+                  aria-disabled={!hasVacationBundle || !onSelectVacationView}
+                  aria-selected={isActiveVacation}
+                  title={t.vacationTabTitle}
+                  onClick={() => {
+                    if (!hasVacationBundle || !onSelectVacationView) return;
+                    closeAllMenus();
+                    onSelectVacationView();
+                  }}
+                  className={`h-[24px] sm:h-[30px] px-2 sm:px-4 rounded-full flex items-center justify-center transition-all whitespace-nowrap shrink-0 text-[11.5px] sm:text-[13.5px] leading-none tracking-tight ${
+                    !hasVacationBundle || !onSelectVacationView
+                      ? 'text-[#9AA8BC] font-medium cursor-not-allowed'
+                      : isActiveVacation
+                      ? 'bg-[#132B4F] text-white font-black shadow-[0_1px_4px_rgba(19,43,79,0.2)] cursor-pointer'
+                      : 'text-[#1D4ED8] font-extrabold hover:text-[#132B4F] hover:bg-white/80 cursor-pointer'
+                  }`}
+                >
+                  {t.vacationTabLabel}
+                </button>
               </div>
               <a
                 href={`https://jm.haebol.com?lang=${encodeURIComponent(lang)}`}
@@ -575,52 +1071,60 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 title={t.jmanMathLinkTitle}
                 className="inline-flex items-center justify-center shrink-0 transition-transform duration-200 hover:scale-110 active:scale-95"
               >
-                <WavingJmanCharacter className="w-[24px] h-[32px] sm:w-[27px] sm:h-[36px]" />
+                <WavingJmanCharacter className="w-[22px] h-[30px] sm:w-[27px] sm:h-[36px]" />
               </a>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Row 3: Mode Tabs + Answer/Refresh Buttons */}
-      <div className="sm:hidden no-print px-2 mt-1.5">
+      {/* Mobile Row 3: Grade + Unit (or Vacation Cover/School/Name) on LEFT + Answer/Refresh on RIGHT */}
+      <div className="sm:hidden relative z-40 no-print px-2 mt-1.5">
         <div className="max-w-[820px] mx-auto flex items-center justify-between gap-1">
-          {modeButtons}
+          <div className="flex items-center gap-1 min-w-0 flex-1">
+            {renderGradeSelector(mobileGradeMenuRef, true)}
+            {isActiveVacation
+              ? renderVacationLeftControls(mobileCoverMenuRef, true)
+              : renderUnitSelector(mobileUnitMenuRef, true)}
+          </div>
           {renderActionButtons(mobileAnswerMenuRef)}
         </div>
       </div>
 
-      {/* PC Row 3 / Mobile Row 4: Mode & Step Control Bar (non-sticky; Row 1 stays sticky) */}
+      {/* PC Row 3 / Mobile Row 4: Grade + Unit + Step Selector + Answer/Refresh */}
       <nav
-        aria-label={t.navAria}
-        className="relative z-40 no-print px-2 sm:px-4 mt-1 sm:mt-1.5 pb-0.5"
+        aria-label={isActiveVacation ? t.vacationNavAria : t.navAria}
+        className="relative z-30 sm:z-40 no-print px-2 sm:px-4 mt-1 sm:mt-1.5 pb-0.5"
       >
         <div ref={dropdownRowRef} className="relative max-w-[820px] mx-auto">
           <div className="flex items-center justify-between gap-1">
-            {/* Desktop Left: Mode Toggle Buttons */}
-            <div className="hidden sm:flex items-center shrink-0">
-              {modeButtons}
+            {/* Desktop Left: Grade Selector + Unit Selector (or Vacation Cover/School/Name) */}
+            <div className="hidden sm:flex items-center gap-1 shrink-0">
+              {renderGradeSelector(desktopGradeMenuRef)}
+              {isActiveVacation
+                ? renderVacationLeftControls(desktopCoverMenuRef)
+                : renderUnitSelector(desktopUnitMenuRef)}
             </div>
 
-            {/* Step Selector Bar */}
+            {/* Step / Vacation Page Selector Bar */}
             <div
               className={`flex-1 min-w-0 h-[32px] sm:h-[38px] bg-[#FFFBF0] rounded-md border flex items-center overflow-hidden shadow-[0_2px_6px_rgba(19,43,79,0.06)] transition-colors ${
                 isDropdownOpen ? 'border-[#132B4F]' : 'border-[#E8DEC4]'
               }`}
             >
-              {/* Quick Prev Step */}
+              {/* Quick Prev */}
               <button
                 type="button"
                 onClick={handlePrevStep}
                 disabled={!canGoPrev}
-                aria-label={t.prevStepAria}
-                title={t.prevStepTitle}
+                aria-label={isActiveVacation ? t.prevPageLabel : t.prevStepAria}
+                title={isActiveVacation ? t.prevPageLabel : t.prevStepTitle}
                 className="w-[26px] sm:w-[34px] h-full border-r border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
 
-              {/* Step Dropdown Trigger */}
+              {/* Step / Page Dropdown Trigger */}
               <button
                 type="button"
                 onClick={handleToggleDropdown}
@@ -629,11 +1133,15 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 className="flex-1 min-w-0 h-full px-2 sm:px-3 flex items-center justify-between gap-1.5 sm:gap-2 text-left bg-[#FFFBF0] hover:bg-[#FDF3D7] transition-colors cursor-pointer"
               >
                 <span className="text-[12px] sm:text-[13.5px] font-black leading-none tracking-tight text-[#102340] truncate">
-                  {currentStepTitle}
+                  {isActiveVacation
+                    ? vacationState?.activePage?.label || ''
+                    : currentStepTitle}
                 </span>
                 <span className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                   <span className="px-1.5 sm:px-2 py-0.5 rounded-xs bg-white/90 border border-[#E8DEC4] text-[10.5px] sm:text-[11.5px] font-extrabold leading-none font-mono tabular-nums text-[#132B4F]">
-                    {currentStepIdx + 1}/{orderedSteps.length}
+                    {isActiveVacation
+                      ? `${(vacationState?.activePageIndex ?? 0) + 1}/${vacationState?.previewPages.length ?? 0}`
+                      : `${currentStepIdx + 1}/${orderedSteps.length}`}
                   </span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#132B4F] transition-transform ${
@@ -643,13 +1151,13 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                 </span>
               </button>
 
-              {/* Quick Next Step */}
+              {/* Quick Next */}
               <button
                 type="button"
                 onClick={handleNextStep}
                 disabled={!canGoNext}
-                aria-label={t.nextStepAria}
-                title={t.nextStepTitle}
+                aria-label={isActiveVacation ? t.nextPageLabel : t.nextStepAria}
+                title={isActiveVacation ? t.nextPageLabel : t.nextStepTitle}
                 className="w-[26px] sm:w-[34px] h-full border-l border-[#EFE6CE] flex items-center justify-center text-[#132B4F] hover:bg-[#FDF3D7] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
               >
                 <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -662,8 +1170,46 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
             </div>
           </div>
 
-          {/* Full-Width Crisp-Squared Step Dropdown Popover */}
-          {isDropdownOpen && (
+          {/* Full-Width Crisp-Squared Step / Vacation Page Dropdown Popover */}
+          {isDropdownOpen && isActiveVacation && vacationState && (
+            <div
+              role="listbox"
+              className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-[#132B4F] rounded-[4px] shadow-[0_12px_28px_rgba(19,43,79,0.18)] max-h-[62vh] overflow-y-auto divide-y divide-[#E5EDF6]"
+            >
+              {vacationState.previewPages.map((page, idx) => {
+                const isActive = idx === vacationState.activePageIndex;
+                return (
+                  <button
+                    key={page.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      vacationState.setPreviewTarget(page.target);
+                      setIsDropdownOpen(false);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      isActive
+                        ? 'bg-[#E6EEF8] text-[#132B4F] font-bold'
+                        : 'text-[#243B5A] hover:bg-[#F4F7FC]'
+                    }`}
+                  >
+                    <span className="leading-snug truncate">{page.label}</span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      {page.meta && (
+                        <span className="text-[11px] text-[#64748B] font-medium whitespace-nowrap">
+                          {page.meta}
+                        </span>
+                      )}
+                      {isActive && <Check className="w-4 h-4 text-[#132B4F] shrink-0" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {isDropdownOpen && !isActiveVacation && (
             <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-[#132B4F] rounded-[4px] shadow-[0_12px_28px_rgba(19,43,79,0.18)] max-h-[62vh] flex flex-col overflow-hidden">
               {/* Top Quick Shortcut: 개념 1장 바로가기 (not numbered as 0단원 so page count stays exact) */}
               {hasConceptSheet && onSelectConceptView && (

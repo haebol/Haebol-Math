@@ -134,7 +134,7 @@ export const SPECIAL_TARGETS_G3_4 = {
   unit_4_1_3_special: makeSpecialTarget(
     'unit_4_1_3_special',
     4103,
-    8,
+    15,
     '[특화] 몫 어림하기와 끝자리 0 곱셈·나눗셈',
     '[특화] 몫 어림·0 곱셈나눗셈',
     '끝자리 0 곱셈 비교, □ 안에 들어갈 가장 큰 수(몫 어림), 세÷두 몫의 자릿수 판별 및 검산 집중 훈련',
@@ -696,42 +696,42 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
       const zeroTraps = pickUnique(
         [
           {
-            q: '3 kg 50 g을 g으로 나타내세요.\n3 kg 50 g =',
+            q: '3 kg 50 g = [   ] g',
             a: '3050',
             tpl: { slots: [{ unit: 'g', answer: '3050' }] },
           },
           {
-            q: '4 L 80 mL를 mL로 나타내세요.\n4 L 80 mL =',
+            q: '4 L 80 mL = [   ] mL',
             a: '4080',
             tpl: { slots: [{ unit: 'mL', answer: '4080' }] },
           },
           {
-            q: '2 kg 5 g을 g으로 나타내세요.\n2 kg 5 g =',
+            q: '2 kg 5 g = [   ] g',
             a: '2005',
             tpl: { slots: [{ unit: 'g', answer: '2005' }] },
           },
           {
-            q: '5 L 9 mL를 mL로 나타내세요.\n5 L 9 mL =',
+            q: '5 L 9 mL = [   ] mL',
             a: '5009',
             tpl: { slots: [{ unit: 'mL', answer: '5009' }] },
           },
           {
-            q: '4060 g을 kg과 g으로 나타내세요.\n4060 g =',
+            q: '4060 g = [   ] kg [   ] g',
             a: '4 kg 60 g',
             tpl: { slots: [{ unit: 'kg', answer: '4' }, { unit: 'g', answer: '60' }] },
           },
           {
-            q: '3070 mL를 L와 mL로 나타내세요.\n3070 mL =',
+            q: '3070 mL = [   ] L [   ] mL',
             a: '3 L 70 mL',
             tpl: { slots: [{ unit: 'L', answer: '3' }, { unit: 'mL', answer: '70' }] },
           },
           {
-            q: '6008 g을 kg과 g으로 나타내세요.\n6008 g =',
+            q: '6008 g = [   ] kg [   ] g',
             a: '6 kg 8 g',
             tpl: { slots: [{ unit: 'kg', answer: '6' }, { unit: 'g', answer: '8' }] },
           },
           {
-            q: '2090 mL를 L와 mL로 나타내세요.\n2090 mL =',
+            q: '2090 mL = [   ] L [   ] mL',
             a: '2 L 90 mL',
             tpl: { slots: [{ unit: 'L', answer: '2' }, { unit: 'mL', answer: '90' }] },
           },
@@ -741,8 +741,8 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
       return [
         ...beakers.map((b, idx) =>
           base(idx + 1, '비커 눈금 변환', {
-            questionText: `비커의 들이를 mL로 나타내세요.\n${b.l} L ${b.ml} mL =`,
-            displayStr: `비커의 들이를 mL로 나타내세요.\n${b.l} L ${b.ml} mL =`,
+            questionText: `${b.l} L ${b.ml} mL = [   ] mL`,
+            displayStr: `${b.l} L ${b.ml} mL = [   ] mL`,
             answerStr: `${b.l * 1000 + b.ml}`,
             mathVisual: { kind: 'beaker', liters: b.l, ml: b.ml, maxLiters: 3 },
             answerTemplate: { slots: [{ unit: 'mL', answer: `${b.l * 1000 + b.ml}` }] },
@@ -750,8 +750,8 @@ export function generateSpecialProblemsG3_4(targetId: string): Problem[] | null 
         ),
         ...scales.map((s, idx) =>
           base(3 + idx, '저울 눈금 변환', {
-            questionText: `저울의 무게를 g으로 나타내세요.\n${s.kg} kg ${s.g} g =`,
-            displayStr: `저울의 무게를 g으로 나타내세요.\n${s.kg} kg ${s.g} g =`,
+            questionText: `${s.kg} kg ${s.g} g = [   ] g`,
+            displayStr: `${s.kg} kg ${s.g} g = [   ] g`,
             answerStr: `${s.kg * 1000 + s.g}`,
             mathVisual: { kind: 'scale', kg: s.kg, g: s.g, maxKg: 4 },
             answerTemplate: { slots: [{ unit: 'g', answer: `${s.kg * 1000 + s.g}` }] },

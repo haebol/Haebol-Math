@@ -6,32 +6,36 @@
 import { Problem, TargetAnalysis, ProblemStage } from '../types/math';
 
 /* ==========================================================================
-   해볼누적연산 | 5학년 2학기 4단원 [소수의 곱셈] 전용 독립 모듈
+   해볼누적연산 | 5학년 2학기 4단원 [소수의 곱셈] 전용 독립 모듈 (13차시 핀셋 개편)
    - 모든 소수 연산은 정수 스케일 연산으로 오차 0% 보장
-   - 1~6단계 (기본 10문항, 2×5 그리드):
+   - 1~9차시 (기본 10문항, 2×5 그리드):
      * [1~2번] 선수학습: 자연수 곱셈 예열
-     * [3~4번] 선수학습: 4-2 소수의 덧셈·뺄셈 / 10·100배 소수점 이동
+     * [3~4번] 선수학습: 10·100배 / 0.1·0.01배 소수점 이동
      * [5~6번] 누적복습: 직전 단계 소수의 곱셈 누적
-     * [7~10번] 오늘목표: 4단원 소수의 곱셈
-   - 7~9단계 (종합 9문항, 3×3 그리드):
-     * ⑦ [종합] 소수 × 자연수 집중
-     * ⑧ [종합] 소수 × 소수 집중
-     * ⑨ [종합] 4단원 소수의 곱셈 총괄
+     * [7~10번] 오늘목표: 4단원 소수의 곱셈 (1~8차시 세로셈 · 9차시 암산 가로셈)
+   - 특화 (10번 슬롯): unit_5_2_4_special (unitCatalog에서 종합 직전 자동 삽입)
+   - 10~12차시 (종합 9문항, 3×3 그리드 — 3종 압축):
+     * [종합] 소수×자연수 · 자연수×소수
+     * [종합] 소수×소수 · 소수점 위치
+     * [종합] 4단원 소수의 곱셈
    ========================================================================== */
 
 export const Unit_5_2_4_Data = {
   unitId: '5-2-4',
   unitTitle: '4. 소수의 곱셈',
   levels: [
-    { id: 1, title: '① (소수 한 자리) × (자연수)', isComp: false },
-    { id: 2, title: '② (소수 두 자리) × (자연수)', isComp: false },
-    { id: 3, title: '③ (자연수) × (소수)', isComp: false },
-    { id: 4, title: '④ (소수 한 자리) × (소수 한 자리)', isComp: false },
-    { id: 5, title: '⑤ (소수 두 자리) × (소수 한 자리)', isComp: false },
-    { id: 6, title: '⑥ 곱의 소수점 위치 · 0.1·0.01배', isComp: false },
-    { id: 7, title: '⑦ [종합] 소수 × 자연수 집중', isComp: true },
-    { id: 8, title: '⑧ [종합] 소수 × 소수 집중', isComp: true },
-    { id: 9, title: '⑨ [종합] 4단원 소수의 곱셈 총괄', isComp: true },
+    { id: 1, title: '0.□ × 자연수', isComp: false },
+    { id: 2, title: '□.□ × 자연수', isComp: false },
+    { id: 3, title: '소수 두 자리 × 자연수', isComp: false },
+    { id: 4, title: '자연수 × 0.□', isComp: false },
+    { id: 5, title: '자연수 × □.□', isComp: false },
+    { id: 6, title: '0.□ × 0.□', isComp: false },
+    { id: 7, title: '□.□ × □.□', isComp: false },
+    { id: 8, title: '소수 두 자리 × 소수 한 자리', isComp: false },
+    { id: 9, title: '×0.1·0.01 · ×10·100', isComp: false },
+    { id: 10, title: '[종합] 소수×자연수 · 자연수×소수', isComp: true },
+    { id: 11, title: '[종합] 소수×소수 · 소수점 위치', isComp: true },
+    { id: 12, title: '[종합] 4단원 소수의 곱셈', isComp: true },
   ],
 };
 
@@ -40,7 +44,7 @@ export const UNIT_5_2_4_STEPS: TargetAnalysis[] = Unit_5_2_4_Data.levels.map((lv
   unitId: 5204,
   chapterNumber: lvl.id,
   title: lvl.title,
-  shortLabel: lvl.title.replace(/^[①-⑨\d.]+\s*/, ''),
+  shortLabel: lvl.title,
   dividendDigits: 2,
   dividendForm: 'twoDigit',
   divisorDigits: 1,
@@ -50,7 +54,7 @@ export const UNIT_5_2_4_STEPS: TargetAnalysis[] = Unit_5_2_4_Data.levels.map((lv
   zeroInQuotient: false,
   description: lvl.title,
   example: lvl.title,
-  prerequisiteDescription: '자연수 곱셈(1~2번), 소수 덧뺄셈·자릿값(3~4번), 직전 소수 곱셈 누적(5~6번)',
+  prerequisiteDescription: '자연수 곱셈(1~2번), 소수점 이동(3~4번), 직전 소수 곱셈 누적(5~6번)',
   prerequisiteRule: {
     stage4Type: `unit_5_2_4_step${String(Math.max(1, lvl.id - 1)).padStart(2, '0')}`,
     stage4Description: lvl.title,
@@ -120,7 +124,7 @@ function generateSlot1_2(slotNo: number): RawUnit524Question {
 
 function generateSlot3_4(slotNo: number): RawUnit524Question {
   if (slotNo === 3) {
-    // 10배 · 100배 소수점 오른쪽 이동 (소수 덧뺄셈 간섭 제거)
+    // 10배 · 100배 소수점 오른쪽 이동
     const mult = pick([10, 100]);
     if (mult === 10) {
       let dec = randInt(12, 89);
@@ -139,7 +143,7 @@ function generateSlot3_4(slotNo: number): RawUnit524Question {
       type: 'multiplication',
     };
   }
-  // 0.1배 · 0.01배 소수점 왼쪽 이동 (곱의 소수점 자리 찍기 핵심 선수)
+  // 0.1배 · 0.01배 소수점 왼쪽 이동
   const useHundredth = Math.random() < 0.5;
   if (!useHundredth) {
     let n = randInt(12, 89);
@@ -161,7 +165,7 @@ function generateSlot3_4(slotNo: number): RawUnit524Question {
 
 function generateSlot5_6(slotNo: number, levelId: number): RawUnit524Question {
   if (levelId <= 1) {
-    // 1차시 누적복습: 소수 ↔ 분수(10분의 몇, 100분의 몇) 변환 (소수×자연수 교과서 원리 직결)
+    // 1차시 누적복습: 소수 ↔ 분수(10분의 몇, 100분의 몇) 변환
     if (slotNo === 5) {
       const n = randInt(2, 9);
       return {
@@ -179,18 +183,14 @@ function generateSlot5_6(slotNo: number, levelId: number): RawUnit524Question {
     };
   }
   if (levelId === 2) return generateTargetQuestion(1, 7);
-  if (levelId === 3) return generateTargetQuestion(slotNo === 5 ? 1 : 2, 7);
-  if (levelId === 4) return generateTargetQuestion(slotNo === 5 ? 2 : 3, 7);
-  if (levelId === 5) return generateTargetQuestion(slotNo === 5 ? 3 : 4, 7);
-  return generateTargetQuestion(slotNo === 5 ? 4 : 5, 7);
+  return generateTargetQuestion(slotNo === 5 ? levelId - 2 : levelId - 1, 7);
 }
 
 function generateTargetQuestion(levelId: number, qIndex: number): RawUnit524Question {
   switch (levelId) {
-    // ① (소수 한 자리) × (자연수)
+    // 1차시: 0.□ × 자연수 (1보다 작은 소수 한 자리 × 자연수)
     case 1: {
-      let a = randInt(3, 49);
-      if (a % 10 === 0) a += 3;
+      const a = randInt(2, 9);
       const b = randInt(2, 9);
       return {
         q: `${fixedDec(a, 1)} × ${b} =`,
@@ -199,9 +199,22 @@ function generateTargetQuestion(levelId: number, qIndex: number): RawUnit524Ques
       };
     }
 
-    // ② (소수 두 자리) × (자연수)
+    // 2차시: □.□ × 자연수 (1보다 큰 소수 한 자리 × 자연수)
     case 2: {
-      let a = randInt(12, 349);
+      let a = randInt(11, 49);
+      if (a % 10 === 0) a += randInt(1, 8);
+      const b = randInt(2, 9);
+      return {
+        q: `${fixedDec(a, 1)} × ${b} =`,
+        ansStr: formatScaledDecimal(a * b, 1),
+        type: 'multiplication',
+      };
+    }
+
+    // 3차시: 소수 두 자리 × 자연수 (0.□□ 및 □.□□)
+    case 3: {
+      const isLessThanOne = qIndex === 7 || qIndex === 8;
+      let a = isLessThanOne ? randInt(12, 89) : randInt(112, 349);
       if (a % 10 === 0) a += 4;
       const b = randInt(2, 9);
       return {
@@ -211,19 +224,18 @@ function generateTargetQuestion(levelId: number, qIndex: number): RawUnit524Ques
       };
     }
 
-    // ③ (자연수) × (소수)
-    case 3: {
+    // 4차시: 자연수 × 0.□ (자연수 × 1보다 작은 소수)
+    case 4: {
       const nat = randInt(2, 15);
       if (qIndex === 7 || qIndex === 8) {
-        let d = randInt(2, 29);
-        if (d % 10 === 0) d += 3;
+        const d = randInt(2, 9);
         return {
           q: `${nat} × ${fixedDec(d, 1)} =`,
           ansStr: formatScaledDecimal(nat * d, 1),
           type: 'multiplication',
         };
       }
-      let d = randInt(12, 149);
+      let d = randInt(12, 89);
       if (d % 10 === 0) d += 5;
       return {
         q: `${nat} × ${fixedDec(d, 2)} =`,
@@ -232,10 +244,54 @@ function generateTargetQuestion(levelId: number, qIndex: number): RawUnit524Ques
       };
     }
 
-    // ④ (소수 한 자리) × (소수 한 자리)
-    case 4: {
-      let a = randInt(2, 38);
-      let b = randInt(2, 28);
+    // 5차시: 자연수 × □.□ (자연수 × 1보다 큰 소수)
+    case 5: {
+      const nat = randInt(2, 14);
+      if (qIndex === 7 || qIndex === 8) {
+        let d = randInt(12, 39);
+        if (d % 10 === 0) d += 3;
+        return {
+          q: `${nat} × ${fixedDec(d, 1)} =`,
+          ansStr: formatScaledDecimal(nat * d, 1),
+          type: 'multiplication',
+        };
+      }
+      let d = randInt(112, 249);
+      if (d % 10 === 0) d += 5;
+      return {
+        q: `${nat} × ${fixedDec(d, 2)} =`,
+        ansStr: formatScaledDecimal(nat * d, 2),
+        type: 'multiplication',
+      };
+    }
+
+    // 6차시: 0.□ × 0.□ (1보다 작은 소수 × 소수, 0.0x 앞자리 0 채우기 포함)
+    case 6: {
+      if (qIndex === 9 || qIndex === 10) {
+        // 곱이 0.0x로 작아지는 앞자리 0 채우기 집중
+        const smallPairs: readonly [number, number][] = [
+          [2, 3], [2, 4], [3, 2], [3, 3], [4, 2], [1, 7], [1, 8], [2, 2],
+        ];
+        const [a, b] = pick(smallPairs);
+        return {
+          q: `${fixedDec(a, 1)} × ${fixedDec(b, 1)} =`,
+          ansStr: formatScaledDecimal(a * b, 2),
+          type: 'multiplication',
+        };
+      }
+      const a = randInt(2, 9);
+      const b = randInt(2, 9);
+      return {
+        q: `${fixedDec(a, 1)} × ${fixedDec(b, 1)} =`,
+        ansStr: formatScaledDecimal(a * b, 2),
+        type: 'multiplication',
+      };
+    }
+
+    // 7차시: □.□ × □.□ (1보다 큰 소수 한 자리 × 소수 한 자리)
+    case 7: {
+      let a = randInt(12, 39);
+      let b = randInt(12, 29);
       if (a % 10 === 0) a += 3;
       if (b % 10 === 0) b += 4;
       return {
@@ -245,10 +301,10 @@ function generateTargetQuestion(levelId: number, qIndex: number): RawUnit524Ques
       };
     }
 
-    // ⑤ (소수 두 자리) × (소수 한 자리)
-    case 5: {
-      let a = randInt(12, 195);
-      let b = randInt(2, 24);
+    // 8차시: 소수 두 자리 × 소수 한 자리
+    case 8: {
+      let a = randInt(12, 249);
+      let b = randInt(2, 26);
       if (a % 10 === 0) a += 3;
       if (b % 10 === 0) b += 2;
       return {
@@ -258,9 +314,10 @@ function generateTargetQuestion(levelId: number, qIndex: number): RawUnit524Ques
       };
     }
 
-    // ⑥ 곱의 소수점 위치 · 0.1·0.01·10·100배
-    case 6: {
-      const base = randInt(12, 89);
+    // 9차시: ×0.1·0.01 · ×10·100 (곱의 소수점 위치 이동)
+    case 9: {
+      let base = randInt(12, 89);
+      if (base % 10 === 0) base += 3;
       if (qIndex === 7 || qIndex === 8) {
         const factor = pick([
           { label: '0.1', scale: 1 },
@@ -273,13 +330,14 @@ function generateTargetQuestion(levelId: number, qIndex: number): RawUnit524Ques
           type: 'multiplication',
         };
       }
-      const d = randInt(12, 95);
+      let d = randInt(12, 95);
+      if (d % 10 === 0) d += 4;
       const scaleA = pick([1, 2]);
       const mult = pick([
-        { label: '0.1', addScale: 1, mul: 1 },
-        { label: '0.01', addScale: 2, mul: 1 },
-        { label: '10', addScale: -1, mul: 1 },
-        { label: '100', addScale: -2, mul: 1 },
+        { label: '0.1', addScale: 1 },
+        { label: '0.01', addScale: 2 },
+        { label: '10', addScale: -1 },
+        { label: '100', addScale: -2 },
       ]);
       const totalScale = scaleA + mult.addScale;
       const ans =
@@ -317,15 +375,15 @@ function generateComprehensive9(levelId: number): Problem[] {
   let subPool: number[] = [];
   let stageTitle = '';
 
-  if (levelId === 7) {
-    stageTitle = '소수 × 자연수 집중';
-    subPool = [1, 2, 3, 1, 2, 3, 2, 3, 2];
-  } else if (levelId === 8) {
-    stageTitle = '소수 × 소수 집중';
-    subPool = [4, 4, 5, 4, 5, 4, 4, 5, 5];
+  if (levelId === 10) {
+    stageTitle = '소수×자연수 · 자연수×소수';
+    subPool = [5, 1, 2, 3, 4, 2, 3, 4, 5];
+  } else if (levelId === 11) {
+    stageTitle = '소수×소수 · 소수점 위치';
+    subPool = [8, 6, 7, 6, 7, 8, 9, 9, 8];
   } else {
-    stageTitle = '4단원 소수 곱셈 총괄';
-    subPool = [1, 2, 3, 4, 4, 5, 2, 4, 5];
+    stageTitle = '4단원 소수의 곱셈';
+    subPool = [8, 1, 2, 3, 4, 5, 6, 7, 9];
   }
 
   const seen = new Set<string>();
@@ -338,7 +396,8 @@ function generateComprehensive9(levelId: number): Problem[] {
     }
     seen.add(raw.q);
 
-    const decimalMath = buildDecimalMulVertical(raw.q, raw.ansStr);
+    // 9차시(×0.1·0.01·10·100 소수점 이동)는 암산형 가로셈 유지
+    const decimalMath = lvl <= 8 ? buildDecimalMulVertical(raw.q, raw.ansStr) : undefined;
     problems.push({
       id: no,
       stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
@@ -365,9 +424,9 @@ export function generateUnit_5_2_4_Problems(targetIdOrNumber: string | number): 
     const match = targetIdOrNumber.match(/step(\d+)/);
     if (match) levelId = parseInt(match[1], 10);
   }
-  if (levelId < 1 || levelId > 9) levelId = 1;
+  if (levelId < 1 || levelId > 12) levelId = 1;
 
-  if (levelId >= 7) return generateComprehensive9(levelId);
+  if (levelId >= 10) return generateComprehensive9(levelId);
 
   const problems: Problem[] = [];
   const seen = new Set<string>();
@@ -438,8 +497,8 @@ export function generateUnit_5_2_4_Problems(targetIdOrNumber: string | number): 
 
   const currentLevel = Unit_5_2_4_Data.levels.find(l => l.id === levelId);
   const currentTitle = currentLevel ? currentLevel.title : '소수의 곱셈';
-  // 6차시(0.1·0.01·10·100배 소수점 이동)는 암산형 가로셈 유지, 1~5차시 오늘목표(7~10번)는 세로셈
-  const isVerticalStep = levelId <= 5;
+  // 9차시(×0.1·0.01·10·100 소수점 이동)는 암산형 가로셈 유지, 1~8차시 오늘목표(7~10번)는 세로셈
+  const isVerticalStep = levelId <= 8;
 
   for (let i = 7; i <= 10; i++) {
     let raw = generateTargetQuestion(levelId, i);

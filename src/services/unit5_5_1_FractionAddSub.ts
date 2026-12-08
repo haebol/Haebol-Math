@@ -415,19 +415,20 @@ function generateComprehensive9(levelId: number): Problem[] {
 
   if (levelId === 9) {
     stageTitle = '이분모 덧셈 집중';
-    subPool = [1, 2, 3, 4, 2, 3, 4, 4, 4];
+    subPool = [4, 1, 2, 3, 2, 3, 4, 4, 4];
   } else if (levelId === 10) {
     stageTitle = '이분모 뺄셈 집중';
-    subPool = [5, 6, 7, 8, 5, 6, 7, 7, 8];
+    subPool = [8, 5, 6, 7, 8, 6, 7, 7, 8];
   } else {
     stageTitle = '5단원 총괄';
-    subPool = [1, 2, 3, 4, 5, 6, 7, 7, 8];
+    subPool = [8, 1, 2, 3, 4, 5, 6, 7, 8];
   }
 
   const seen = new Set<string>();
   subPool.forEach((lvl, idx) => {
     const no = idx + 1;
-    const qIdx = ((no - 1) % 4) + 7;
+    // 8단계 최고난도(세 분수 혼합 계산: qIdx >= 9)를 1번 예시풀이와 9번 학생 풀이에 동일 배치
+    const qIdx = lvl === 8 && (no === 1 || no === 9) ? 9 : ((no - 1) % 4) + 7;
     let raw = generateTargetQuestion(lvl, qIdx);
     for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
       raw = generateTargetQuestion(lvl, qIdx);

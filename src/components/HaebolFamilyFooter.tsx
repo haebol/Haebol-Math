@@ -65,6 +65,8 @@ export interface HaebolOfficialChannel {
   nameEn: string;
   subLabel: string;
   subLabelEn: string;
+  subLabelVi: string;
+  subLabelBn: string;
   href: string;
 }
 
@@ -75,6 +77,8 @@ export const HAEBOL_OFFICIAL_CHANNELS: readonly HaebolOfficialChannel[] = [
     nameEn: 'Haebol Class',
     subLabel: '영상으로 배우기',
     subLabelEn: 'Video Lessons',
+    subLabelVi: 'Video bài giảng',
+    subLabelBn: 'ভিডিও পাঠ',
     href: 'https://www.youtube.com/@haebolclass',
   },
   {
@@ -83,6 +87,8 @@ export const HAEBOL_OFFICIAL_CHANNELS: readonly HaebolOfficialChannel[] = [
     nameEn: 'Haebol Blog',
     subLabel: '합본 PDF · 자료',
     subLabelEn: 'Bundle PDFs',
+    subLabelVi: 'PDF tổng hợp',
+    subLabelBn: 'বান্ডেল PDF',
     href: 'https://blog.naver.com/do_mandu',
   },
 ] as const;

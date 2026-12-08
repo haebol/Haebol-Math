@@ -29,6 +29,82 @@ interface LongDivWorkRow {
   drawLineBelow?: boolean;
 }
 
+export interface DecimalDivCell {
+  ch: string;
+  dotAfter: boolean;
+}
+
+/**
+ * Computes aligned place-value columns for decimal vertical division (6-1 & 6-2),
+ * accounting for decimal-point shift when the divisor is a decimal and trailing
+ * zero-extension columns when the quotient extends beyond the dividend digits.
+ */
+export function buildDecimalDivisionLayout(
+  dividendStr: string,
+  divisorStr: string,
+  quotientStr: string
+): {
+  totalCols: number;
+  dividendCells: DecimalDivCell[];
+  quotientCells: DecimalDivCell[];
+} {
+  const splitParts = (s: string) => {
+    const cleaned = String(s).trim();
+    const [intPart = '0', fracPart = ''] = cleaned.split('.');
+    return { intPart, fracPart, hasDot: cleaned.includes('.') };
+  };
+
+  const dv = splitParts(dividendStr);
+  const ds = splitParts(divisorStr);
+  const q = splitParts(quotientStr);
+
+  const shift = ds.fracPart.length;
+  const shiftedOnesIdx = dv.intPart.length + shift - 1;
+  const leftExtra = Math.max(0, q.intPart.length - (shiftedOnesIdx + 1));
+  const divStart = leftExtra;
+  const effOnesIdx = shiftedOnesIdx + leftExtra;
+
+  const dvDigitCount = dv.intPart.length + dv.fracPart.length;
+  const totalCols = Math.max(
+    divStart + dvDigitCount,
+    effOnesIdx + 1 + q.fracPart.length,
+    2
+  );
+
+  const dividendCells: DecimalDivCell[] = Array.from({ length: totalCols }, () => ({
+    ch: ' ',
+    dotAfter: false,
+  }));
+  (dv.intPart + dv.fracPart).split('').forEach((d, i) => {
+    dividendCells[divStart + i].ch = d;
+  });
+  if (dv.hasDot && dv.intPart.length > 0) {
+    dividendCells[divStart + dv.intPart.length - 1].dotAfter = true;
+  }
+
+  const quotientCells: DecimalDivCell[] = Array.from({ length: totalCols }, () => ({
+    ch: ' ',
+    dotAfter: false,
+  }));
+  const qIntStart = effOnesIdx - q.intPart.length + 1;
+  q.intPart.split('').forEach((d, i) => {
+    if (qIntStart + i >= 0 && qIntStart + i < totalCols) {
+      quotientCells[qIntStart + i].ch = d;
+    }
+  });
+  if (q.hasDot && effOnesIdx >= 0 && effOnesIdx < totalCols) {
+    quotientCells[effOnesIdx].dotAfter = true;
+  }
+  q.fracPart.split('').forEach((d, i) => {
+    const col = effOnesIdx + 1 + i;
+    if (col >= 0 && col < totalCols) {
+      quotientCells[col].ch = d;
+    }
+  });
+
+  return { totalCols, dividendCells, quotientCells };
+}
+
 function buildLongDivisionWorkRows(dividend: number, divisor: number): LongDivWorkRow[] {
   if (!Number.isFinite(dividend) || !Number.isFinite(divisor) || divisor <= 0) {
     return [];
@@ -254,12 +330,20 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
   workbookStyle = false,
   pinsetArithmetic = false,
 }) => {
+  const isPureIntegerVertical = !problem.compoundMath && !problem.decimalMath;
+
   const slotWidth = pinsetArithmetic
     ? size === 'large'
       ? 'w-9'
       : size === 'compact'
       ? 'w-[26px] sm:w-[27px] print:w-[23px]'
       : 'w-[31px] sm:w-[33px] print:w-[28px]'
+    : isPureIntegerVertical
+    ? size === 'large'
+      ? 'w-8'
+      : size === 'compact'
+      ? 'w-[22px] sm:w-[23px] print:w-[20px]'
+      : 'w-[26px] sm:w-[28px] print:w-[24px]'
     : size === 'large'
     ? 'w-8'
     : size === 'compact'
@@ -272,15 +356,21 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
       : size === 'compact'
       ? 'text-[19px] sm:text-[19.5px] print:text-[16.5px] leading-[1.22]'
       : 'text-[21px] sm:text-[22px] print:text-[18.5px] leading-[1.22]'
+    : isPureIntegerVertical
+    ? size === 'large'
+      ? 'text-[22px] sm:text-[23px] print:text-[19px] leading-[1.22]'
+      : size === 'compact'
+      ? `${WORKSHEET_STYLE.pureNumSize3x3} leading-[1.22]`
+      : `${WORKSHEET_STYLE.pureNumSize2x5} leading-[1.22]`
     : size === 'large'
     ? 'text-[21px] sm:text-[22px] print:text-[18px]'
     : size === 'compact'
     ? WORKSHEET_STYLE.size3x3
     : WORKSHEET_STYLE.size2x5;
 
-  const digitWeight = pinsetArithmetic ? 'font-bold' : 'font-medium';
-  const digitInk = pinsetArithmetic ? 'text-[#0B172A]' : 'text-[#111827]';
-  const answerWeight = pinsetArithmetic ? 'font-bold' : 'font-medium';
+  const digitWeight = pinsetArithmetic || isPureIntegerVertical ? 'font-bold' : 'font-semibold';
+  const digitInk = 'text-[#0B172A]';
+  const answerWeight = pinsetArithmetic || isPureIntegerVertical ? 'font-bold' : 'font-semibold';
   const guideDivider = 'border-l border-dashed border-[#B8C7DC] print:border-[#94A3B8]';
 
 
@@ -301,37 +391,37 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
       return (
         <div className="inline-flex flex-col items-end select-none font-sans tabular-nums py-0.5">
           {/* Top Operand */}
-          <div className={`flex items-baseline justify-end ${digitTextSize} font-medium text-[#111827] leading-snug`}>
+          <div className={`flex items-baseline justify-end ${digitTextSize} font-semibold text-[#0B172A] leading-snug`}>
             <span className="w-5 mr-1 shrink-0" />
-            <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            <span className={`inline-block ${majorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
               {c.val1Major > 0 ? c.val1Major : ''}
             </span>
-            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
+            <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 mr-3 text-left ${majorUnitW}`}>
               {c.val1Major > 0 ? c.unitMajor : ''}
             </span>
-            <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            <span className={`inline-block ${minorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
               {c.val1Minor > 0 ? c.val1Minor : ''}
             </span>
-            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+            <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 text-left ${minorUnitW}`}>
               {c.val1Minor > 0 ? c.unitMinor : ''}
             </span>
           </div>
 
           {/* Bottom Operand */}
-          <div className={`flex items-baseline justify-end ${digitTextSize} font-medium text-[#111827] leading-snug`}>
-            <span className={`w-5 mr-1 shrink-0 text-center text-[#111827] font-sans font-medium ${digitTextSize} select-none`}>
+          <div className={`flex items-baseline justify-end ${digitTextSize} font-semibold text-[#0B172A] leading-snug`}>
+            <span className={`w-5 mr-1 shrink-0 text-center text-[#0B172A] font-sans font-semibold ${digitTextSize} select-none`}>
               {compoundOp}
             </span>
-            <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            <span className={`inline-block ${majorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
               {c.val2Major > 0 ? c.val2Major : ''}
             </span>
-            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
+            <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 mr-3 text-left ${majorUnitW}`}>
               {c.val2Major > 0 ? c.unitMajor : ''}
             </span>
-            <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+            <span className={`inline-block ${minorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
               {c.val2Minor > 0 ? c.val2Minor : ''}
             </span>
-            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+            <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 text-left ${minorUnitW}`}>
               {c.val2Minor > 0 ? c.unitMinor : ''}
             </span>
           </div>
@@ -349,7 +439,7 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
                 </span>
               )}
             </span>
-            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 text-left ${majorUnitW}`}>
+            <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 mr-3 text-left ${majorUnitW}`}>
               {!showAnswer || c.ansMajor > 0 ? c.unitMajor : ''}
             </span>
             <span className={`inline-flex items-center justify-end ${minorValW} h-[30px] border-b border-dashed border-stone-300 print:border-stone-400`}>
@@ -359,7 +449,7 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
                 </span>
               )}
             </span>
-            <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+            <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 text-left ${minorUnitW}`}>
               {!showAnswer || c.ansMinor > 0 ? c.unitMinor : ''}
             </span>
           </div>
@@ -370,37 +460,37 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
     return (
       <div className="inline-flex flex-col items-end select-none font-sans tabular-nums py-1">
         {/* Top Operand */}
-        <div className={`flex items-baseline justify-end ${digitTextSize} font-medium text-[#111827]`}>
+        <div className={`flex items-baseline justify-end ${digitTextSize} font-semibold text-[#0B172A]`}>
           <span className="w-5 sm:w-6 mr-1 shrink-0" />
-          <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+          <span className={`inline-block ${majorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
             {c.val1Major > 0 ? c.val1Major : ''}
           </span>
-          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
+          <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
             {c.val1Major > 0 ? c.unitMajor : ''}
           </span>
-          <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+          <span className={`inline-block ${minorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
             {c.val1Minor > 0 ? c.val1Minor : ''}
           </span>
-          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+          <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 text-left ${minorUnitW}`}>
             {c.val1Minor > 0 ? c.unitMinor : ''}
           </span>
         </div>
 
         {/* Bottom Operand */}
-        <div className={`flex items-baseline justify-end ${digitTextSize} font-medium text-[#111827]`}>
-          <span className={`w-5 sm:w-6 mr-1 shrink-0 text-center text-[#111827] font-sans font-medium ${digitTextSize} select-none`}>
+        <div className={`flex items-baseline justify-end ${digitTextSize} font-semibold text-[#0B172A]`}>
+          <span className={`w-5 sm:w-6 mr-1 shrink-0 text-center text-[#0B172A] font-sans font-semibold ${digitTextSize} select-none`}>
             {compoundOp}
           </span>
-          <span className={`inline-block ${majorValW} text-right tabular-nums font-medium text-[#111827]`}>
+          <span className={`inline-block ${majorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
             {c.val2Major > 0 ? c.val2Major : ''}
           </span>
-          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
+          <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
             {c.val2Major > 0 ? c.unitMajor : ''}
           </span>
-          <span className={`inline-block ${minorValW} text-right tabular-nums font-medium text-[#111827]`}>
+          <span className={`inline-block ${minorValW} text-right tabular-nums font-semibold text-[#0B172A]`}>
             {c.val2Minor > 0 ? c.val2Minor : ''}
           </span>
-          <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+          <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 text-left ${minorUnitW}`}>
             {c.val2Minor > 0 ? c.unitMinor : ''}
           </span>
         </div>
@@ -413,16 +503,16 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
           {showAnswer ? (
             <>
               <span className="w-5 sm:w-6 mr-1 shrink-0" />
-              <span className={`inline-block ${majorValW} text-right tabular-nums font-medium`}>
+              <span className={`inline-block ${majorValW} text-right tabular-nums font-semibold`}>
                 {c.ansMajor > 0 ? c.ansMajor : ''}
               </span>
-              <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
+              <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 mr-3 sm:mr-4 text-left ${majorUnitW}`}>
                 {c.ansMajor > 0 ? c.unitMajor : ''}
               </span>
-              <span className={`inline-block ${minorValW} text-right tabular-nums font-medium`}>
+              <span className={`inline-block ${minorValW} text-right tabular-nums font-semibold`}>
                 {c.ansMinor > 0 ? c.ansMinor : ''}
               </span>
-              <span className={`inline-block font-sans ${digitTextSize} font-medium text-[#111827] ml-1 text-left ${minorUnitW}`}>
+              <span className={`inline-block font-sans ${digitTextSize} font-semibold text-[#0B172A] ml-1 text-left ${minorUnitW}`}>
                 {c.ansMinor > 0 ? c.unitMinor : ''}
               </span>
             </>
@@ -440,53 +530,109 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
   if (problem.decimalMath) {
     const dm = problem.decimalMath;
 
-    // (1) 소수의 나눗셈 세로셈 (제수 ┌ 피제수, 몫은 지붕 위)
+    // (1) 소수의 나눗셈 세로셈 (제수 ┌ 피제수, 몫은 지붕 위 + 자릿값 세로 점선 가이드)
     if (dm.op === '÷') {
       const dividendStr = String(dm.topStr).trim();
       const divisorStr = String(dm.bottomStr).trim();
       const quotientStr = String(dm.ansStr).trim();
-      const workspaceMinH = size === 'compact' ? '44px' : '90px';
+      const { dividendCells, quotientCells } = buildDecimalDivisionLayout(
+        dividendStr,
+        divisorStr,
+        quotientStr
+      );
+
+      const decDivSlotWidth =
+        size === 'large'
+          ? 'w-8'
+          : size === 'compact'
+          ? 'w-[24px] sm:w-[25px] print:w-[21px]'
+          : 'w-[28px] sm:w-[30px] print:w-[25px]';
+      const decAnsColor = isRedExample ? 'text-[#DC2626]' : WORKSHEET_STYLE.answerText;
+      const decDivWorkHeight =
+        size === 'compact'
+          ? 'h-[66px] sm:h-[70px] print:h-[56px]'
+          : 'h-[82px] sm:h-[88px] print:h-[66px]';
 
       return (
         <div className="inline-flex flex-col select-none font-sans tabular-nums pt-0 pb-1">
-          {/* Top: Quotient Row */}
+          {/* Top: Quotient Row with aligned place-value vertical dashed guides */}
           <div className="flex items-end">
             <div
-              className={`min-w-[24px] shrink-0 text-transparent select-none pr-1.5 text-right ${digitTextSize}`}
+              className={`min-w-[26px] shrink-0 text-transparent select-none pr-1.5 text-right font-semibold ${digitTextSize}`}
             >
               {divisorStr}
             </div>
-            <div className="border-l-2 border-transparent px-2.5 flex items-center justify-end min-w-[78px] min-h-[26px]">
-              {showAnswer ? (
+            <div className="border-l-2 border-l-transparent px-1 flex items-stretch min-h-[26px] print:min-h-[22px]">
+              {quotientCells.map((cell, idx) => (
                 <span
-                  className={`tabular-nums tracking-[0.12em] ${WORKSHEET_STYLE.answerText} ${digitTextSize}`}
+                  key={`dq-${idx}`}
+                  className={`relative inline-flex items-center justify-center ${decDivSlotWidth} ${
+                    showAnswer ? '' : 'h-[26px] print:h-[22px]'
+                  } text-center tabular-nums font-semibold ${decAnsColor} ${digitTextSize} ${
+                    idx > 0 ? guideDivider : ''
+                  }`}
                 >
-                  {quotientStr}
+                  {showAnswer ? (
+                    <>
+                      <span>{cell.ch !== ' ' ? cell.ch : '\u00A0'}</span>
+                      {cell.dotAfter && (
+                        <span className="absolute -right-[3px] bottom-[1px] z-10 font-bold leading-none [text-shadow:0_0_2px_#fff,0_0_2px_#fff]">
+                          .
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-transparent">&nbsp;</span>
+                  )}
                 </span>
-              ) : (
-                <div className="min-h-[26px]" />
-              )}
+              ))}
             </div>
           </div>
 
-          {/* Middle: Divisor + Bracket + Dividend */}
+          {/* Middle: Divisor + Bracket + Dividend with vertical dashed guides */}
           <div className="flex items-center">
             <div
-              className={`min-w-[24px] shrink-0 tabular-nums font-medium text-[#111827] text-right pr-1.5 ${digitTextSize}`}
+              className={`min-w-[26px] shrink-0 tabular-nums font-semibold text-[#0B172A] text-right pr-1.5 ${digitTextSize}`}
             >
               {divisorStr}
             </div>
-            <div className="relative border-t-2 border-l-2 border-stone-800 rounded-tl-sm px-2.5 pt-0.5 pb-0.5 min-w-[78px] flex items-center justify-end">
-              <span
-                className={`tabular-nums tracking-[0.14em] font-medium text-[#111827] ${digitTextSize}`}
-              >
-                {dividendStr}
-              </span>
+            <div className="relative border-t-2 border-l-2 border-[#0F172A] rounded-tl-sm px-1 pt-0.5 pb-0.5 flex items-stretch">
+              {dividendCells.map((cell, idx) => (
+                <span
+                  key={`dd-${idx}`}
+                  className={`relative inline-flex items-center justify-center ${decDivSlotWidth} text-center tabular-nums font-semibold text-[#0B172A] ${digitTextSize} ${
+                    idx > 0 ? guideDivider : ''
+                  }`}
+                >
+                  <span>{cell.ch !== ' ' ? cell.ch : '\u00A0'}</span>
+                  {cell.dotAfter && (
+                    <span className="absolute -right-[3px] bottom-[1px] z-10 font-bold leading-none [text-shadow:0_0_2px_#fff,0_0_2px_#fff]">
+                      .
+                    </span>
+                  )}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* Bottom: Long-division workspace */}
-          <div className="pl-9 mt-1" style={{ minHeight: workspaceMinH }} />
+          {/* Bottom: Long-division workspace with continuous vertical dashed guides */}
+          <div className="flex items-stretch">
+            <div
+              className={`min-w-[26px] shrink-0 text-transparent select-none pr-1.5 text-right font-semibold ${digitTextSize}`}
+            >
+              {divisorStr}
+            </div>
+            <div className="border-l-2 border-l-transparent px-1 flex items-stretch">
+              {dividendCells.map((_, idx) => (
+                <span
+                  key={`dw-${idx}`}
+                  className={`inline-block ${decDivSlotWidth} ${decDivWorkHeight} ${
+                    idx > 0 ? guideDivider : ''
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       );
     }
@@ -554,7 +700,7 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
       ) => (
         <div className="flex items-center justify-end">
           <span
-            className={`w-4 mr-1 text-left text-[#111827] font-sans font-medium ${digitTextSize} select-none`}
+            className={`w-4 mr-1 text-left text-[#0B172A] font-sans font-semibold ${digitTextSize} select-none`}
           >
             {opLabel}
           </span>
@@ -562,7 +708,7 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
           {padCells(cells).map((cell, idx) => (
             <span
               key={idx}
-              className={`relative inline-flex items-baseline justify-center ${mulSlotWidth} text-center tabular-nums font-medium ${textColorClass} ${digitTextSize}`}
+              className={`relative inline-flex items-baseline justify-center ${mulSlotWidth} text-center tabular-nums font-semibold ${textColorClass} ${digitTextSize}`}
             >
               <span>{cell.ch !== ' ' ? cell.ch : '\u00A0'}</span>
               {cell.dotAfter && (
@@ -602,8 +748,8 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
               })}
             </div>
           )}
-          {renderMulRow(topCells, '', 'text-[#111827]')}
-          {renderMulRow(botCells, '×', 'text-[#111827]')}
+          {renderMulRow(topCells, '', 'text-[#0B172A]')}
+          {renderMulRow(botCells, '×', 'text-[#0B172A]')}
           <div className="w-full border-b-2 border-stone-800 my-0.5" />
           <div className="min-h-[32px] flex items-center justify-end">
             {showAnswer ? (
@@ -616,7 +762,7 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
       );
     }
 
-    // (3) 소수의 덧셈·뺄셈 세로셈 (소수점 일직선 정렬 — 4-2 3단원 기존 유지 + 받아올림/받아내림 표시)
+    // (3) 소수의 덧셈·뺄셈 세로셈 (소수점 일직선 정렬 + 3-2 곱셈과 동일한 자릿값 세로 점선 가이드)
     const opSign = dm.op === '-' ? '−' : '+';
     const splitDec = (s: string) => {
       const [intPart, fracPart = ''] = String(s).trim().split('.');
@@ -628,9 +774,14 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
 
     const maxInt = Math.max(top.intPart.length, bot.intPart.length, ans.intPart.length);
     const maxFrac = Math.max(top.fracPart.length, bot.fracPart.length, ans.fracPart.length);
-    const showDotCol = maxFrac > 0;
     const totalDecDigits = maxInt + maxFrac;
     const decAnsColor = isRedExample ? 'text-[#DC2626]' : WORKSHEET_STYLE.answerText;
+    const decSlotWidth =
+      size === 'large'
+        ? 'w-8'
+        : size === 'compact'
+        ? 'w-[24px] sm:w-[25px] print:w-[21px]'
+        : 'w-[28px] sm:w-[30px] print:w-[25px]';
     const decCarryTextClass =
       size === 'compact'
         ? 'text-[10px] sm:text-[10.5px] print:text-[8.5px] leading-[1.05]'
@@ -647,147 +798,175 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
         ? computeSubtractionBorrows(topScaled, botScaled)
         : null;
     const decCarryMap = dm.op === '-' ? decSubBorrows?.marksByPos ?? null : decAddCarries;
-    const hasDecCarries = Boolean(decCarryMap && decCarryMap.size > 0);
+    const maxDecCarryStack = decCarryMap
+      ? Math.max(0, ...Array.from(decCarryMap.values()).map(v => v.length))
+      : 0;
+    const decCarryMinH =
+      maxDecCarryStack >= 2
+        ? size === 'compact'
+          ? 'min-h-[21px] print:min-h-[16px]'
+          : 'min-h-[24px] print:min-h-[17px]'
+        : size === 'compact'
+        ? 'min-h-[13px] print:min-h-[10px]'
+        : 'min-h-[15px] sm:min-h-[16px] print:min-h-[11px]';
 
     const renderRow = (
       part: { intPart: string; fracPart: string; hasDot: boolean },
       opLabel: string,
       textColorClass: string,
-      isHiddenAnswer = false,
+      extraRowClass = '',
       applyBorrows = false
     ) => {
       const intChars = part.intPart.padStart(maxInt, ' ').split('');
       const fracChars = part.fracPart.padEnd(maxFrac, ' ').split('');
       return (
-        <div className="flex items-center justify-end">
-          <span className={`w-4 mr-1 text-left text-[#111827] font-sans font-medium ${digitTextSize} select-none`}>
-            {opLabel}
+        <div className="flex items-stretch justify-end">
+          {/* col 0: operator column (no left dashed border) */}
+          <span
+            className={`inline-flex items-center justify-center ${decSlotWidth} text-center text-[#0B172A] font-sans font-semibold ${digitTextSize} ${extraRowClass} select-none`}
+          >
+            {opLabel || '\u00A0'}
           </span>
-          <span className={`inline-block ${slotWidth} shrink-0`} aria-hidden="true" />
-          {!isHiddenAnswer ? (
-            <>
-              {intChars.map((ch, idx) => {
-                const posFromRight = maxFrac + (maxInt - 1 - idx);
-                const isCrossed = applyBorrows && Boolean(decSubBorrows?.crossedPos.has(posFromRight));
-                return (
+          {/* col 1: spacer column between operator and digits */}
+          <span
+            className={`inline-block ${decSlotWidth} shrink-0 ${guideDivider}`}
+            aria-hidden="true"
+          />
+          {/* integer digit columns (decimal point sits cleanly on the boundary between ones & tenths) */}
+          {intChars.map((ch, idx) => {
+            const posFromRight = maxFrac + (maxInt - 1 - idx);
+            const isCrossed = applyBorrows && Boolean(decSubBorrows?.crossedPos.has(posFromRight));
+            const isOnesCol = idx === maxInt - 1;
+            return (
+              <span
+                key={`i-${idx}`}
+                className={`relative inline-flex items-center justify-center ${decSlotWidth} text-center tabular-nums font-semibold ${textColorClass} ${digitTextSize} ${extraRowClass} ${guideDivider}`}
+              >
+                {ch !== ' ' ? (
                   <span
-                    key={`i-${idx}`}
-                    className={`inline-block ${slotWidth} text-center tabular-nums font-medium ${textColorClass} ${digitTextSize}`}
+                    className={
+                      isCrossed
+                        ? `line-through decoration-[1.8px] ${
+                            isRedExample ? 'decoration-[#DC2626]' : 'decoration-[#1D4ED8]'
+                          }`
+                        : undefined
+                    }
                   >
-                    {ch !== ' ' ? (
-                      <span
-                        className={
-                          isCrossed
-                            ? `line-through decoration-[1.8px] ${
-                                isRedExample ? 'decoration-[#DC2626]' : 'decoration-[#1D4ED8]'
-                              }`
-                            : undefined
-                        }
-                      >
-                        {ch}
-                      </span>
-                    ) : (
-                      '\u00A0'
-                    )}
+                    {ch}
                   </span>
-                );
-              })}
-              {showDotCol && (
-                <span
-                  className={`inline-block w-2.5 text-center font-medium ${textColorClass} ${digitTextSize}`}
-                >
-                  {part.hasDot ? '.' : '\u00A0'}
-                </span>
-              )}
-              {fracChars.map((ch, idx) => {
-                const posFromRight = maxFrac - 1 - idx;
-                const isCrossed = applyBorrows && Boolean(decSubBorrows?.crossedPos.has(posFromRight));
-                return (
+                ) : (
+                  '\u00A0'
+                )}
+                {isOnesCol && part.hasDot && (
+                  <span className="absolute -right-[3px] bottom-[1px] z-10 font-bold leading-none [text-shadow:0_0_2px_#fff,0_0_2px_#fff]">
+                    .
+                  </span>
+                )}
+              </span>
+            );
+          })}
+          {/* fractional digit columns */}
+          {fracChars.map((ch, idx) => {
+            const posFromRight = maxFrac - 1 - idx;
+            const isCrossed = applyBorrows && Boolean(decSubBorrows?.crossedPos.has(posFromRight));
+            return (
+              <span
+                key={`f-${idx}`}
+                className={`inline-flex items-center justify-center ${decSlotWidth} text-center tabular-nums font-semibold ${textColorClass} ${digitTextSize} ${extraRowClass} ${guideDivider}`}
+              >
+                {ch !== ' ' ? (
                   <span
-                    key={`f-${idx}`}
-                    className={`inline-block ${slotWidth} text-center tabular-nums font-medium ${textColorClass} ${digitTextSize}`}
+                    className={
+                      isCrossed
+                        ? `line-through decoration-[1.8px] ${
+                            isRedExample ? 'decoration-[#DC2626]' : 'decoration-[#1D4ED8]'
+                          }`
+                        : undefined
+                    }
                   >
-                    {ch !== ' ' ? (
-                      <span
-                        className={
-                          isCrossed
-                            ? `line-through decoration-[1.8px] ${
-                                isRedExample ? 'decoration-[#DC2626]' : 'decoration-[#1D4ED8]'
-                              }`
-                            : undefined
-                        }
-                      >
-                        {ch}
-                      </span>
-                    ) : (
-                      '\u00A0'
-                    )}
+                    {ch}
                   </span>
-                );
-              })}
-            </>
-          ) : (
-            <div className="h-7" />
-          )}
+                ) : (
+                  '\u00A0'
+                )}
+              </span>
+            );
+          })}
         </div>
       );
     };
 
     return (
       <div className="inline-flex flex-col items-end select-none font-sans tabular-nums py-0.5">
-        {hasDecCarries && decCarryMap && (
-          <div className="flex items-end justify-end">
-            <span className="w-4 mr-1 shrink-0" />
-            <span className={`inline-block ${slotWidth} shrink-0`} />
-            {Array.from({ length: maxInt }).map((_, idx) => {
-              const posFromRight = maxFrac + (maxInt - 1 - idx);
-              const marks = decCarryMap.get(posFromRight) || [];
-              return (
-                <span
-                  key={`di-c-${idx}`}
-                  className={`inline-flex flex-col-reverse items-center justify-start ${slotWidth} min-h-[12px] print:min-h-[10px]`}
-                >
-                  {marks.map((m, mIdx) => (
-                    <span
-                      key={mIdx}
-                      className={`font-sans tabular-nums font-bold ${decCarryTextClass} ${decAnsColor}`}
-                    >
-                      {m}
-                    </span>
-                  ))}
-                </span>
-              );
-            })}
-            {showDotCol && <span className="inline-block w-2.5 shrink-0" />}
-            {Array.from({ length: maxFrac }).map((_, idx) => {
-              const posFromRight = maxFrac - 1 - idx;
-              const marks = decCarryMap.get(posFromRight) || [];
-              return (
-                <span
-                  key={`df-c-${idx}`}
-                  className={`inline-flex flex-col-reverse items-center justify-start ${slotWidth} min-h-[12px] print:min-h-[10px]`}
-                >
-                  {marks.map((m, mIdx) => (
-                    <span
-                      key={mIdx}
-                      className={`font-sans tabular-nums font-bold ${decCarryTextClass} ${decAnsColor}`}
-                    >
-                      {m}
-                    </span>
-                  ))}
-                </span>
-              );
-            })}
+        {/* 1. 받아올림·받아내림 가이드 줄 (세로 점선 연속 연결) */}
+        <div className="flex items-stretch justify-end">
+          <span className={`inline-block ${decSlotWidth} shrink-0`} />
+          <span className={`inline-block ${decSlotWidth} shrink-0 ${decCarryMinH} ${guideDivider}`} />
+          {Array.from({ length: maxInt }).map((_, idx) => {
+            const posFromRight = maxFrac + (maxInt - 1 - idx);
+            const marks = decCarryMap?.get(posFromRight) || [];
+            return (
+              <span
+                key={`di-c-${idx}`}
+                className={`inline-flex flex-col-reverse items-center justify-start pb-[1px] ${decSlotWidth} ${decCarryMinH} ${guideDivider}`}
+              >
+                {marks.map((m, mIdx) => (
+                  <span
+                    key={mIdx}
+                    className={`font-sans tabular-nums font-bold ${decCarryTextClass} ${decAnsColor}`}
+                  >
+                    {m}
+                  </span>
+                ))}
+              </span>
+            );
+          })}
+          {Array.from({ length: maxFrac }).map((_, idx) => {
+            const posFromRight = maxFrac - 1 - idx;
+            const marks = decCarryMap?.get(posFromRight) || [];
+            return (
+              <span
+                key={`df-c-${idx}`}
+                className={`inline-flex flex-col-reverse items-center justify-start pb-[1px] ${decSlotWidth} ${decCarryMinH} ${guideDivider}`}
+              >
+                {marks.map((m, mIdx) => (
+                  <span
+                    key={mIdx}
+                    className={`font-sans tabular-nums font-bold ${decCarryTextClass} ${decAnsColor}`}
+                  >
+                    {m}
+                  </span>
+                ))}
+              </span>
+            );
+          })}
+        </div>
+
+        {/* 2. 윗수 & 아랫수 */}
+        {renderRow(top, '', 'text-[#0B172A]', '', true)}
+        {renderRow(bot, opSign, 'text-[#0B172A]', 'pb-[2px]')}
+
+        {/* 3. 가로 실선 (세로 점선과 빈틈없이 맞닿음) */}
+        <div className="w-full border-b-[2px] border-[#0F172A] my-0" />
+
+        {/* 4. 답 적는 공간 (세로 점선 가이드 연장) */}
+        {showAnswer ? (
+          renderRow(ans, '', decAnsColor, 'pt-[3px] pb-[2px]')
+        ) : (
+          <div className="flex items-stretch justify-end">
+            <span className={`inline-block ${decSlotWidth} shrink-0`} />
+            {Array.from({ length: 1 + maxInt + maxFrac }).map((_, idx) => (
+              <span
+                key={`da-guide-${idx}`}
+                className={`inline-block ${decSlotWidth} ${
+                  size === 'compact'
+                    ? 'h-[32px] print:h-[26px]'
+                    : 'h-[34px] sm:h-[36px] print:h-[26px]'
+                } ${guideDivider}`}
+              />
+            ))}
           </div>
         )}
-        {renderRow(top, '', 'text-[#111827]', false, true)}
-        {renderRow(bot, opSign, 'text-[#111827]')}
-        <div className="w-full border-b-2 border-stone-800 my-0.5" />
-        <div className="min-h-[32px] flex items-center justify-end">
-          {showAnswer
-            ? renderRow(ans, '', decAnsColor)
-            : <div className="h-7" />}
-        </div>
       </div>
     );
   }
@@ -845,8 +1024,8 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
         ? 'text-[17.5px] sm:text-[18px] print:text-[15px] leading-[1.16]'
         : 'text-[19px] sm:text-[20px] print:text-[16.5px] leading-[1.16]'
       : size === 'compact'
-      ? 'text-[15.5px] sm:text-[16px] print:text-[13.5px] leading-[1.16]'
-      : 'text-[17px] sm:text-[18px] print:text-[14.5px] leading-[1.16]';
+      ? 'text-[16.5px] sm:text-[17px] print:text-[14px] leading-[1.16]'
+      : 'text-[18px] sm:text-[19px] print:text-[15.5px] leading-[1.16]';
     const carryTextClass =
       size === 'compact'
         ? 'text-[10.5px] sm:text-[11px] print:text-[8.5px] leading-[1.05]'
@@ -1100,13 +1279,13 @@ export const VerticalMath: React.FC<VerticalMathProps> = ({
       ? size === 'compact'
         ? pinsetArithmetic
           ? 'text-[16px] sm:text-[16.5px] print:text-[13.5px] leading-[1.14]'
-          : 'text-[15px] sm:text-[15.5px] print:text-[12.5px] leading-[1.15]'
+          : 'text-[15.5px] sm:text-[16px] print:text-[13px] leading-[1.15]'
         : pinsetArithmetic
         ? 'text-[18px] sm:text-[18.5px] print:text-[14.5px] leading-[1.15]'
-        : 'text-[16.5px] sm:text-[17px] print:text-[13.5px] leading-[1.15]'
+        : 'text-[17px] sm:text-[17.5px] print:text-[14px] leading-[1.15]'
       : `${digitTextSize} leading-[1.2]`;
-  const divisorColMinW = pinsetArithmetic ? 'min-w-[26px]' : 'min-w-[22px]';
-  const divBracketBorder = pinsetArithmetic ? 'border-[#0F172A]' : 'border-stone-800';
+  const divisorColMinW = pinsetArithmetic ? 'min-w-[26px]' : 'min-w-[24px]';
+  const divBracketBorder = 'border-[#0F172A]';
 
   return (
     <div className="inline-flex flex-col select-none font-sans tabular-nums pt-0 pb-1">

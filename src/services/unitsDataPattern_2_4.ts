@@ -28,7 +28,8 @@ export const UNIT_2_1_5_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 2, title: '② 기준에 따라 분류하여 세기', shortLabel: '분류하여 세기', example: '모양·색깔·종류별 개수 세어 표 읽기' },
     { id: 3, title: '③ 분류한 결과 비교하기 (가장 많은·적은 것)', shortLabel: '분류 결과 비교', example: '가장 많은 항목과 가장 적은 항목의 차이' },
     { id: 4, title: '④ 전체 합계와 빠진 수 구하기', shortLabel: '합계와 빈칸', example: '전체 개수에서 나머지 항목을 빼서 빈칸 구하기' },
-    { id: 5, title: '⑤ [종합] 5단원 분류하기 전체', shortLabel: '[종합] 분류하기', example: '분류 기준 · 세기 · 비교 · 합계 총정리' },
+    { id: 6, title: '⑤ [종합] 분류 표 합계 · 차이 · 빈칸 계산', shortLabel: '[종합] 분류 표 합계·빈칸', example: '분류 표를 보고 합계·차이·빈칸 수 계산 집중' },
+    { id: 5, title: '⑥ [종합] 5단원 분류하기 전체', shortLabel: '[종합] 분류하기', example: '분류 기준 · 세기 · 비교 · 합계 총정리' },
   ],
   '두 자리 덧셈과 뺄셈, 여러 가지 도형(2-1), 직전 차시 누적 복습'
 );
@@ -109,6 +110,37 @@ function make215Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_2_1_5_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  if (stepNo === 6) {
+    const topics = [
+      { title: '좋아하는 과일', items: ['사과', '딸기', '포도'] },
+      { title: '모양 조각', items: ['삼각형', '사각형', '원'] },
+      { title: '학용품', items: ['연필', '지우개', '공책'] },
+      { title: '동물 카드', items: ['강아지', '고양이', '토끼'] },
+    ];
+    const diffItems = generateUniqueItems(3, idx => {
+      const t = topics[(idx + 1) % topics.length];
+      const v1 = randInt(7, 14);
+      const v2 = randInt(4, 10);
+      const v3 = randInt(2, 6);
+      const vals = [v1, v2 === v1 ? v2 + 1 : v2, v3];
+      const maxVal = Math.max(...vals);
+      const minVal = Math.min(...vals);
+      return makeQuiz(idx + 1, 5, '단원종합', '최대·최소 차이', '표에서 가장 많은 것과 가장 적은 것의 차이는 몇 개일까요?', `${maxVal - minVal}개`, {
+        acceptedAnswers: [`${maxVal - minVal}`, `${maxVal - minVal}개`],
+        mathVisual: {
+          kind: 'pattern-table',
+          caption: t.title,
+          headers: ['종류', ...t.items],
+          rows: [['개수', ...vals]],
+        },
+      });
+    });
+    return reindexProblems([
+      ...make215Target(2, 3, 5, '단원종합'),
+      ...diffItems,
+      ...make215Target(4, 3, 5, '단원종합'),
+    ]);
+  }
   if (stepNo >= 5) {
     return reindexProblems([
       ...make215Target(1, 2, 5, '단원종합'),
@@ -343,7 +375,8 @@ export const UNIT_4_1_5_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 2, title: '② 막대그래프에서 항목별 수 읽기', shortLabel: '항목 수 읽기', example: '막대 끝 눈금을 읽어 정확한 값 쓰기' },
     { id: 3, title: '③ 막대그래프 비교 (합계 · 차이 · 몇 배)', shortLabel: '합계·차이·배수', example: '가장 긴 막대와 짧은 막대의 차이와 배수' },
     { id: 4, title: '④ 막대그래프 해석과 빈칸 추론', shortLabel: '그래프 해석', example: '전체 합계에서 나머지 막대 값을 빼서 구하기' },
-    { id: 5, title: '⑤ [종합] 5단원 막대그래프 전체', shortLabel: '[종합] 막대그래프', example: '눈금 읽기 · 합계/차이/배수 · 해석 총정리' },
+    { id: 6, title: '⑤ [종합] 막대그래프 눈금 · 합계 · 차이 · 배수 계산', shortLabel: '[종합] 막대그래프 계산', example: '눈금 값 읽기 · 합계 · 차이 · 배수 연산 집중' },
+    { id: 5, title: '⑥ [종합] 5단원 막대그래프 전체', shortLabel: '[종합] 막대그래프', example: '눈금 읽기 · 합계/차이/배수 · 해석 총정리' },
   ],
   '그림그래프(3-2), 자연수 덧셈·뺄셈·나눗셈, 직전 차시 누적 복습'
 );
@@ -406,6 +439,13 @@ function make415Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_4_1_5_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  if (stepNo === 6) {
+    return reindexProblems([
+      ...make415Target(2, 2, 5, '단원종합'),
+      ...make415Target(3, 4, 5, '단원종합'),
+      ...make415Target(4, 3, 5, '단원종합'),
+    ]);
+  }
   if (stepNo >= 5) {
     return reindexProblems([
       ...make415Target(1, 2, 5, '단원종합'),
@@ -425,7 +465,7 @@ export function generateUnit_4_1_5_Problems(stepId: string): Problem[] {
 }
 
 /* ============================================================================
-   4-1 6단원. 규칙 찾기 (unit_4_1_6_step01..06, unitId: 4106)
+   4-1 6단원. 규칙 찾기 (unit_4_1_6_step01..07, unitId: 4106)
    ============================================================================ */
 export const UNIT_4_1_6_STEPS: TargetAnalysis[] = buildTargetSteps(
   'unit_4_1_6_',
@@ -436,7 +476,8 @@ export const UNIT_4_1_6_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 도형 배열에서 규칙 찾기', shortLabel: '도형 배열 규칙', example: '첫째 1개, 둘째 4개, 셋째 9개, 넷째 16개' },
     { id: 4, title: '④ 덧셈식과 뺄셈식의 규칙 찾기', shortLabel: '덧셈·뺄셈식 규칙', example: '11+9=20, 111+89=200...' },
     { id: 5, title: '⑤ 곱셈식과 나눗셈식의 규칙 찾기', shortLabel: '곱셈·나눗셈식 규칙', example: '1×1=1, 11×11=121, 111×111=12321' },
-    { id: 6, title: '⑥ [종합] 6단원 규칙 찾기 전체', shortLabel: '[종합] 규칙 찾기 전체', example: '수 배열 · 도형 배열 · 계산식 규칙 총정리' },
+    { id: 7, title: '⑥ [종합] 수 배열(계차) · 계산식 규칙 집중', shortLabel: '[종합] 수 배열·계산식 규칙', example: '등차·2배·계차 수열과 사칙 계산식 규칙 집중' },
+    { id: 6, title: '⑦ [종합] 6단원 규칙 찾기 전체', shortLabel: '[종합] 규칙 찾기 전체', example: '수 배열 · 도형 배열 · 계산식 규칙 총정리' },
   ],
   '곱셈과 나눗셈(4-1), 규칙 찾기 기초(2-2), 직전 차시 누적 복습'
 );
@@ -527,6 +568,14 @@ function make416Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_4_1_6_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make416Target(1, 2, 5, '단원종합'),
+      ...make416Target(2, 3, 5, '단원종합'),
+      ...make416Target(4, 2, 5, '단원종합'),
+      ...make416Target(5, 2, 5, '단원종합'),
+    ]);
+  }
   if (stepNo >= 6) {
     return reindexProblems([
       ...make416Target(1, 2, 5, '단원종합'),

@@ -86,7 +86,7 @@ export const SPECIAL_TARGETS_G5_6 = {
   unit_5_2_4_special: makeSpecialTarget(
     'unit_5_2_4_special',
     5204,
-    7,
+    10,
     '[특화] 곱의 소수점 위치·앞자리 0 채우기·크기 비교',
     '[특화] 소수점 위치·0 채우기',
     '자연수 곱셈으로 소수점 찍기, 0.2×0.3=0.06 앞자리 0 채우기, 곱의 크기 비교 및 0.1·0.01·10·100 곱하기 집중',
@@ -104,7 +104,7 @@ export const SPECIAL_TARGETS_G5_6 = {
   unit_6_1_3_special: makeSpecialTarget(
     'unit_6_1_3_special',
     6103,
-    7,
+    11,
     '[특화] 몫의 0 함정(0.xx · 중간 0)과 소수점 어림',
     '[특화] 몫의 0·소수점 어림',
     '몫이 1보다 작은 나눗셈, 8.2÷4=2.05처럼 몫의 중간 0 채우기, 0 내려 계산하기, 자연수 나눗셈으로 소수점 어림 집중',
@@ -123,7 +123,7 @@ export const SPECIAL_TARGETS_G5_6 = {
   unit_6_2_2_special: makeSpecialTarget(
     'unit_6_2_2_special',
     6202,
-    7,
+    11,
     '[특화] 소수점 이동·나머지 원래 소수점·몫의 크기 비교',
     '[특화] 소수점 이동·남는 양',
     '자릿수 다른 소수점 이동(0 붙이기), 자연수÷소수, 몫의 크기 비교, 나누어 주고 남는 양(원래 소수점 위치) 집중',
@@ -976,9 +976,9 @@ export function generateSpecialProblemsG5_6(targetId: string): Problem[] | null 
       // Q7: 넓이 단위 0 개수 함정
       const unitTrap = pickUnique(
         [
-          { q: '1 m² = 10000 cm²입니다.\n4 m² = [   ] cm²', a: '40000 cm²' },
-          { q: '1 m² = 10000 cm²입니다.\n60000 cm² = [   ] m²', a: '6 m²' },
-          { q: '1 km² = 1000000 m²입니다.\n2 km² = [   ] m²', a: '2000000 m²' },
+          { q: '4 m² = [   ] cm²', a: '40000 cm²' },
+          { q: '60000 cm² = [   ] m²', a: '6 m²' },
+          { q: '2 km² = [   ] m²', a: '2000000 m²' },
         ],
         1
       )[0];

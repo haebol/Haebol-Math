@@ -8,6 +8,7 @@ import { Eye, EyeOff, CheckCircle2, ArrowLeft, ShieldCheck } from 'lucide-react'
 import { DecodedQrAnswerKey } from '../services/qrAnswerKey';
 import { renderTextWithFractions } from '../utils/fraction';
 import { ManduMascot } from './ManduMascot';
+import { getLocalizedStepTitle, getLocalizedUnitShortName, useI18n } from '../services/i18n';
 
 interface QrAnswerKeyViewProps {
   data: DecodedQrAnswerKey;
@@ -24,7 +25,20 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
   onGoHome,
   isInAppPreview = false,
 }) => {
+  const { lang, t } = useI18n();
   const [isRevealed, setIsRevealed] = useState<boolean>(false);
+
+  const unitIdMatch = /^(\d+)\./.exec(data.unitName.trim());
+  const localizedUnitName = unitIdMatch
+    ? getLocalizedUnitShortName(
+        data.gradeTerm,
+        parseInt(unitIdMatch[1], 10),
+        data.unitName,
+        lang
+      )
+    : data.unitName;
+  const localizedStepTitle = getLocalizedStepTitle(data.stepId, data.stepTitle, lang);
+  const localizedGradeTerm = t.gradeLabelFull(data.gradeTerm);
 
   return (
     <div className="min-h-screen bg-[#F3F6FB] text-[#102340] flex flex-col font-sans">
@@ -35,10 +49,10 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
             <ManduMascot variant="worksheet" isStatic={true} />
             <div className="min-w-0">
               <div className="text-[13.5px] font-extrabold tracking-tight leading-tight truncate">
-                해볼수학 정답 확인
+                {t.qrPageTitle}
               </div>
               <div className="text-[11px] text-[#B9D0EC] font-medium truncate">
-                {data.gradeTerm}학기 · {data.unitName}
+                {localizedGradeTerm} · {localizedUnitName}
               </div>
             </div>
           </div>
@@ -48,7 +62,7 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
             className="h-8 px-2.5 rounded-[5px] bg-white/12 hover:bg-white/20 text-white text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0 whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{isInAppPreview ? '학습지로 돌아가기' : '학습지 만들기'}</span>
+            <span>{isInAppPreview ? t.qrBackToSheetBtn : t.qrMakeSheetBtn}</span>
           </button>
         </div>
       </header>
@@ -61,12 +75,12 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#1D4ED8] mb-1">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>
-                {data.gradeTerm}학기 {data.unitName}
-                {data.chapterNumber ? ` · ${data.chapterNumber}차시` : ''}
+                {localizedGradeTerm} · {localizedUnitName}
+                {data.chapterNumber ? ` · ${t.qrStepNum(data.chapterNumber)}` : ''}
               </span>
             </div>
             <h1 className="text-[16px] font-extrabold text-[#102340] tracking-tight leading-snug">
-              {data.stepTitle}
+              {localizedStepTitle}
             </h1>
           </div>
 
@@ -78,12 +92,12 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
               </div>
               <div className="space-y-1.5">
                 <p className="text-[15px] font-extrabold text-[#102340]">
-                  채점할 준비가 되었나요?
+                  {t.qrGateHeading}
                 </p>
                 <p className="text-[12.5px] text-[#5A708D] leading-relaxed break-keep">
-                  아이가 스스로 답을 미리 보지 않도록
+                  {t.qrGateDescLine1}
                   <br />
-                  아래 버튼을 누르면 이 학습지의 정답 {data.answers.length}문항이 열립니다.
+                  {t.qrGateDescLine2(data.answers.length)}
                 </p>
               </div>
               <button
@@ -92,7 +106,7 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
                 className="w-full max-w-[260px] h-11 px-5 rounded-[6px] bg-[#132B4F] hover:bg-[#1E3F70] text-white text-[14px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
               >
                 <Eye className="w-4 h-4" />
-                <span>정답 확인하기</span>
+                <span>{t.qrRevealBtn}</span>
               </button>
             </div>
           ) : (
@@ -110,7 +124,7 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
                       } flex items-center justify-between gap-2 px-3 py-2.5 rounded-[6px] border border-[#DCE6F3] bg-[#FCFDFE]`}
                     >
                       <span className="text-[12.5px] font-bold text-[#5A708D] tabular-nums shrink-0">
-                        {item.num}번
+                        {t.qrItemNum(item.num)}
                       </span>
                       <span
                         className={`${
@@ -133,14 +147,14 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
                   className="h-9 px-3 rounded-[5px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[#3E5573] text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <EyeOff className="w-3.5 h-3.5" />
-                  <span>정답 가리기</span>
+                  <span>{t.qrHideBtn}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onGoHome}
                   className="h-9 px-3.5 rounded-[5px] bg-[#132B4F] hover:bg-[#1E3F70] text-white text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <span>{isInAppPreview ? '학습지로 돌아가기' : '새 학습지 무료 인쇄'}</span>
+                  <span>{isInAppPreview ? t.qrBackToSheetBtn : t.qrNewSheetPrintBtn}</span>
                 </button>
               </div>
             </div>
@@ -149,7 +163,7 @@ export const QrAnswerKeyView: React.FC<QrAnswerKeyViewProps> = ({
       </main>
 
       <footer className="py-4 text-center text-[11px] text-[#64748B]">
-        © 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산
+        {t.worksheetFooterBrand}
       </footer>
     </div>
   );

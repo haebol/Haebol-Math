@@ -14,6 +14,8 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_1_1_1_step04: '1 More, 1 Less & Meaning of 0',
   unit_1_1_1_step05: 'Comparing Numbers to 9',
   unit_1_1_1_special: '[Special] Zero, Ordinals & 1 More/Less Traps',
+  unit_1_1_1_step07: '[Review] Counting & Comparing Numbers 1–9',
+  unit_1_1_1_step08: '[Review] Ordinals, 1 More/Less & Zero',
   unit_1_1_1_step06: '[Review] Numbers to 9 Full Unit',
 
   // 1-1 Unit 2: Various 3D Shapes
@@ -32,8 +34,10 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_1_1_3_step05: 'Adding & Subtracting with 0',
   unit_1_1_3_step06: 'Relating Addition & Subtraction',
   unit_1_1_3_special: '[Special] Number Bonds & Calculating with 0',
+  unit_1_1_3_step10: '[Review] Composing & Decomposing (5–9)',
   unit_1_1_3_step07: '[Review] Addition Within 9',
   unit_1_1_3_step08: '[Review] Subtraction Within 9',
+  unit_1_1_3_step11: '[Review] Calculating with 0 & Fact Families',
   unit_1_1_3_step09: '[Review] Unit 3 Addition & Subtraction',
 
   // 1-1 Unit 4: Comparing
@@ -154,6 +158,8 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_2_1_3_special: '[Special] Missing Numbers (□) & Borrowing with 0',
   unit_2_1_3_step09: '[Review] Addition with Regrouping',
   unit_2_1_3_step10: '[Review] Subtraction with Borrowing',
+  unit_2_1_3_step12: '[Review] Double Carry & Borrowing from Zero',
+  unit_2_1_3_step13: '[Review] Missing □ & Three-Number Mixed',
   unit_2_1_3_step11: '[Review] Unit 3 Full Review',
 
   // 2-1 Unit 4: Measuring Length
@@ -173,6 +179,7 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_2_1_5_step03: 'Comparing Sorted Results (Most · Least)',
   unit_2_1_5_step04: 'Finding Totals & Missing Counts',
   unit_2_1_5_special: '[Special] Objective Rules & Missing Table Values',
+  unit_2_1_5_step06: '[Review] Classification Table Sums, Differences & Missing Values',
   unit_2_1_5_step05: '[Review] Unit 5 Classifying Full Unit',
 
   // 2-1 Unit 6: Introduction to Multiplication
@@ -202,6 +209,7 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   g2_s2_789: 'Times Tables · 7, 8 & 9 Group',
   g2_s2_2345: '[Review] Tables 2–5 Mixed',
   g2_s2_6789: '[Review] Tables 6–9 Mixed',
+  g2_s2_blank: '[Review] Missing-Factor (□) Times Tables Drill',
   g2_s2_all: '[Review] All Tables 2–9',
   unit_2_2_2_special: '[Special] Meaning of Multiplication',
   g2_s1_2_1: 'Table 2 · Front (×1–5)',
@@ -252,6 +260,7 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_2_2_4_special: '[Special] :50 Hour-Hand Trap, Base-60 & Elapsed Time',
   unit_2_2_4_step08: '[Review] Reading Clocks (5-Min · 1-Min · Before)',
   unit_2_2_4_step09: '[Review] Time Conversions & Elapsed Time',
+  unit_2_2_4_step11: '[Review] 24-Hour Day & Calendar Calculations',
   unit_2_2_4_step10: '[Review] Unit 4 Time Full Unit',
 
   // 2-2 Unit 5: Tables & Graphs

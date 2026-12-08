@@ -168,7 +168,13 @@ export const HaebolFamilyMenuMobile: React.FC<HaebolFamilyMenuMobileProps> = ({
                 {lang === 'ko' ? channel.name : channel.nameEn}
               </span>
               <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap">
-                {lang === 'ko' ? channel.subLabel : channel.subLabelEn}
+                {lang === 'ko'
+                  ? channel.subLabel
+                  : lang === 'vi'
+                  ? channel.subLabelVi
+                  : lang === 'bn'
+                  ? channel.subLabelBn
+                  : channel.subLabelEn}
               </span>
             </a>
           ))}

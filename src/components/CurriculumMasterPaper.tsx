@@ -5,20 +5,31 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   FileDown,
+  Image as ImageIcon,
+  Table2,
+  ClipboardCheck,
 } from 'lucide-react';
+import { domToCanvas } from 'modern-screenshot';
 import {
   ALL_STRANDS,
+  buildBlogUnitCatalogCopyText,
   buildMasterCurriculumCopyText,
   computeMasterCurriculumStats,
   CurriculumStrand,
   getMasterCurriculumBySemester,
   ResolvedMasterUnit,
 } from '../services/masterCurriculum';
+import {
+  buildTextbookLessonsCopyText,
+  TEXTBOOK_CURRICULUM_3_TO_6,
+  TextbookSemesterPlan,
+} from '../services/textbookCurriculum';
 import { exportElementToPdf } from '../services/pdfService';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
 
@@ -26,6 +37,7 @@ interface CurriculumMasterPaperProps {
   onJumpToUnit?: (gradeTerm: string, unitId: number) => void;
 }
 
+type PaperViewMode = 'status' | 'blog_catalog' | 'textbook_lessons';
 type StatusFilter = 'all' | 'built' | 'unbuilt';
 type StrandFilter = 'all' | CurriculumStrand;
 
@@ -101,14 +113,27 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
   onJumpToUnit,
 }) => {
   const paperRef = useRef<HTMLDivElement>(null);
+  const blogPaperRef = useRef<HTMLDivElement>(null);
+  const textbookPaperRef = useRef<HTMLDivElement>(null);
+  const [paperView, setPaperView] = useState<PaperViewMode>('status');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [strandFilter, setStrandFilter] = useState<StrandFilter>('all');
+  const [selectedTextbookTerm, setSelectedTextbookTerm] = useState<string>('3-1');
+  const [includeAuxLessons, setIncludeAuxLessons] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [copiedMode, setCopiedMode] = useState<'none' | 'summary' | 'full'>('none');
+  const [isExportingPng, setIsExportingPng] = useState(false);
+  const [copiedMode, setCopiedMode] = useState<
+    'none' | 'summary' | 'full' | 'blog' | 'textbook'
+  >('none');
   const [showStepDetails, setShowStepDetails] = useState(false);
 
   const semesters = useMemo(() => getMasterCurriculumBySemester(), []);
   const stats = useMemo(() => computeMasterCurriculumStats(semesters), [semesters]);
+
+  const activeTextbookSemesters = useMemo<TextbookSemesterPlan[]>(() => {
+    if (selectedTextbookTerm === 'all') return TEXTBOOK_CURRICULUM_3_TO_6;
+    return TEXTBOOK_CURRICULUM_3_TO_6.filter(s => s.gradeTerm === selectedTextbookTerm);
+  }, [selectedTextbookTerm]);
 
   const matchesFilter = (u: ResolvedMasterUnit): boolean => {
     if (statusFilter === 'built' && !u.isBuilt) return false;
@@ -119,8 +144,7 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
 
   const hasActiveFilter = statusFilter !== 'all' || strandFilter !== 'all';
 
-  const handleCopy = async (includeSteps: boolean) => {
-    const text = buildMasterCurriculumCopyText(includeSteps);
+  const copyTextToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -131,18 +155,46 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
       document.execCommand('copy');
       document.body.removeChild(ta);
     }
+  };
+
+  const handleCopy = async (includeSteps: boolean) => {
+    const text = buildMasterCurriculumCopyText(includeSteps);
+    await copyTextToClipboard(text);
     setCopiedMode(includeSteps ? 'full' : 'summary');
     setTimeout(() => setCopiedMode('none'), 2000);
   };
 
+  const handleCopyBlogCatalog = async () => {
+    const text = buildBlogUnitCatalogCopyText();
+    await copyTextToClipboard(text);
+    setCopiedMode('blog');
+    setTimeout(() => setCopiedMode('none'), 2000);
+  };
+
+  const handleCopyTextbookLessons = async () => {
+    const text = buildTextbookLessonsCopyText(selectedTextbookTerm, includeAuxLessons);
+    await copyTextToClipboard(text);
+    setCopiedMode('textbook');
+    setTimeout(() => setCopiedMode('none'), 2000);
+  };
+
   const handleDownloadPdf = async () => {
-    if (!paperRef.current || isExporting) return;
+    const targetEl =
+      paperView === 'blog_catalog'
+        ? blogPaperRef.current
+        : paperView === 'textbook_lessons'
+          ? textbookPaperRef.current
+          : paperRef.current;
+    if (!targetEl || isExporting) return;
     setIsExporting(true);
     try {
-      await exportElementToPdf(
-        paperRef.current,
-        '해볼수학_전학기_단원현황표_A4_1장.pdf'
-      );
+      const fileName =
+        paperView === 'blog_catalog'
+          ? '해볼수학_초등전학기_단원목차표_블로그용.pdf'
+          : paperView === 'textbook_lessons'
+            ? `해볼수학_교과서차시표_${selectedTextbookTerm}_천재한대희.pdf`
+            : '해볼수학_전학기_단원현황표_A4_1장.pdf';
+      await exportElementToPdf(targetEl, fileName);
     } catch (err) {
       console.error('Master paper PDF export failed:', err);
     } finally {
@@ -150,10 +202,467 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
     }
   };
 
+  const handleDownloadBlogPng = async () => {
+    const targetEl =
+      paperView === 'textbook_lessons' ? textbookPaperRef.current : blogPaperRef.current;
+    if (!targetEl || isExportingPng) return;
+    setIsExportingPng(true);
+    try {
+      const canvas = await domToCanvas(targetEl, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+      });
+      const link = document.createElement('a');
+      link.download =
+        paperView === 'textbook_lessons'
+          ? `해볼수학_교과서차시표_${selectedTextbookTerm}_천재한대희.png`
+          : '해볼수학_초등전학기_단원목차표_블로그용.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error('Blog PNG export failed:', err);
+    } finally {
+      setIsExportingPng(false);
+    }
+  };
+
   return (
     <div className="space-y-3.5 text-[#102340]">
-      {/* Top Toolbar: Filter + Copy + 1-Page A4 PDF */}
-      <section className="bg-white border border-[#D0DCEB] rounded-[6px] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Table Mode Switcher: Internal Master Status vs Blog Unit Catalog vs Textbook Lesson Table */}
+      <div className="max-w-[844px] mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex flex-wrap items-center p-1 rounded-[6px] bg-[#E6EEF8] border border-[#C6D5E8] gap-0.5">
+          <button
+            type="button"
+            onClick={() => setPaperView('status')}
+            className={`h-8.5 px-3 rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+              paperView === 'status'
+                ? 'bg-[#132B4F] text-white shadow-xs'
+                : 'text-[#3E5573] hover:bg-white/70'
+            }`}
+          >
+            <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>제작 현황표 (내부 관리)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaperView('blog_catalog')}
+            className={`h-8.5 px-3 rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+              paperView === 'blog_catalog'
+                ? 'bg-[#132B4F] text-white shadow-xs'
+                : 'text-[#3E5573] hover:bg-white/70'
+            }`}
+          >
+            <Table2 className="w-3.5 h-3.5 shrink-0" />
+            <span>블로그용 단원표 (학기·단원명만)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaperView('textbook_lessons')}
+            className={`h-8.5 px-3 rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+              paperView === 'textbook_lessons'
+                ? 'bg-[#132B4F] text-white shadow-xs'
+                : 'text-[#3E5573] hover:bg-white/70'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <span>교과서 차시표 (3~6학년 천재)</span>
+          </button>
+        </div>
+
+        {paperView === 'blog_catalog' && (
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyBlogCatalog}
+              className={`h-9 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                copiedMode === 'blog'
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[#132B4F]'
+              }`}
+            >
+              {copiedMode === 'blog' ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedMode === 'blog' ? '복사됨' : '텍스트 복사'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isExportingPng}
+              onClick={handleDownloadBlogPng}
+              className="h-9 px-3 rounded-[5px] border border-[#132B4F] bg-white hover:bg-[#EDF3FB] text-[#132B4F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>{isExportingPng ? '이미지 생성 중...' : '블로그용 PNG 저장'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isExporting}
+              onClick={handleDownloadPdf}
+              className="h-9 px-3.5 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>{isExporting ? 'PDF 생성 중...' : 'A4 1장 PDF 저장'}</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {paperView === 'blog_catalog' ? (
+        /* BLOG-READY CLEAN A4 TABLE: ONLY SEMESTER & UNIT TITLES (Zero internal status indicators) */
+        <div className="pt-1 pb-2 px-1 sm:px-2 max-w-[844px] mx-auto">
+          <ScaledA4Sheet baseWidth={794}>
+            <div
+              ref={blogPaperRef}
+              className="worksheet-page flex flex-col justify-between bg-white px-6 py-5 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] text-[#102340]"
+              style={{ minHeight: '1080px' }}
+            >
+              <div>
+                <header className="flex items-end justify-between pb-2.5 mb-3.5 border-b-[2px] border-[#132B4F]">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/assets/mandu-mascot.png"
+                      alt="해볼수학"
+                      draggable={false}
+                      className="w-7 h-7 object-contain shrink-0"
+                    />
+                    <div>
+                      <h1 className="text-[18px] font-black tracking-tight text-[#132B4F] leading-tight">
+                        초등 1~6학년 전 학기 수학 단원 목차표
+                      </h1>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#5A708D] tabular-nums whitespace-nowrap">
+                    1학년 1학기 ~ 6학년 2학기 · 전 12학기 {stats.totalUnits}단원
+                  </span>
+                </header>
+
+                {/* 2-Column × 6-Row Semester Matrix (1학기 | 2학기) — Only Semester + Unit Name */}
+                <div className="grid grid-cols-2 gap-x-3.5 gap-y-2.5">
+                  {semesters.map(sem => (
+                    <div
+                      key={sem.gradeTerm}
+                      className="border border-[#CBD8EA] rounded-[5px] overflow-hidden bg-white"
+                    >
+                      <div className="px-3 py-1.5 bg-[#F4F7FC] border-b border-[#D8E2F0] flex items-center justify-between">
+                        <span className="text-[12.5px] font-black text-[#132B4F] tracking-tight">
+                          {sem.label}
+                        </span>
+                        <span className="text-[10.5px] font-bold text-[#64748B] tabular-nums">
+                          {sem.gradeTerm}
+                        </span>
+                      </div>
+                      <ol className="divide-y divide-[#F1F5F9]">
+                        {sem.units.map(u => (
+                          <li
+                            key={`${sem.gradeTerm}-${u.unitId}`}
+                            className="px-3 py-[4.5px] flex items-baseline gap-1.5 text-[11.5px] leading-snug text-[#102340]"
+                          >
+                            <span className="font-extrabold text-[#1E3F70] tabular-nums shrink-0 w-3.5">
+                              {u.unitId}.
+                            </span>
+                            <span className="font-semibold truncate">{u.title}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <footer className="mt-3 pt-2 border-t border-[#D8E2F0] flex items-center justify-between text-[10px] text-[#64748B]">
+                <span>초등 1~6학년 수학 전 학기 단원 안내</span>
+                <span className="font-semibold text-[#3E5573]">해볼수학 · math.haebol.com</span>
+              </footer>
+            </div>
+          </ScaledA4Sheet>
+        </div>
+      ) : paperView === 'textbook_lessons' ? (
+        /* VERIFIED 2022 REVISION CHEONJAE (HAN DAE-HEE) GRADES 3-6 TEXTBOOK LESSON TABLE */
+        <div className="max-w-[844px] mx-auto space-y-3">
+          {/* Controls Bar: Semester Selector + Auxiliary Toggle + Copy/PNG/PDF */}
+          <section className="bg-white border border-[#D0DCEB] rounded-[6px] p-3 sm:p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {TEXTBOOK_CURRICULUM_3_TO_6.map(sem => (
+                  <button
+                    key={sem.gradeTerm}
+                    type="button"
+                    onClick={() => setSelectedTextbookTerm(sem.gradeTerm)}
+                    className={`h-8 px-2.5 rounded-[4px] border text-xs font-bold tabular-nums cursor-pointer transition-colors whitespace-nowrap ${
+                      selectedTextbookTerm === sem.gradeTerm
+                        ? 'bg-[#132B4F] border-[#132B4F] text-white'
+                        : 'bg-[#F8FAFD] border-[#CBD8EA] text-[#3E5573] hover:bg-[#EDF3FB]'
+                    }`}
+                  >
+                    {sem.gradeTerm}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSelectedTextbookTerm('all')}
+                  className={`h-8 px-2.5 rounded-[4px] border text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                    selectedTextbookTerm === 'all'
+                      ? 'bg-[#132B4F] border-[#132B4F] text-white'
+                      : 'bg-[#F8FAFD] border-[#CBD8EA] text-[#3E5573] hover:bg-[#EDF3FB]'
+                  }`}
+                >
+                  3~6학년 전체
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopyTextbookLessons}
+                  className={`h-8.5 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                    copiedMode === 'textbook'
+                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                      : 'border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[#132B4F]'
+                  }`}
+                >
+                  {copiedMode === 'textbook' ? (
+                    <Check className="w-3.5 h-3.5" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {copiedMode === 'textbook'
+                      ? '복사됨'
+                      : selectedTextbookTerm === 'all'
+                        ? '3~6학년 전체 복사'
+                        : `${selectedTextbookTerm} 텍스트 복사`}
+                  </span>
+                </button>
+
+                {selectedTextbookTerm !== 'all' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={isExportingPng}
+                      onClick={handleDownloadBlogPng}
+                      className="h-8.5 px-3 rounded-[5px] border border-[#132B4F] bg-white hover:bg-[#EDF3FB] text-[#132B4F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <span>{isExportingPng ? '생성 중...' : 'PNG 저장'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isExporting}
+                      onClick={handleDownloadPdf}
+                      className="h-8.5 px-3 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                      <span>{isExporting ? '생성 중...' : 'PDF 저장'}</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E6EEF8] text-[11px] text-[#5A708D]">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-[#334155]">
+                <input
+                  type="checkbox"
+                  checked={includeAuxLessons}
+                  onChange={e => setIncludeAuxLessons(e.target.checked)}
+                  className="w-3.5 h-3.5 rounded accent-[#132B4F] cursor-pointer"
+                />
+                <span>도입·놀이·세상·마무리 차시 포함</span>
+              </label>
+              <span className="font-medium">
+                2022 개정 천재교육(한대희) 지도 계획 원문 기준 · 1~2학년(국정)은 자료 확인 후 추가 예정
+              </span>
+            </div>
+          </section>
+
+          {selectedTextbookTerm !== 'all' && activeTextbookSemesters[0] ? (
+            /* SINGLE-SEMESTER CLEAN A4 SHEET FOR BLOG PNG / PDF EXPORT */
+            <div className="pt-1 pb-2 px-1 sm:px-2">
+              <ScaledA4Sheet baseWidth={794}>
+                <div
+                  ref={textbookPaperRef}
+                  className="worksheet-page flex flex-col justify-between bg-white px-5 py-4 rounded-[4px] shadow-[0_2px_12px_rgba(19,43,79,0.07)] border border-[#D0DCEB] text-[#102340]"
+                  style={{ minHeight: '1080px' }}
+                >
+                  <div>
+                    <header className="flex items-end justify-between pb-2 mb-3 border-b-[2px] border-[#132B4F]">
+                      <div className="flex items-center gap-2">
+                        <img
+                          src="/assets/mandu-mascot.png"
+                          alt="해볼수학"
+                          draggable={false}
+                          className="w-6.5 h-6.5 object-contain shrink-0"
+                        />
+                        <div>
+                          <h1 className="text-[16.5px] font-black tracking-tight text-[#132B4F] leading-tight">
+                            초등 {activeTextbookSemesters[0].label} 수학 교과서 상세 차시표
+                          </h1>
+                        </div>
+                      </div>
+                      <span className="text-[10.5px] font-bold text-[#5A708D] whitespace-nowrap">
+                        {activeTextbookSemesters[0].curriculumRevision} ·{' '}
+                        {activeTextbookSemesters[0].publisher} 지도 계획 기준
+                      </span>
+                    </header>
+
+                    <div className="space-y-2">
+                      {activeTextbookSemesters[0].units.map(unit => {
+                        const visibleLessons = includeAuxLessons
+                          ? unit.lessons
+                          : unit.lessons.filter(l => !l.isAuxiliary);
+                        return (
+                          <div
+                            key={unit.unitId}
+                            className="border border-[#CBD8EA] rounded-[5px] overflow-hidden bg-white"
+                          >
+                            <div className="px-3 py-1 bg-[#F4F7FC] border-b border-[#D8E2F0] flex items-center justify-between gap-2">
+                              <span className="text-[12px] font-black text-[#132B4F]">
+                                {unit.unitId}. {unit.title}
+                              </span>
+                              <span className="text-[10px] font-bold text-[#5A708D] tabular-nums">
+                                총 {unit.totalPeriods}차시
+                              </span>
+                            </div>
+                            <table className="w-full border-collapse text-[10.8px]">
+                              <colgroup>
+                                <col style={{ width: '56px' }} />
+                                <col />
+                              </colgroup>
+                              <tbody className="divide-y divide-[#F1F5F9]">
+                                {visibleLessons.map((lesson, idx) => (
+                                  <tr
+                                    key={`${unit.unitId}-${idx}`}
+                                    className={lesson.isAuxiliary ? 'bg-[#FAFBFD] text-[#64748B]' : ''}
+                                  >
+                                    <td className="px-2 py-[3.5px] text-center font-bold text-[#475569] tabular-nums border-r border-[#F1F5F9] whitespace-nowrap">
+                                      {lesson.period}
+                                    </td>
+                                    <td className="px-2.5 py-[3.5px] leading-snug">
+                                      <span
+                                        className={
+                                          lesson.isAuxiliary
+                                            ? 'font-medium text-[#64748B]'
+                                            : 'font-bold text-[#102340]'
+                                        }
+                                      >
+                                        {lesson.title}
+                                      </span>
+                                      {lesson.objectiveNote && (
+                                        <span className="ml-1.5 text-[10px] font-semibold text-[#1D4ED8]">
+                                          — {lesson.objectiveNote}
+                                        </span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                            {unit.unitObjectiveSummary && (
+                              <div className="px-2.5 py-1 bg-[#F8FAFD] border-t border-[#E2EAF4] text-[9.5px] font-medium text-[#475569]">
+                                ※ {unit.unitObjectiveSummary}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <footer className="mt-2.5 pt-1.5 border-t border-[#D8E2F0] flex items-center justify-between text-[9.5px] text-[#64748B]">
+                    <span>
+                      ※ 보조 설명은 지도 계획표의 단원 학습 목표와 1:1 확인된 내용만 표기했습니다.
+                    </span>
+                    <span className="font-semibold text-[#3E5573]">해볼수학 · math.haebol.com</span>
+                  </footer>
+                </div>
+              </ScaledA4Sheet>
+            </div>
+          ) : (
+            /* ALL 3~6 SEMESTERS CONTINUOUS VIEW */
+            <div className="space-y-4">
+              {activeTextbookSemesters.map(sem => (
+                <section
+                  key={sem.gradeTerm}
+                  className="bg-white border border-[#D0DCEB] rounded-[6px] overflow-hidden"
+                >
+                  <div className="px-4 py-2.5 bg-[#132B4F] text-white flex items-center justify-between">
+                    <h2 className="text-sm font-black tracking-tight">
+                      {sem.label} ({sem.gradeTerm})
+                    </h2>
+                    <span className="text-[11px] font-semibold text-[#C6D5E8]">
+                      {sem.curriculumRevision} · {sem.publisher}
+                    </span>
+                  </div>
+                  <div className="p-3.5 grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {sem.units.map(unit => {
+                      const visibleLessons = includeAuxLessons
+                        ? unit.lessons
+                        : unit.lessons.filter(l => !l.isAuxiliary);
+                      return (
+                        <div
+                          key={unit.unitId}
+                          className="border border-[#DCE6F4] rounded-[5px] overflow-hidden bg-white"
+                        >
+                          <div className="px-3 py-1.5 bg-[#F4F7FC] border-b border-[#E2EAF4] flex items-center justify-between">
+                            <span className="text-xs font-extrabold text-[#132B4F]">
+                              {unit.unitId}. {unit.title}
+                            </span>
+                            <span className="text-[10px] font-bold text-[#64748B] tabular-nums">
+                              총 {unit.totalPeriods}차시
+                            </span>
+                          </div>
+                          <ul className="divide-y divide-[#F1F5F9] text-[11.5px]">
+                            {visibleLessons.map((lesson, idx) => (
+                              <li
+                                key={`${sem.gradeTerm}-${unit.unitId}-${idx}`}
+                                className={`px-3 py-1.5 flex items-baseline gap-2 leading-snug ${
+                                  lesson.isAuxiliary ? 'bg-[#FAFBFD] text-[#64748B]' : ''
+                                }`}
+                              >
+                                <span className="text-[10.5px] font-bold text-[#64748B] tabular-nums shrink-0 w-11">
+                                  {lesson.period}
+                                </span>
+                                <div className="min-w-0">
+                                  <span
+                                    className={
+                                      lesson.isAuxiliary
+                                        ? 'font-medium text-[#64748B]'
+                                        : 'font-bold text-[#102340]'
+                                    }
+                                  >
+                                    {lesson.title}
+                                  </span>
+                                  {lesson.objectiveNote && (
+                                    <span className="block text-[10.5px] font-semibold text-[#1D4ED8] mt-0.5">
+                                      — {lesson.objectiveNote}
+                                    </span>
+                                  )}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                          {unit.unitObjectiveSummary && (
+                            <div className="px-3 py-1.5 bg-[#F8FAFD] border-t border-[#E2EAF4] text-[10px] text-[#475569]">
+                              ※ {unit.unitObjectiveSummary}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Top Toolbar: Filter + Copy + 1-Page A4 PDF */}
+          <section className="bg-white border border-[#D0DCEB] rounded-[6px] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Status Filter */}
           <div className="inline-flex items-center rounded-[5px] border border-[#CBD8EA] bg-[#F8FAFD] p-0.5">
@@ -314,8 +823,7 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                 <div className="text-[#475569] font-semibold tabular-nums">
                   <span className="font-extrabold text-[#132B4F]">개</span>(개념 {stats.conceptCount}/{stats.totalUnits}) ·{' '}
                   <span className="font-extrabold text-[#132B4F]">영</span>(영문 {stats.englishCount}/{stats.totalUnits}) ·{' '}
-                  <span className="font-extrabold text-[#0F766E]">방</span>(방학 {stats.vacationBookCount}/{stats.totalSemesters}) ·{' '}
-                  <span className="font-extrabold text-[#0F766E]">총</span>(총정리 {stats.summarySheetCount}/{stats.totalSemesters})
+                  <span className="font-extrabold text-[#0F766E]">방</span>(방학 {stats.vacationBookCount}/{stats.totalSemesters})
                 </div>
               </div>
 
@@ -333,11 +841,10 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                         <col style={{ width: '22px' }} />
                         <col style={{ width: '22px' }} />
                         <col style={{ width: '22px' }} />
-                        <col style={{ width: '22px' }} />
-                        <col style={{ width: '22px' }} />
+                        <col style={{ width: '24px' }} />
                       </colgroup>
 
-                      {/* Semester Header + Aligned Column Labels (계 | 차 | 개 | 영 | 방 | 총) */}
+                      {/* Semester Header + Aligned Column Labels (계 | 차 | 개 | 영 | 방) */}
                       <thead>
                         <tr className="bg-[#F4F7FC] border-b border-[#D8E2F0]">
                           <th
@@ -395,17 +902,10 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                           >
                             방
                           </th>
-                          <th
-                            scope="col"
-                            title="총정리표 (학기별 자동 점검)"
-                            className="py-1 text-center text-[9px] font-extrabold text-[#0F766E] border-l border-[#E2EAF4] bg-[#EDF7F6]"
-                          >
-                            총
-                          </th>
                         </tr>
                       </thead>
 
-                      {/* Unit Rows + Semester-Spanning Checkboxes for 방 & 총 */}
+                      {/* Unit Rows + Semester-Spanning Checkbox for 방 */}
                       <tbody>
                         {sem.units.map((u, idx) => {
                           const matched = matchesFilter(u);
@@ -515,20 +1015,6 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                                   />
                                 </td>
                               )}
-
-                              {/* 총: Semester-Level Summary Sheet Status (Merged Across Semester) */}
-                              {idx === 0 && (
-                                <td
-                                  rowSpan={sem.units.length}
-                                  className="text-center align-middle border-l border-[#E2EAF4] bg-[#F8FCFB]"
-                                >
-                                  <StatusCheckBox
-                                    checked={sem.hasSummarySheet}
-                                    label={`${sem.label} 총정리표`}
-                                    accent="teal"
-                                  />
-                                </td>
-                              )}
                             </tr>
                           );
                         })}
@@ -542,7 +1028,7 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
             {/* Paper Footer */}
             <footer className="mt-2 pt-1.5 border-t border-[#D8E2F0] flex items-center justify-between text-[9.5px] text-[#64748B]">
               <span>
-                전체 {stats.totalUnits}단원 중 {stats.builtUnits}단원 완료 ({Math.round((stats.builtUnits / stats.totalUnits) * 100)}%) · 개념한장 {stats.conceptCount} · 영문판 {stats.englishCount} · 방학책 {stats.vacationBookCount}/{stats.totalSemesters} · 총정리표 {stats.summarySheetCount}/{stats.totalSemesters}
+                전체 {stats.totalUnits}단원 중 {stats.builtUnits}단원 완료 ({Math.round((stats.builtUnits / stats.totalUnits) * 100)}%) · 개념한장 {stats.conceptCount} · 영문판 {stats.englishCount} · 방학책 {stats.vacationBookCount}/{stats.totalSemesters}
               </span>
               <span>© 해볼수학 (math.haebol.com)</span>
             </footer>
@@ -624,6 +1110,8 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 };

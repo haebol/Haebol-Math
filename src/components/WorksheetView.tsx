@@ -212,7 +212,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   includeAnswerQr = true,
   onOpenAnswerQr,
 }) => {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
 
   const showPilotAnswerQr =
@@ -284,16 +284,12 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   ].includes(matchedUnitKey);
   const unitShortLabel =
     matchedUnit && matchedMeta
-      ? lang === 'ko'
-        ? matchedUnit.shortName
-        : getLocalizedUnitShortName(matchedMeta.gradeTerm, matchedUnit.id, matchedUnit.shortName, 'en')
+      ? getLocalizedUnitShortName(matchedMeta.gradeTerm, matchedUnit.id, matchedUnit.shortName, lang)
       : '';
   const gradeTermLabel = matchedMeta
-    ? (() => {
-        const [g, t] = matchedMeta.gradeTerm.split('-');
-        if (!g || !t) return matchedMeta.gradeTerm;
-        return lang === 'ko' ? `${g}학년 ${t}학기` : `G${g}·T${t}`;
-      })()
+    ? lang === 'ko'
+      ? t.gradeLabelFull(matchedMeta.gradeTerm)
+      : t.gradeLabelShort(matchedMeta.gradeTerm)
     : '';
   const targetPresetIdx =
     matchedMeta?.gradeTerm === '2-2' && matchedUnit?.id === 2
@@ -353,13 +349,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   );
 
   const defaultModeBrand =
-    lang === 'ko'
-      ? worksheetMode === 'drill'
-        ? '해볼수학 반복연산'
-        : '해볼수학 누적연산'
-      : worksheetMode === 'drill'
-      ? 'Haebol Drill'
-      : 'Haebol Cumulative';
+    worksheetMode === 'drill' ? t.worksheetBrandDrill : t.worksheetBrandCumulative;
   const brandSheetPrefix = headerConfig.customBrandName.trim() || defaultModeBrand;
   const autoDateStr = headerConfig.dateMode === 'auto' ? formatTodayCompactDate() : '';
 
@@ -406,7 +396,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
               )}
               {isAnswerPrintPage && (
                 <span className="ml-1.5 text-[#1D4ED8] font-extrabold">
-                  {lang === 'ko' ? '(정답지)' : '(Answer Key)'}
+                  {t.worksheetAnswerKeyTag}
                 </span>
               )}
             </div>
@@ -419,11 +409,17 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                   {customHeaderRight}
                 </span>
                 <span className="inline-flex items-center text-[#3E5573]">
-                  <span>날짜 (</span>
-                  <span className="inline-block w-[30px]">&nbsp;</span>
-                  <span>월</span>
-                  <span className="inline-block w-[30px]">&nbsp;</span>
-                  <span>일)</span>
+                  {lang === 'ko' ? (
+                    <>
+                      <span>날짜 (</span>
+                      <span className="inline-block w-[30px]">&nbsp;</span>
+                      <span>월</span>
+                      <span className="inline-block w-[30px]">&nbsp;</span>
+                      <span>일)</span>
+                    </>
+                  ) : (
+                    <span>{t.vacationDateLine}</span>
+                  )}
                 </span>
               </>
             ) : (
@@ -434,7 +430,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                   </span>
                 )}
                 <span className="inline-flex items-center">
-                  <span>{lang === 'ko' ? '이름 (' : 'Name ('}</span>
+                  <span>{t.worksheetNameLabel} (</span>
                   <span
                     className={`inline-block ${
                       pilotAnswerQr
@@ -474,7 +470,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                     onOpenAnswerQr(buildDecodedQrAnswerKey(target.id, problems));
                   }
                 }}
-                title="정답 확인 QR코드 (클릭해서 미리보기 · 인쇄 후 스캔)"
+                title={t.qrBadgeTitle}
                 className={`answer-qr-badge inline-flex items-center gap-1 pl-1 pr-0.5 py-0.5 rounded-[4px] border border-[#CBD8EA] bg-white shrink-0 ${
                   !isPrintStaging && onOpenAnswerQr
                     ? 'cursor-pointer hover:border-[#132B4F] transition-colors'
@@ -482,14 +478,14 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                 }`}
               >
                 <span className="flex flex-col items-center justify-center text-[8px] print:text-[6.5px] font-extrabold text-[#3E5573] leading-[1.08] select-none">
-                  <span>정</span>
-                  <span>답</span>
+                  <span>{t.qrBadgeTop}</span>
+                  <span>{t.qrBadgeBottom}</span>
                 </span>
                 <svg
                   viewBox={`0 0 ${pilotAnswerQr.svg.viewBoxSize} ${pilotAnswerQr.svg.viewBoxSize}`}
                   className="w-[34px] h-[34px] print:w-[10mm] print:h-[10mm] block shrink-0"
                   role="img"
-                  aria-label="정답 확인 QR코드"
+                  aria-label={t.qrBadgeAria}
                   shapeRendering="crispEdges"
                 >
                   <rect
@@ -663,7 +659,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
         <div className="teacher-answer-strip mt-2 pt-1.5 print:mt-1 print:pt-1 border-t border-dotted border-[#B6C7DE] text-[9.5px] print:text-[8px] leading-tight text-[#3E5573]">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="font-semibold text-[#132B4F] shrink-0">
-              {lang === 'ko' ? '[정답]' : '[Answers]'}
+              {t.worksheetAnswerStripTag}
             </span>
             {problems.map(prob => (
               <span key={prob.id} className="inline-flex items-center gap-0.5 whitespace-nowrap">
@@ -684,7 +680,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
         ) : (
           <span />
         )}
-        <span>© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산</span>
+        <span>{t.worksheetFooterBrand}</span>
       </footer>
     </div>
   );

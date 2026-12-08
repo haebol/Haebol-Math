@@ -8,16 +8,13 @@ import { getUnitConceptSheet } from './conceptSheets';
 import { isPublicUnitOpen } from './adminConfig';
 import { hasEnglishUnitTranslation } from './i18n';
 import { getDefaultVacationStepIds } from './vacationBundle';
-import { BUILT_SEMESTER_SUMMARY_IDS } from './semesterSummary';
 
 export type CurriculumStrand = '연산' | '도형' | '측정' | '기타';
 
 /**
- * 학기별 총정리표(총) 제작 완료 레지스트리 (1-1 ~ 6-2 전 12학기 완비).
+ * 학기별 총정리표(총) 제작 완료 레지스트리 (현재 보류 — 동기화 해제).
  */
-export const BUILT_SEMESTER_SUMMARY_SHEETS: ReadonlySet<string> = new Set<string>(
-  BUILT_SEMESTER_SUMMARY_IDS
-);
+export const BUILT_SEMESTER_SUMMARY_SHEETS: ReadonlySet<string> = new Set<string>();
 
 export interface MasterUnitBlueprint {
   gradeTerm: string;
@@ -258,13 +255,13 @@ export function buildMasterCurriculumCopyText(includeStepDetails: boolean): stri
   const lines: string[] = [
     `[해볼수학 초등 1~6학년 전 학기 단원·차시 현황표]`,
     `전체 ${stats.totalUnits}단원 | 제작 완료 ${stats.builtUnits}단원 (✓) | 미제작 ${stats.unbuiltUnits}단원 | 누적 ${stats.totalSteps}차시`,
-    `제작 점검: 개념한장(개) ${stats.conceptCount}/${stats.totalUnits} · 영문판(영) ${stats.englishCount}/${stats.totalUnits} · 방학책(방) ${stats.vacationBookCount}/${stats.totalSemesters} · 총정리표(총) ${stats.summarySheetCount}/${stats.totalSemesters}`,
+    `제작 점검: 개념한장(개) ${stats.conceptCount}/${stats.totalUnits} · 영문판(영) ${stats.englishCount}/${stats.totalUnits} · 방학책(방) ${stats.vacationBookCount}/${stats.totalSemesters}`,
     `계통별 완료: 연산 ${stats.byStrand['연산'].built}/${stats.byStrand['연산'].total} · 도형 ${stats.byStrand['도형'].built}/${stats.byStrand['도형'].total} · 측정 ${stats.byStrand['측정'].built}/${stats.byStrand['측정'].total} · 기타 ${stats.byStrand['기타'].built}/${stats.byStrand['기타'].total}`,
     '',
   ];
 
   for (const sem of semesters) {
-    const semFlags = `방${sem.hasVacationBook ? '✓' : '□'} 총${sem.hasSummarySheet ? '✓' : '□'}`;
+    const semFlags = `방${sem.hasVacationBook ? '✓' : '□'}`;
     lines.push(`■ ${sem.label} (${sem.gradeTerm}) — ${sem.builtCount}/${sem.totalCount}단원 [${semFlags}]`);
     for (const u of sem.units) {
       const mark = u.isBuilt ? '[✓]' : '[ ]';
@@ -276,6 +273,27 @@ export function buildMasterCurriculumCopyText(includeStepDetails: boolean): stri
           lines.push(`      - ${idx + 1}차시: ${st}`);
         });
       }
+    }
+    lines.push('');
+  }
+
+  return lines.join('\n').trim();
+}
+
+/**
+ * 블로그 게시용 깔끔한 학기·단원명 전용 목차 텍스트 생성 (내부 제작 현황·기호 제외)
+ */
+export function buildBlogUnitCatalogCopyText(): string {
+  const semesters = getMasterCurriculumBySemester();
+  const lines: string[] = [
+    '[초등 1~6학년 전 학기 수학 단원 목차]',
+    '',
+  ];
+
+  for (const sem of semesters) {
+    lines.push(`■ ${sem.label}`);
+    for (const u of sem.units) {
+      lines.push(`${u.unitId}. ${u.title}`);
     }
     lines.push('');
   }

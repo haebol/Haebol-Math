@@ -207,7 +207,7 @@ const COMPREHENSIVE_START_RULES: ReadonlyArray<readonly [string, number, number?
   ['unit_2_2_3_step', 7, 2203],
   ['unit_2_2_4_step', 8, 2204],
   ['unit_4_1_2_step', 7, 4102],
-  ['unit_4_1_3_step', 8, 4103],
+  ['unit_4_1_3_step', 15, 4103],
   ['unit1_4_2_step', 10, 4201],
   ['unit3_4_2_step', 10, 4203],
   ['unit_5_1_1_step', 7, 5101],
@@ -217,12 +217,12 @@ const COMPREHENSIVE_START_RULES: ReadonlyArray<readonly [string, number, number?
   ['unit_5_1_6_step', 7, 5106],
   ['unit_5_2_1_step', 7, 5201],
   ['unit_5_2_2_step', 7, 5202],
-  ['unit_5_2_4_step', 7, 5204],
+  ['unit_5_2_4_step', 10, 5204],
   ['unit_6_1_1_step', 6, 6101],
-  ['unit_6_1_3_step', 7, 6103],
+  ['unit_6_1_3_step', 11, 6103],
   ['unit_6_1_6_step', 7, 6106],
   ['unit_6_2_1_step', 7, 6201],
-  ['unit_6_2_2_step', 7, 6202],
+  ['unit_6_2_2_step', 11, 6202],
   ['unit_6_2_5_step', 7, 6205],
   ['unit_1_1_1_step', 6, 1101],
   ['unit_1_1_2_step', 5, 1102],
@@ -1665,12 +1665,19 @@ export function generateFocusedDrillProblems(target: TargetAnalysis): Problem[] 
   const is413MulStep =
     target.id === 'unit_4_1_3_step01' ||
     target.id === 'unit_4_1_3_step02' ||
-    target.id === 'unit_4_1_3_step03';
-  const is413DivStep =
+    target.id === 'unit_4_1_3_step03' ||
     target.id === 'unit_4_1_3_step04' ||
-    target.id === 'unit_4_1_3_step05' ||
+    target.id === 'unit_4_1_3_step05';
+  const is413DivStep =
     target.id === 'unit_4_1_3_step06' ||
-    target.id === 'unit_4_1_3_step07';
+    target.id === 'unit_4_1_3_step07' ||
+    target.id === 'unit_4_1_3_step08' ||
+    target.id === 'unit_4_1_3_step09' ||
+    target.id === 'unit_4_1_3_step10' ||
+    target.id === 'unit_4_1_3_step11' ||
+    target.id === 'unit_4_1_3_step12' ||
+    target.id === 'unit_4_1_3_step13' ||
+    target.id === 'unit_4_1_3_step14';
 
   const is223CompoundStep =
     target.id === 'unit_2_2_3_step04' ||

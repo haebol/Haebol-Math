@@ -36,7 +36,9 @@ export interface VacationSheetHeaderMeta {
   pageNumberLabel: string;
 }
 
-const VACATION_STORAGE_PREFIX = 'hb_vacation_bundle_v5_';
+const VACATION_STORAGE_PREFIX = 'hb_vacation_bundle_v7_';
+const LEGACY_V6_STORAGE_PREFIX = 'hb_vacation_bundle_v6_';
+const LEGACY_V5_STORAGE_PREFIX = 'hb_vacation_bundle_v5_';
 const LEGACY_V4_STORAGE_PREFIX = 'hb_vacation_bundle_v4_';
 const LEGACY_V3_STORAGE_PREFIX = 'hb_vacation_bundle_v3_';
 const LEGACY_V2_STORAGE_PREFIX = 'hb_vacation_bundle_v2_';
@@ -89,6 +91,19 @@ export const EXCLUDED_NON_ARITHMETIC_UNITS: Record<string, number[]> = {
   '6-2': [3, 6],
 };
 
+/**
+ * Specific arithmetic-heavy `[종합]` steps extracted from otherwise excluded units
+ * (e.g., 5-2 Unit 6 '평균과 가능성' excludes 가능성 but includes '[종합] 평균 구하기와 활용').
+ */
+export const EXTRA_INCLUDED_VACATION_STEP_IDS: Record<string, string[]> = {
+  '2-1': ['unit_2_1_5_step06'],
+  '4-1': ['unit_4_1_5_step06', 'unit_4_1_6_step07'],
+  '4-2': ['unit_4_2_2_step07', 'unit_4_2_6_step07'],
+  '5-2': ['unit_5_2_5_step07', 'unit_5_2_6_step06'],
+  '6-1': ['unit_6_1_2_step09', 'unit_6_1_5_step06'],
+  '6-2': ['unit_6_2_6_step09'],
+};
+
 export function isNonArithmeticUnit(gradeTerm: string, unitId: number): boolean {
   const excluded = EXCLUDED_NON_ARITHMETIC_UNITS[gradeTerm] || [];
   return excluded.includes(unitId);
@@ -126,17 +141,26 @@ export function saveSelectedVacationGradeTerm(gradeTerm: string): void {
 
 /**
  * Default auto-selection rule for every grade-term (1-1 through 6-2):
- * 1. Exclude non-arithmetic units (e.g., 3-1 평면도형, 3-2 원·그림그래프).
+ * 1. Exclude non-arithmetic units (e.g., 3-1 평면도형, 3-2 원·그림그래프),
+ *    except explicitly extracted arithmetic `[종합]` steps in EXTRA_INCLUDED_VACATION_STEP_IDS.
  * 2. From each remaining unit's cumulative steps, pick all `[종합]` worksheets
  *    EXCEPT the final unit-wide `[종합]` worksheet.
  *    (If a unit has only one `[종합]` worksheet, include that single sheet so the unit is represented.)
  */
 export function getDefaultVacationStepIds(gradeTerm: string): string[] {
   const units = getUnitsForGrade(gradeTerm, 'cumulative');
+  const extraSet = new Set(EXTRA_INCLUDED_VACATION_STEP_IDS[gradeTerm] || []);
   const ids: string[] = [];
 
   for (const unit of units) {
-    if (isNonArithmeticUnit(gradeTerm, unit.id)) continue;
+    if (isNonArithmeticUnit(gradeTerm, unit.id)) {
+      for (const step of unit.steps) {
+        if (extraSet.has(step.id)) {
+          ids.push(step.id);
+        }
+      }
+      continue;
+    }
     const compSteps = unit.steps.filter(s => s.title.includes('[종합]'));
     const midComprehensive = compSteps.length > 1 ? compSteps.slice(0, -1) : compSteps;
     for (const step of midComprehensive) {
@@ -166,20 +190,26 @@ export function getDefaultVacationBundleConfig(gradeTerm: string): VacationBundl
 export function loadVacationBundleConfig(gradeTerm: string): VacationBundleConfig {
   const defaults = getDefaultVacationBundleConfig(gradeTerm);
   try {
-    const rawV5 = localStorage.getItem(`${VACATION_STORAGE_PREFIX}${gradeTerm}`);
-    const rawV4 = !rawV5
+    const rawV7 = localStorage.getItem(`${VACATION_STORAGE_PREFIX}${gradeTerm}`);
+    const rawV6 = !rawV7
+      ? localStorage.getItem(`${LEGACY_V6_STORAGE_PREFIX}${gradeTerm}`)
+      : null;
+    const rawV5 = !rawV7 && !rawV6
+      ? localStorage.getItem(`${LEGACY_V5_STORAGE_PREFIX}${gradeTerm}`)
+      : null;
+    const rawV4 = !rawV7 && !rawV6 && !rawV5
       ? localStorage.getItem(`${LEGACY_V4_STORAGE_PREFIX}${gradeTerm}`)
       : null;
-    const rawV3 = !rawV5 && !rawV4
+    const rawV3 = !rawV7 && !rawV6 && !rawV5 && !rawV4
       ? localStorage.getItem(`${LEGACY_V3_STORAGE_PREFIX}${gradeTerm}`)
       : null;
-    const rawV2 = !rawV5 && !rawV4 && !rawV3
+    const rawV2 = !rawV7 && !rawV6 && !rawV5 && !rawV4 && !rawV3
       ? localStorage.getItem(`${LEGACY_V2_STORAGE_PREFIX}${gradeTerm}`)
       : null;
-    const rawLegacy = !rawV5 && !rawV4 && !rawV3 && !rawV2
+    const rawLegacy = !rawV7 && !rawV6 && !rawV5 && !rawV4 && !rawV3 && !rawV2
       ? localStorage.getItem(`${LEGACY_VACATION_STORAGE_PREFIX}${gradeTerm}`)
       : null;
-    const raw = rawV5 || rawV4 || rawV3 || rawV2 || rawLegacy;
+    const raw = rawV7 || rawV6 || rawV5 || rawV4 || rawV3 || rawV2 || rawLegacy;
     if (!raw) return defaults;
 
     const parsed = JSON.parse(raw) as Partial<VacationBundleConfig>;
@@ -187,16 +217,47 @@ export function loadVacationBundleConfig(gradeTerm: string): VacationBundleConfi
     const allOrder = allUnits.flatMap(u => u.steps.map(s => s.id));
     const validIds = new Set(allOrder);
 
-    // v5 업그레이드: 2·3순위 13개 단원(1·2학년 수 감각, 3-1 나눗셈, 4-2 소수 등)에 새로 추가된
-    // 소주제 중간 [종합] 차시가 기존 저장값에 가려지지 않도록 v5 미만에서 마이그레이션 시 기본 선택 목록 갱신 (표지 설정 유지)
-    const isV5 = Boolean(rawV5);
-    const hasCoverV3 = Boolean(rawV5 || rawV4 || rawV3);
+    const isV7 = Boolean(rawV7);
+    const hasCoverV3 = Boolean(rawV7 || rawV6 || rawV5 || rawV4 || rawV3);
 
-    const filteredIds = isV5 && Array.isArray(parsed.selectedStepIds)
-      ? parsed.selectedStepIds.filter(
-          (id): id is string => typeof id === 'string' && validIds.has(id)
-        )
-      : defaults.selectedStepIds;
+    let filteredIds: string[];
+    if (isV7 && Array.isArray(parsed.selectedStepIds)) {
+      filteredIds = parsed.selectedStepIds.filter(
+        (id): id is string => typeof id === 'string' && validIds.has(id)
+      );
+      // 4-1 3단원 18차시 개편 마이그레이션: 구 [종합] ID(step08/09/11/12)가 저장된 경우 신 [종합](step15/16)으로 치환
+      if (gradeTerm === '4-1') {
+        const legacy413Ids = new Set([
+          'unit_4_1_3_step08',
+          'unit_4_1_3_step09',
+          'unit_4_1_3_step11',
+          'unit_4_1_3_step12',
+        ]);
+        const hasLegacy = filteredIds.some(id => legacy413Ids.has(id));
+        const hasNewComp =
+          filteredIds.includes('unit_4_1_3_step15') ||
+          filteredIds.includes('unit_4_1_3_step16') ||
+          filteredIds.includes('unit_4_1_3_step17');
+        if (hasLegacy && !hasNewComp) {
+          let inserted = false;
+          const migrated: string[] = [];
+          for (const id of filteredIds) {
+            if (legacy413Ids.has(id)) {
+              if (!inserted) {
+                migrated.push('unit_4_1_3_step15', 'unit_4_1_3_step16');
+                inserted = true;
+              }
+            } else {
+              migrated.push(id);
+            }
+          }
+          filteredIds = migrated;
+        }
+      }
+    } else {
+      // v6 이하 -> v7 마이그레이션: 확충된 9~11장 표준 방학연산 구성을 기본 적용 (표지 설정 유지)
+      filteredIds = defaults.selectedStepIds;
+    }
 
     return {
       selectedStepIds: filteredIds,
@@ -332,10 +393,12 @@ export function getUnitGroupsForVacationPicker(gradeTerm: string): {
   excludedUnits: QuickUnitConfig[];
 } {
   const units = getUnitsForGrade(gradeTerm, 'cumulative');
+  const extraSet = new Set(EXTRA_INCLUDED_VACATION_STEP_IDS[gradeTerm] || []);
   const arithmeticUnits: QuickUnitConfig[] = [];
   const excludedUnits: QuickUnitConfig[] = [];
   for (const u of units) {
-    if (isNonArithmeticUnit(gradeTerm, u.id)) {
+    const hasExtraIncluded = u.steps.some(s => extraSet.has(s.id));
+    if (isNonArithmeticUnit(gradeTerm, u.id) && !hasExtraIncluded) {
       excludedUnits.push(u);
     } else {
       arithmeticUnits.push(u);

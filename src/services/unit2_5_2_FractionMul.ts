@@ -82,8 +82,15 @@ export const Unit_5_2_2_Data = {
       isComp: true,
     },
     {
+      id: 10,
+      title: '⑨ [종합] 대분수 × 대분수 · 세 분수의 곱셈 집중',
+      description: '대분수를 가분수로 고치는 곱셈과 세 분수의 연쇄 약분 곱셈 9문항을 집중 훈련합니다.',
+      example: '1과 1/2 × 1과 1/3, 2/3 × 3/4 × 4/5 집중 (9문항)',
+      isComp: true,
+    },
+    {
       id: 9,
-      title: '⑨ [종합] 2단원 분수의 곱셈 총괄',
+      title: '⑩ [종합] 2단원 분수의 곱셈 총괄',
       description: '5학년 2학기 2단원 분수의 곱셈 전 유형 9문항을 총괄 점검합니다.',
       example: '1~6단계 분수 곱셈 총괄 (9문항)',
       isComp: true,
@@ -96,7 +103,7 @@ export const UNIT_5_2_2_STEPS: TargetAnalysis[] = Unit_5_2_2_Data.levels.map((lv
   unitId: 5202,
   chapterNumber: lvl.id,
   title: lvl.title,
-  shortLabel: lvl.title.replace(/^[①-⑨\d.]+\s*/, ''),
+  shortLabel: lvl.title.replace(/^[①-⑮\d.]+\s*/, ''),
   dividendDigits: 2,
   dividendForm: 'twoDigit',
   divisorDigits: 1,
@@ -345,19 +352,26 @@ function generateComprehensive9(levelId: number): Problem[] {
 
   if (levelId === 7) {
     stageTitle = '분수 × 자연수 집중';
-    subPool = [1, 2, 3, 4, 1, 2, 3, 4, 2];
+    subPool = [4, 1, 2, 3, 1, 2, 3, 2, 4];
   } else if (levelId === 8) {
     stageTitle = '분수 × 분수 집중';
-    subPool = [5, 5, 6, 5, 6, 5, 6, 6, 6];
+    subPool = [6, 5, 5, 6, 5, 6, 5, 6, 6];
+  } else if (levelId === 10) {
+    stageTitle = '대분수·세 분수 곱셈 집중';
+    subPool = [6, 6, 6, 6, 6, 6, 6, 6, 6];
   } else {
     stageTitle = '2단원 분수 곱셈 총괄';
-    subPool = [1, 2, 3, 4, 5, 5, 6, 6, 6];
+    subPool = [6, 1, 2, 3, 4, 5, 5, 6, 6];
   }
 
   const seen = new Set<string>();
   subPool.forEach((lvl, idx) => {
     const no = idx + 1;
-    const qIdx = lvl === 6 && no === 9 ? 10 : ((no - 1) % 4) + 7;
+    // 6단계 최고난도(세 분수의 곱셈: qIdx === 10)를 1번 예시풀이와 9번 학생 풀이에 동일 배치
+    const qIdx =
+      levelId === 10
+        ? (no === 1 || no === 5 || no === 8 || no === 9 ? 10 : 7)
+        : (lvl === 6 && (no === 1 || no === 9) ? 10 : ((no - 1) % 4) + 7);
     let raw = generateTargetQuestion(lvl, qIdx);
     for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
       raw = generateTargetQuestion(lvl, qIdx);
@@ -389,7 +403,7 @@ export function generateUnit_5_2_2_Problems(targetIdOrNumber: string | number): 
     const match = targetIdOrNumber.match(/step(\d+)/);
     if (match) levelId = parseInt(match[1], 10);
   }
-  if (levelId < 1 || levelId > 9) levelId = 1;
+  if (levelId < 1 || levelId > 10) levelId = 1;
 
   if (levelId >= 7) return generateComprehensive9(levelId);
 

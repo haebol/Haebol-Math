@@ -1,0 +1,281 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * Vietnamese step titles for Grades 1–2 (1-1, 1-2, 2-1, 2-2).
+ */
+export const STEP_TITLES_VI_G1_2: Record<string, string> = {
+  // 1-1 Unit 1: Các số đến 9
+  unit_1_1_1_step01: 'Đếm và viết các số từ 1 đến 5',
+  unit_1_1_1_step02: 'Đếm và viết các số từ 6 đến 9',
+  unit_1_1_1_step03: 'Số thứ tự (Thứ nhất, thứ hai...)',
+  unit_1_1_1_step04: 'Nhiều hơn 1, ít hơn 1 và số 0',
+  unit_1_1_1_step05: 'So sánh các số trong phạm vi 9',
+  unit_1_1_1_special: '[Chuyên đề] Số 0, số thứ tự & bẫy hơn/kém 1',
+  unit_1_1_1_step07: '[Tổng hợp] Đếm và so sánh số 1–9',
+  unit_1_1_1_step08: '[Tổng hợp] Số thứ tự, hơn/kém 1 & số 0',
+  unit_1_1_1_step06: '[Tổng hợp] Toàn bộ chương Số đến 9',
+
+  // 1-1 Unit 2: Các hình khối
+  unit_1_1_2_step01: 'Nhận biết hình hộp chữ nhật',
+  unit_1_1_2_step02: 'Nhận biết hình trụ',
+  unit_1_1_2_step03: 'Nhận biết hình cầu & tính lăn được',
+  unit_1_1_2_step04: 'So sánh và đếm các hình khối',
+  unit_1_1_2_special: '[Chuyên đề] Đặc điểm hình hộp, hình trụ & hình cầu',
+  unit_1_1_2_step05: '[Tổng hợp] Toàn bộ chương Các hình khối',
+
+  // 1-1 Unit 3: Phép cộng và phép trừ
+  unit_1_1_3_step01: 'Tách và gộp số (trong phạm vi 5)',
+  unit_1_1_3_step02: 'Tách và gộp số (từ 6 đến 9)',
+  unit_1_1_3_step03: 'Phép cộng trong phạm vi 9',
+  unit_1_1_3_step04: 'Phép trừ trong phạm vi 9',
+  unit_1_1_3_step05: 'Cộng và trừ với số 0',
+  unit_1_1_3_step06: 'Quan hệ giữa phép cộng và phép trừ',
+  unit_1_1_3_special: '[Chuyên đề] Tách gộp số & tính với số 0',
+  unit_1_1_3_step10: '[Tổng hợp] Tách và gộp số (5–9)',
+  unit_1_1_3_step07: '[Tổng hợp] Phép cộng trong phạm vi 9',
+  unit_1_1_3_step08: '[Tổng hợp] Phép trừ trong phạm vi 9',
+  unit_1_1_3_step11: '[Tổng hợp] Tính với số 0 & quan hệ cộng trừ',
+  unit_1_1_3_step09: '[Tổng hợp] Chương 3 Phép cộng và phép trừ',
+
+  // 1-1 Unit 4: So sánh
+  unit_1_1_4_step01: 'So sánh độ dài (Dài hơn · Ngắn hơn)',
+  unit_1_1_4_step02: 'So sánh cân nặng (Nặng hơn · Nhẹ hơn)',
+  unit_1_1_4_step03: 'So sánh diện tích (Rộng hơn · Hẹp hơn)',
+  unit_1_1_4_step04: 'So sánh dung tích (Nhiều hơn · Ít hơn)',
+  unit_1_1_4_special: '[Chuyên đề] So sánh 3 vật (Dài·Nặng·Rộng·Chứa)',
+  unit_1_1_4_step05: '[Tổng hợp] Toàn bộ chương So sánh',
+
+  // 1-1 Unit 5: Các số đến 50
+  unit_1_1_5_step01: 'Các số từ 10 đến 19',
+  unit_1_1_5_step02: 'Tách và gộp các số từ 10 đến 19',
+  unit_1_1_5_step03: 'Số tròn chục: 20, 30, 40, 50',
+  unit_1_1_5_step04: 'Các số đến 50 (Chục & Đơn vị)',
+  unit_1_1_5_step05: 'Thứ tự và so sánh số đến 50',
+  unit_1_1_5_special: '[Chuyên đề] Hàng chục, đơn vị & dãy số',
+  unit_1_1_5_step06: '[Tổng hợp] Số 10–19 & số tròn chục',
+  unit_1_1_5_step07: '[Tổng hợp] Thứ tự và so sánh đến 50',
+  unit_1_1_5_step08: '[Tổng hợp] Toàn bộ chương Các số đến 50',
+
+  // 1-2 Unit 1: Các số đến 100
+  unit_1_2_1_step01: 'Số tròn chục: 60, 70, 80, 90',
+  unit_1_2_1_step02: 'Các số đến 99 (Chục & Đơn vị)',
+  unit_1_2_1_step03: 'Thứ tự đến 100 · Hơn 1 & kém 1',
+  unit_1_2_1_step04: 'So sánh hai số trong phạm vi 100',
+  unit_1_2_1_step05: 'Số chẵn, số lẻ · Đếm cách đều',
+  unit_1_2_1_special: '[Chuyên đề] Đếm cách đều & bẫy hàng chục/đơn vị',
+  unit_1_2_1_step06: '[Tổng hợp] Chục, đơn vị & thứ tự đến 100',
+  unit_1_2_1_step07: '[Tổng hợp] So sánh, chẵn/lẻ & đếm cách',
+  unit_1_2_1_step08: '[Tổng hợp] Toàn bộ chương Các số đến 100',
+
+  // 1-2 Unit 2: Cộng và trừ (1)
+  unit_1_2_2_step01: 'Cộng hai số tròn chục',
+  unit_1_2_2_step02: 'Số 2 chữ số + số 1 chữ số (không nhớ)',
+  unit_1_2_2_step03: 'Số 2 chữ số + số tròn chục',
+  unit_1_2_2_step04: 'Số 2 chữ số + số 2 chữ số (không nhớ)',
+  unit_1_2_2_step05: 'Trừ hai số tròn chục',
+  unit_1_2_2_step06: 'Số 2 chữ số − số 1 chữ số (không nhớ)',
+  unit_1_2_2_step07: 'Số 2 chữ số − số tròn chục',
+  unit_1_2_2_step08: 'Số 2 chữ số − số 2 chữ số (không nhớ)',
+  unit_1_2_2_special: '[Chuyên đề] Đặt tính thẳng hàng (bẫy tính ngang)',
+  unit_1_2_2_step09: '[Tổng hợp] Phép cộng (1)',
+  unit_1_2_2_step10: '[Tổng hợp] Phép trừ (1)',
+  unit_1_2_2_step11: '[Tổng hợp] Toàn bộ Chương 2',
+
+  // 1-2 Unit 3: Các hình phẳng
+  unit_1_2_3_step01: 'Nhận biết hình tứ giác (□)',
+  unit_1_2_3_step02: 'Nhận biết hình tam giác (△)',
+  unit_1_2_3_step03: 'Nhận biết hình tròn (○)',
+  unit_1_2_3_step04: 'So sánh và phân loại hình phẳng',
+  unit_1_2_3_special: '[Chuyên đề] Phân loại △·□·○ & đặc điểm hình',
+  unit_1_2_3_step05: '[Tổng hợp] Toàn bộ chương Các hình phẳng',
+
+  // 1-2 Unit 4: Cộng và trừ (2)
+  unit_1_2_4_step01: 'Cộng ba số liên tiếp',
+  unit_1_2_4_step02: 'Trừ ba số & tính hỗn hợp cộng trừ',
+  unit_1_2_4_step03: 'Tạo thành 10 (Tổng bằng 10)',
+  unit_1_2_4_step04: 'Phép trừ từ 10',
+  unit_1_2_4_step05: 'Gộp tròn 10 để cộng ba số',
+  unit_1_2_4_special: '[Chuyên đề] Gộp 10 để cộng và trừ nhanh',
+  unit_1_2_4_step06: '[Tổng hợp] Cộng và trừ ba số',
+  unit_1_2_4_step07: '[Tổng hợp] Gộp 10 và trừ từ 10',
+  unit_1_2_4_step08: '[Tổng hợp] Toàn bộ Chương 4',
+
+  // 1-2 Unit 5: Xem đồng hồ và quy luật
+  unit_1_2_5_step01: 'Xem giờ đúng (Tròn giờ)',
+  unit_1_2_5_step02: 'Xem giờ rưỡi (:30)',
+  unit_1_2_5_step03: 'Phân biệt giờ đúng và giờ rưỡi',
+  unit_1_2_5_step04: 'Trước 1 giờ và sau 1 giờ',
+  unit_1_2_5_step05: 'Thời gian biểu hằng ngày',
+  unit_1_2_5_special: '[Chuyên đề] Kim giờ/kim phút & bẫy giờ rưỡi',
+  unit_1_2_5_step06: '[Tổng hợp] Đọc giờ đúng và giờ rưỡi',
+  unit_1_2_5_step07: '[Tổng hợp] Kim đồng hồ & trước/sau 1 giờ',
+  unit_1_2_5_step08: '[Tổng hợp] Toàn bộ chương Xem đồng hồ',
+
+  // 1-2 Unit 6: Cộng và trừ (3)
+  unit_1_2_6_step01: 'Cộng qua 10 bằng cách tách số',
+  unit_1_2_6_step02: 'Cộng 1 chữ số có nhớ (8 và 9)',
+  unit_1_2_6_step03: 'Cộng 1 chữ số có nhớ (tất cả)',
+  unit_1_2_6_step04: 'Trừ qua 10 bằng cách tách số',
+  unit_1_2_6_step05: 'Trừ có nhớ trong phạm vi 20 (11–14)',
+  unit_1_2_6_step06: 'Trừ có nhớ trong phạm vi 20 (tất cả)',
+  unit_1_2_6_special: '[Chuyên đề] Chiến lược tách 10 & tìm số □',
+  unit_1_2_6_step07: '[Tổng hợp] Phép cộng có nhớ',
+  unit_1_2_6_step08: '[Tổng hợp] Phép trừ có nhớ',
+  unit_1_2_6_step09: '[Tổng hợp] Toàn bộ Chương 6',
+
+  // 2-1 Unit 1: Số có 3 chữ số
+  unit_2_1_1_step01: 'Tìm hiểu số 100 và các số tròn trăm',
+  unit_2_1_1_step02: 'Giá trị hàng số 3 chữ số (Trăm·Chục·Đơn vị)',
+  unit_2_1_1_step03: 'Đọc và viết số 3 chữ số (có số 0)',
+  unit_2_1_1_step04: 'Đếm cách đều số 3 chữ số (1·10·100)',
+  unit_2_1_1_step05: 'So sánh và lập số có 3 chữ số',
+  unit_2_1_1_special: '[Chuyên đề] Số 0 ở hàng chục & đếm cách',
+  unit_2_1_1_step06: '[Tổng hợp] Cấu tạo & đọc viết số 3 chữ số',
+  unit_2_1_1_step07: '[Tổng hợp] Đếm cách & so sánh số 3 chữ số',
+  unit_2_1_1_step08: '[Tổng hợp] Toàn bộ chương Số có 3 chữ số',
+
+  // 2-1 Unit 2: Các hình học
+  unit_2_1_2_step01: 'Tìm hiểu hình tròn',
+  unit_2_1_2_step02: 'Hình tam giác: Cạnh và đỉnh',
+  unit_2_1_2_step03: 'Hình tứ giác: Cạnh và đỉnh',
+  unit_2_1_2_step04: 'Hình ngũ giác và hình lục giác',
+  unit_2_1_2_step05: 'Đếm số khối lập phương xếp chồng',
+  unit_2_1_2_special: '[Chuyên đề] Cạnh, đỉnh & bẫy đếm khối gỗ',
+  unit_2_1_2_step06: '[Tổng hợp] Toàn bộ chương Các hình học',
+
+  // 2-1 Unit 3: Cộng và trừ
+  unit_2_1_3_step01: 'Số 2 chữ số + số 1 chữ số (nhớ hàng đơn vị)',
+  unit_2_1_3_step02: 'Số 2 chữ số + số 2 chữ số (nhớ đơn vị)',
+  unit_2_1_3_step03: 'Số 2 chữ số + số 2 chữ số (nhớ hàng chục)',
+  unit_2_1_3_step04: 'Số 2 chữ số + số 2 chữ số (nhớ 2 lần)',
+  unit_2_1_3_step05: 'Số 2 chữ số − số 1 chữ số (có nhớ)',
+  unit_2_1_3_step06: 'Số 2 chữ số − số 2 chữ số (có nhớ)',
+  unit_2_1_3_step07: 'Quan hệ cộng trừ & tìm số □',
+  unit_2_1_3_step08: 'Tính hỗn hợp ba số có 2 chữ số',
+  unit_2_1_3_special: '[Chuyên đề] Tìm ô trống □ & trừ có số 0',
+  unit_2_1_3_step09: '[Tổng hợp] Phép cộng có nhớ',
+  unit_2_1_3_step10: '[Tổng hợp] Phép trừ có nhớ',
+  unit_2_1_3_step12: '[Tổng hợp] Nhớ 2 lần & trừ mượn từ số 0',
+  unit_2_1_3_step13: '[Tổng hợp] Tìm □ & tính ba số hỗn hợp',
+  unit_2_1_3_step11: '[Tổng hợp] Toàn bộ Chương 3',
+
+  // 2-1 Unit 4: Đo độ dài
+  unit_2_1_4_step01: 'Đo độ dài bằng đơn vị tự chọn',
+  unit_2_1_4_step02: '1 cm & đọc thước kẻ từ vạch 0',
+  unit_2_1_4_step03: 'Đo độ dài từ vạch khác 0',
+  unit_2_1_4_step04: 'Ước lượng độ dài (khoảng bao nhiêu cm)',
+  unit_2_1_4_step05: 'So sánh, cộng và trừ độ dài (cm)',
+  unit_2_1_4_special: '[Chuyên đề] Đo từ vạch giữa & bẫy ước lượng',
+  unit_2_1_4_step06: '[Tổng hợp] Đo bằng thước & vạch giữa',
+  unit_2_1_4_step07: '[Tổng hợp] Ước lượng, so sánh & cộng trừ cm',
+  unit_2_1_4_step08: '[Tổng hợp] Toàn bộ chương Đo độ dài',
+
+  // 2-1 Unit 5: Phân loại
+  unit_2_1_5_step01: 'Tìm tiêu chí phân loại rõ ràng',
+  unit_2_1_5_step02: 'Phân loại và đếm theo tiêu chí',
+  unit_2_1_5_step03: 'So sánh kết quả phân loại (Nhiều/Ít nhất)',
+  unit_2_1_5_step04: 'Tìm tổng số và số lượng còn thiếu',
+  unit_2_1_5_special: '[Chuyên đề] Tiêu chí khách quan & điền bảng thiếu',
+  unit_2_1_5_step06: '[Tổng hợp] Tổng, hiệu & giá trị thiếu trong bảng',
+  unit_2_1_5_step05: '[Tổng hợp] Toàn bộ chương Phân loại',
+
+  // 2-1 Unit 6: Phép nhân cơ bản
+  unit_2_1_6_step01: 'Nhóm bằng nhau & gấp lên nhiều lần',
+  unit_2_1_6_step02: 'Viết phép tính nhân (×)',
+  unit_2_1_6_step03: 'Tổng các số hạng bằng nhau & phép nhân',
+  unit_2_1_6_special: '[Chuyên đề] Viết phép nhân từ hình vẽ',
+  unit_2_1_6_step04: '[Tổng hợp] Chương 6 Phép nhân cơ bản',
+
+  // 2-2 Unit 1: Số có 4 chữ số
+  unit_2_2_1_step01: 'Tìm hiểu số 1.000 và các số tròn nghìn',
+  unit_2_2_1_step02: 'Giá trị hàng số 4 chữ số (N·T·C·ĐV)',
+  unit_2_2_1_step03: 'Đọc và viết số 4 chữ số (có số 0)',
+  unit_2_2_1_step04: 'Đếm cách số 4 chữ số (1000·100·10)',
+  unit_2_2_1_step05: 'So sánh số có 4 chữ số',
+  unit_2_2_1_special: '[Chuyên đề] Số 0 ở giữa & so sánh hàng',
+  unit_2_2_1_step06: '[Tổng hợp] Cấu tạo & đọc viết số 4 chữ số',
+  unit_2_2_1_step07: '[Tổng hợp] Đếm cách & so sánh số 4 chữ số',
+  unit_2_2_1_step08: '[Tổng hợp] Toàn bộ chương Số có 4 chữ số',
+
+  // 2-2 Unit 2: Bảng cửu chương
+  g2_s2_2_5: 'Bảng nhân · Nhóm bảng 2 & 5',
+  g2_s2_3_4: 'Bảng nhân · Nhóm bảng 3 & 4',
+  g2_s2_6_7: 'Bảng nhân · Nhóm bảng 6 & 7',
+  g2_s2_8_9: 'Bảng nhân · Nhóm bảng 8 & 9',
+  g2_s2_678: 'Bảng nhân · Nhóm bảng 6, 7 & 8',
+  g2_s2_789: 'Bảng nhân · Nhóm bảng 7, 8 & 9',
+  g2_s2_2345: '[Tổng hợp] Bảng nhân 2–5 hỗn hợp',
+  g2_s2_6789: '[Tổng hợp] Bảng nhân 6–9 hỗn hợp',
+  g2_s2_blank: '[Tổng hợp] Luyện bảng nhân điền ô trống □',
+  g2_s2_all: '[Tổng hợp] Toàn bộ bảng nhân 2–9',
+  unit_2_2_2_special: '[Chuyên đề] Bản chất của phép nhân',
+  g2_s1_2_1: 'Bảng 2 · Phần đầu (×1–5)',
+  g2_s1_2_2: 'Bảng 2 · Phần sau (×6–9)',
+  g2_s1_2_3: 'Bảng 2 · Đầy đủ (×1–9)',
+  g2_s1_3_1: 'Bảng 3 · Phần đầu (×1–5)',
+  g2_s1_3_2: 'Bảng 3 · Phần sau (×6–9)',
+  g2_s1_3_3: 'Bảng 3 · Đầy đủ (×1–9)',
+  g2_s1_4_1: 'Bảng 4 · Phần đầu (×1–5)',
+  g2_s1_4_2: 'Bảng 4 · Phần sau (×6–9)',
+  g2_s1_4_3: 'Bảng 4 · Đầy đủ (×1–9)',
+  g2_s1_5_1: 'Bảng 5 · Phần đầu (×1–5)',
+  g2_s1_5_2: 'Bảng 5 · Phần sau (×6–9)',
+  g2_s1_5_3: 'Bảng 5 · Đầy đủ (×1–9)',
+  g2_s1_6_1: 'Bảng 6 · Phần đầu (×1–5)',
+  g2_s1_6_2: 'Bảng 6 · Phần sau (×6–9)',
+  g2_s1_6_3: 'Bảng 6 · Đầy đủ (×1–9)',
+  g2_s1_7_1: 'Bảng 7 · Phần đầu (×1–5)',
+  g2_s1_7_2: 'Bảng 7 · Phần sau (×6–9)',
+  g2_s1_7_3: 'Bảng 7 · Đầy đủ (×1–9)',
+  g2_s1_8_1: 'Bảng 8 · Phần đầu (×1–5)',
+  g2_s1_8_2: 'Bảng 8 · Phần sau (×6–9)',
+  g2_s1_8_3: 'Bảng 8 · Đầy đủ (×1–9)',
+  g2_s1_9_1: 'Bảng 9 · Phần đầu (×1–5)',
+  g2_s1_9_2: 'Bảng 9 · Phần sau (×6–9)',
+  g2_s1_9_3: 'Bảng 9 · Đầy đủ (×1–9)',
+
+  // 2-2 Unit 3: Đo độ dài (m & cm)
+  unit_2_2_3_step01: 'Tìm hiểu mét (1 m = 100 cm)',
+  unit_2_2_3_step02: 'Đổi đơn vị m, cm ↔ cm (Cơ bản)',
+  unit_2_2_3_step03: 'Đổi đơn vị có số 0 (1 m 5 cm = 105 cm)',
+  unit_2_2_3_step04: 'Cộng độ dài (không nhớ)',
+  unit_2_2_3_step05: 'Cộng độ dài (nhớ 100 cm = 1 m)',
+  unit_2_2_3_step06: 'Trừ độ dài (không nhớ & có nhớ)',
+  unit_2_2_3_special: '[Chuyên đề] Bẫy số 0 (1 m 5 cm) & đổi 100 cm',
+  unit_2_2_3_step07: '[Tổng hợp] Đổi và so sánh m · cm',
+  unit_2_2_3_step08: '[Tổng hợp] Cộng và trừ độ dài',
+  unit_2_2_3_step09: '[Tổng hợp] Toàn bộ chương Đo độ dài',
+
+  // 2-2 Unit 4: Giờ và thời gian
+  unit_2_2_4_step01: 'Xem đồng hồ (từng khoảng 5 phút)',
+  unit_2_2_4_step02: 'Xem đồng hồ (chính xác từng 1 phút)',
+  unit_2_2_4_step03: 'Đọc giờ kém (phút trước giờ đúng)',
+  unit_2_2_4_step04: '1 giờ = 60 phút (Đổi đơn vị thời gian)',
+  unit_2_2_4_step05: 'Tính khoảng thời gian đã trôi qua',
+  unit_2_2_4_step06: 'Sáng, chiều & 24 giờ trong một ngày',
+  unit_2_2_4_step07: 'Xem lịch (Ngày · Tuần · Tháng · Năm)',
+  unit_2_2_4_special: '[Chuyên đề] Bẫy kim giờ :50, hệ 60 & khoảng thời gian',
+  unit_2_2_4_step08: '[Tổng hợp] Đọc đồng hồ (5 phút · 1 phút · giờ kém)',
+  unit_2_2_4_step09: '[Tổng hợp] Đổi thời gian & tính khoảng thời gian',
+  unit_2_2_4_step11: '[Tổng hợp] Ngày 24 giờ & tính ngày trên lịch',
+  unit_2_2_4_step10: '[Tổng hợp] Toàn bộ chương Thời gian',
+
+  // 2-2 Unit 5: Bảng và biểu đồ
+  unit_2_2_5_step01: 'Lập bảng thống kê số liệu',
+  unit_2_2_5_step02: 'Vẽ và đọc biểu đồ chấm tròn (○)',
+  unit_2_2_5_step03: 'So sánh và tìm hiệu trên biểu đồ',
+  unit_2_2_5_step04: 'So sánh bảng, biểu đồ & số liệu thiếu',
+  unit_2_2_5_special: '[Chuyên đề] Đọc biểu đồ ○ & tìm tổng thiếu',
+  unit_2_2_5_step05: '[Tổng hợp] Toàn bộ chương Bảng và biểu đồ',
+
+  // 2-2 Unit 6: Tìm quy luật
+  unit_2_2_6_step01: 'Tìm quy luật trong bảng cộng',
+  unit_2_2_6_step02: 'Tìm quy luật trong bảng nhân',
+  unit_2_2_6_step03: 'Tìm quy luật của hình vẽ và họa tiết',
+  unit_2_2_6_step04: 'Tìm quy luật xếp khối và dãy số',
+  unit_2_2_6_special: '[Chuyên đề] Quy luật bảng cộng/nhân & suy luận',
+  unit_2_2_6_step05: '[Tổng hợp] Toàn bộ chương Tìm quy luật',
+};

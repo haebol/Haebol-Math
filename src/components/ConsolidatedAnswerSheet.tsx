@@ -8,6 +8,7 @@ import { renderTextWithFractions } from '../utils/fraction';
 import { formatTodayCompactDate, WorksheetHeaderConfig } from '../services/teacherPrefs';
 import { ManduMascot } from './ManduMascot';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
+import { useI18n } from '../services/i18n';
 
 export interface AnswerSheetSection {
   label: string;
@@ -45,6 +46,7 @@ export const ConsolidatedAnswerSheet: React.FC<ConsolidatedAnswerSheetProps> = (
   variant = 'default',
   isScreenPreview = false,
 }) => {
+  const { t } = useI18n();
   const brandLabel = headerConfig.customBrandName.trim() || defaultBrandLabel;
   const dateLabel = headerConfig.dateMode === 'auto' ? formatTodayCompactDate() : '';
 
@@ -135,7 +137,7 @@ export const ConsolidatedAnswerSheet: React.FC<ConsolidatedAnswerSheetProps> = (
                     density === 'dense' ? 'w-[28px]' : 'w-[34px]'
                   }`}
                 >
-                  {sec.pageLabel || `${idx + 1}쪽`}
+                  {sec.pageLabel || t.vacationPageNumLabel(idx + 1)}
                 </span>
                 <div
                   className={`flex-1 min-w-0 flex flex-wrap items-baseline ${
@@ -178,11 +180,15 @@ export const ConsolidatedAnswerSheet: React.FC<ConsolidatedAnswerSheetProps> = (
           <div className="flex items-center gap-1.5 min-w-0">
             <ManduMascot variant="worksheet" isStatic={true} />
             <div className="text-[15px] print:text-[13.5px] font-extrabold tracking-tight truncate">
-              <span>{brandLabel} | 통합 정답지 - {title}</span>
+              <span>
+                {brandLabel} | {t.consolidatedAnswerTitle} - {title}
+              </span>
             </div>
           </div>
           <div className="text-xs font-semibold text-[#5A708D] whitespace-nowrap shrink-0">
-            {dateLabel ? `출력일: ${dateLabel}` : `총 ${sections.length}장 분량`}
+            {dateLabel
+              ? t.consolidatedPrintDate(dateLabel)
+              : t.consolidatedTotalSheets(sections.length)}
           </div>
         </header>
 
@@ -242,7 +248,7 @@ export const ConsolidatedAnswerSheet: React.FC<ConsolidatedAnswerSheetProps> = (
         </div>
 
         <footer className="font-body mt-auto pt-2 flex items-center justify-end text-right text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] shrink-0">
-          <span>© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산</span>
+          <span>{t.worksheetFooterBrand}</span>
         </footer>
       </div>
     );

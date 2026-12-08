@@ -275,6 +275,9 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
   if (problem.decimalMath) {
     const dm = problem.decimalMath;
     if (dm.op === '÷') {
+      if (rawQ.includes('반올림')) {
+        return `소수점을 똑같이 옮겨 소수 둘째 자리까지 구한 뒤,\n소수 둘째 자리에서 반올림해 첫째 자리까지 나타내요.`;
+      }
       if (!dm.bottomStr.includes('.')) {
         return `자연수처럼 차례로 나누고, 나누어지는 수의 소수점 자리에 맞춰 몫에 소수점을 찍어요.`;
       }

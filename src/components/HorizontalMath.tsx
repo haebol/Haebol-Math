@@ -6,6 +6,7 @@
 import React from 'react';
 import { Problem } from '../types/math';
 import { WORKSHEET_STYLE } from './masterCardStyle';
+import { AutoFitWidth } from './AutoFitWidth';
 
 interface HorizontalMathProps {
   problem: Problem;
@@ -40,25 +41,25 @@ export const HorizontalMath: React.FC<HorizontalMathProps> = ({
       ? 'text-[19px] sm:text-[19.5px] print:text-[16.5px]'
       : 'text-[21px] sm:text-[22px] print:text-[18.5px]'
     : size === 'large'
-    ? 'text-[21px] sm:text-[22px] print:text-[18px]'
+    ? 'text-[22px] sm:text-[23px] print:text-[19px]'
     : size === 'compact'
-    ? WORKSHEET_STYLE.size3x3
-    : WORKSHEET_STYLE.size2x5;
+    ? WORKSHEET_STYLE.pureNumSize3x3
+    : WORKSHEET_STYLE.pureNumSize2x5;
 
   const padClass = documentMode ? 'py-0' : 'py-1';
-  const weightClass = documentMode
-    ? 'font-semibold'
-    : pinsetArithmetic
-    ? 'font-bold'
-    : 'font-medium';
-  const inkColorClass = pinsetArithmetic ? 'text-[#0B172A]' : 'text-[#111827]';
+  const weightClass = documentMode ? 'font-semibold' : 'font-bold';
+  const inkColorClass = 'text-[#0B172A]';
   const trackingClass = pinsetArithmetic ? 'tracking-[0.06em]' : 'tracking-normal';
-  const opMarginClass = pinsetArithmetic ? 'mx-2.5 sm:mx-3 print:mx-2.5' : 'mx-2';
+  const opMarginClass = pinsetArithmetic
+    ? size === 'compact'
+      ? 'mx-1.5 sm:mx-2 print:mx-1.5'
+      : 'mx-2.5 sm:mx-3 print:mx-2.5'
+    : size === 'compact'
+    ? 'mx-1.5'
+    : 'mx-2';
   const opColorClass = documentMode
     ? 'text-stone-700 font-medium'
-    : pinsetArithmetic
-    ? 'text-[#0B172A] font-bold'
-    : 'text-[#111827] font-medium';
+    : 'text-[#0B172A] font-bold';
 
   const opSymbol =
     problem.type === 'division'
@@ -71,44 +72,49 @@ export const HorizontalMath: React.FC<HorizontalMathProps> = ({
 
   if (problem.horizontalExpr) {
     const expr = problem.horizontalExpr.replace(/\s*=\s*$/, '').replace(/\s-\s/g, ' − ');
-    const isLongExpr = expr.length >= 16;
+    const ansText = String(problem.answerStr ?? problem.answer ?? '').trim();
+    const effectiveLen = expr.length + (showAnswer ? ansText.length + 2 : 0);
+    const isLongExpr = effectiveLen >= 14;
     const exprSizeClass =
       size === 'compact' && isLongExpr
-        ? 'text-[14.5px] sm:text-[15.5px] print:text-[13.5px] leading-snug'
+        ? 'text-[15.5px] sm:text-[16px] print:text-[13.5px] leading-snug'
         : textSizeClass;
-    const blankWidthClass = size === 'compact' && isLongExpr ? 'w-8' : 'w-14';
     return (
-      <div className={`inline-flex items-baseline font-sans tabular-nums ${weightClass} ${trackingClass} select-none ${exprSizeClass} ${inkColorClass} ${padClass} flex-wrap justify-start max-w-full`}>
-        <span>{expr}</span>
-        <span className={`${size === 'compact' && isLongExpr ? 'mx-1.5' : opMarginClass} ${opColorClass}`}>=</span>
+      <AutoFitWidth contentKey={`hm-expr-${problem.id}-${expr}-${showAnswer ? ansText : ''}-${size}`}>
+        <div
+          className={`inline-flex items-baseline font-sans tabular-nums ${weightClass} ${trackingClass} select-none ${exprSizeClass} ${inkColorClass} ${padClass} flex-nowrap whitespace-nowrap justify-start`}
+        >
+          <span>{expr}</span>
+          <span className={`${size === 'compact' && isLongExpr ? 'mx-1' : opMarginClass} ${opColorClass}`}>=</span>
 
-        {showAnswer ? (
-          <span className={`${weightClass} ${trackingClass} text-[#1D4ED8] ml-1`}>
-            {problem.answerStr}
-          </span>
-        ) : (
-          /* Clean open writing space behind = */
-          <span className={`${blankWidthClass} inline-block`}></span>
-        )}
-      </div>
+          {showAnswer && (
+            <span className={`${weightClass} ${trackingClass} text-[#1D4ED8] ml-0.5`}>
+              {ansText}
+            </span>
+          )}
+        </div>
+      </AutoFitWidth>
     );
   }
 
-  return (
-    <div className={`inline-flex items-baseline font-sans tabular-nums ${weightClass} ${trackingClass} select-none ${textSizeClass} ${inkColorClass} ${padClass}`}>
-      <span>{problem.num1}</span>
-      <span className={`${opMarginClass} ${opColorClass}`}>{opSymbol}</span>
-      <span>{problem.num2}</span>
-      <span className={`${opMarginClass} ${opColorClass}`}>=</span>
+  const stdAns = problem.answer ?? problem.answerStr;
 
-      {showAnswer ? (
-        <span className={`${weightClass} ${trackingClass} text-[#1D4ED8] ml-1`}>
-          {problem.answer ?? problem.answerStr}
-        </span>
-      ) : (
-        /* Clean open writing space behind = */
-        <span className="w-14 inline-block"></span>
-      )}
-    </div>
+  return (
+    <AutoFitWidth contentKey={`hm-std-${problem.id}-${problem.num1}-${problem.num2}-${showAnswer ? stdAns : ''}-${size}`}>
+      <div
+        className={`inline-flex items-baseline font-sans tabular-nums ${weightClass} ${trackingClass} select-none ${textSizeClass} ${inkColorClass} ${padClass} flex-nowrap whitespace-nowrap`}
+      >
+        <span>{problem.num1}</span>
+        <span className={`${opMarginClass} ${opColorClass}`}>{opSymbol}</span>
+        <span>{problem.num2}</span>
+        <span className={`${opMarginClass} ${opColorClass}`}>=</span>
+
+        {showAnswer && (
+          <span className={`${weightClass} ${trackingClass} text-[#1D4ED8] ml-0.5`}>
+            {stdAns}
+          </span>
+        )}
+      </div>
+    </AutoFitWidth>
   );
 };

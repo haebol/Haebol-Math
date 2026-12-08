@@ -237,7 +237,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
       const km = getRandomInt(1, 5);
       const m = km * 1000;
       q5 = {
-        q: `${km} km를 m로 나타내세요.\n${km} km =`,
+        q: `${km} km = [   ] m`,
         ans: `${m}`,
         type: 'review',
         format: 'text',
@@ -250,7 +250,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
       const mm = getRandomInt(1, 9);
       const totalMm = cm * 10 + mm;
       q5 = {
-        q: `${cm} cm ${mm} mm를 mm로 나타내세요.\n${cm} cm ${mm} mm =`,
+        q: `${cm} cm ${mm} mm = [   ] mm`,
         ans: `${totalMm}`,
         type: 'review',
         format: 'text',
@@ -263,7 +263,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
       const m = getRandomInt(120, 850);
       const totalM = km * 1000 + m;
       q5 = {
-        q: `${km} km ${m} m를 m로 나타내세요.\n${km} km ${m} m =`,
+        q: `${km} km ${m} m = [   ] m`,
         ans: `${totalM}`,
         type: 'review',
         format: 'text',
@@ -281,7 +281,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
       const sec = getRandomInt(10, 50);
       const totalSec = min * 60 + sec;
       q6 = {
-        q: `${min}분 ${sec}초를 초로 나타내세요.\n${min}분 ${sec}초 =`,
+        q: `${min}분 ${sec}초 = [   ]초`,
         ans: `${totalSec}`,
         type: 'review',
         format: 'text',
@@ -295,7 +295,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
       const totalSec = min * 60 + sec;
       const ansStr = `${min}분 ${sec}초`;
       q6 = {
-        q: `${totalSec}초를 분과 초로 나타내세요.\n${totalSec}초 =`,
+        q: `${totalSec}초 = [   ]분 [   ]초`,
         ans: ansStr,
         type: 'review',
         format: 'text',
@@ -319,7 +319,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
     const kg = getRandomInt(1, 5);
     const g = kg * 1000;
     q5 = {
-      q: `${kg} kg을 g으로 나타내세요.\n${kg} kg =`,
+      q: `${kg} kg = [   ] g`,
       ans: `${g}`,
       type: 'review',
       format: 'text',
@@ -332,7 +332,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
     const g = getRandomInt(120, 850);
     const totalG = kg * 1000 + g;
     q5 = {
-      q: `${kg} kg ${g} g을 g으로 나타내세요.\n${kg} kg ${g} g =`,
+      q: `${kg} kg ${g} g = [   ] g`,
       ans: `${totalG}`,
       type: 'review',
       format: 'text',
@@ -350,7 +350,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
     const totalG = kg * 1000 + g;
     const ansStr = `${kg} kg ${g} g`;
     q6 = {
-      q: `${totalG} g을 kg과 g으로 나타내세요.\n${totalG} g =`,
+      q: `${totalG} g = [   ] kg [   ] g`,
       ans: ansStr,
       type: 'review',
       format: 'text',
@@ -367,7 +367,7 @@ export function generateReviewQuestions(levelId: number): RawCapacityWeightQuest
     const t = getRandomInt(1, 5);
     const kg = t * 1000;
     q6 = {
-      q: `${t} t을 kg으로 나타내세요.\n${t} t =`,
+      q: `${t} t = [   ] kg`,
       ans: `${kg}`,
       type: 'review',
       format: 'text',
@@ -464,7 +464,7 @@ export function generateLevel2Question(qIndex: number): RawCapacityWeightQuestio
       const kg = getRandomInt(2, 8);
       const g = kg * 1000;
       return {
-        q: `${kg} kg을 g으로 나타내세요.\n${kg} kg =`,
+        q: `${kg} kg = [   ] g`,
         ans: `${g}`,
         type: 'target',
         format: 'text',
@@ -477,7 +477,7 @@ export function generateLevel2Question(qIndex: number): RawCapacityWeightQuestio
       const t = getRandomInt(2, 6);
       const kg = t * 1000;
       return {
-        q: `${t} t을 kg으로 나타내세요.\n${t} t =`,
+        q: `${t} t = [   ] kg`,
         ans: `${kg}`,
         type: 'target',
         format: 'text',
@@ -491,7 +491,7 @@ export function generateLevel2Question(qIndex: number): RawCapacityWeightQuestio
       const g = getRandomInt(105, 950);
       const totalG = kg * 1000 + g;
       return {
-        q: `${kg} kg ${g} g을 g으로 나타내세요.\n${kg} kg ${g} g =`,
+        q: `${kg} kg ${g} g = [   ] g`,
         ans: `${totalG}`,
         type: 'target',
         format: 'text',
@@ -506,7 +506,7 @@ export function generateLevel2Question(qIndex: number): RawCapacityWeightQuestio
       const totalG = kg * 1000 + g;
       const ansStr = `${kg} kg ${g} g`;
       return {
-        q: `${totalG} g을 kg과 g으로 나타내세요.\n${totalG} g =`,
+        q: `${totalG} g = [   ] kg [   ] g`,
         ans: ansStr,
         type: 'target',
         format: 'text',
@@ -752,7 +752,7 @@ export function generateLevel6Question(qIndex: number): RawCapacityWeightQuestio
       const l = getRandomInt(2, 7);
       const ml = l * 1000;
       return {
-        q: `${l} L를 mL로 나타내세요.\n${l} L =`,
+        q: `${l} L = [   ] mL`,
         ans: `${ml}`,
         type: 'target',
         format: 'text',
@@ -766,7 +766,7 @@ export function generateLevel6Question(qIndex: number): RawCapacityWeightQuestio
       const ml = getRandomInt(105, 950);
       const totalMl = l * 1000 + ml;
       return {
-        q: `${l} L ${ml} mL를 mL로 나타내세요.\n${l} L ${ml} mL =`,
+        q: `${l} L ${ml} mL = [   ] mL`,
         ans: `${totalMl}`,
         type: 'target',
         format: 'text',
@@ -781,7 +781,7 @@ export function generateLevel6Question(qIndex: number): RawCapacityWeightQuestio
       const totalMl = l * 1000 + ml;
       const ansStr = `${l} L ${ml} mL`;
       return {
-        q: `${totalMl} mL를 L와 mL로 나타내세요.\n${totalMl} mL =`,
+        q: `${totalMl} mL = [   ] L [   ] mL`,
         ans: ansStr,
         type: 'target',
         format: 'text',
@@ -799,7 +799,7 @@ export function generateLevel6Question(qIndex: number): RawCapacityWeightQuestio
       const l = getRandomInt(2, 5);
       const ml = getRandomInt(2, 8) * 100;
       return {
-        q: `들이를 기호(L, mL)로 나타내세요.\n${l} 리터 ${ml} 밀리리터 =`,
+        q: `${l} 리터 ${ml} 밀리리터 = [   ] L [   ] mL`,
         ans: `${l} L ${ml} mL`,
         type: 'target',
         format: 'text',
@@ -875,7 +875,7 @@ export function generateLevel7Question(qIndex: number): RawCapacityWeightQuestio
       const l = getRandomInt(1, 2);
       const ml = getRandomInt(2, 8) * 100;
       return {
-        q: `비커의 눈금을 보고 들이를 나타내세요.`,
+        q: `비커의 들이 = [   ] L [   ] mL`,
         ans: `${l} L ${ml} mL`,
         type: 'target',
         format: 'text',

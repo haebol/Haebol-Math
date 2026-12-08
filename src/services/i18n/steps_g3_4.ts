@@ -191,18 +191,25 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit_4_1_2_step08: '[Review] Angle Math in Triangles & Quadrilaterals',
   unit_4_1_2_step09: '[Review] Unit 2 Angles Full Unit',
 
-  // 4-1 Unit 3: Multiplication & Division
-  unit_4_1_3_step01: '3-Digit × Tens',
-  unit_4_1_3_step02: '3-Digit × 2-Digit (Basic)',
-  unit_4_1_3_step03: '3-Digit × 2-Digit (Regrouping & Middle 0)',
-  unit_4_1_3_step04: 'Dividing by Multiples of 10',
-  unit_4_1_3_step05: '2-Digit ÷ 2-Digit',
-  unit_4_1_3_step06: '3-Digit ÷ 2-Digit (1-Digit Quotient)',
-  unit_4_1_3_step07: '3-Digit ÷ 2-Digit (2-Digit Quotient)',
+  // 4-1 Unit 3: Multiplication & Division (18 steps)
+  unit_4_1_3_step01: 'Hundreds × Tens',
+  unit_4_1_3_step02: '3-Digit × Tens',
+  unit_4_1_3_step03: '3-Digit × 2-Digit · Few Carries',
+  unit_4_1_3_step04: '3-Digit × 2-Digit · Multiple Carries',
+  unit_4_1_3_step05: '3-Digit × 2-Digit · Middle 0',
+  unit_4_1_3_step06: '2-Digit ÷ Tens',
+  unit_4_1_3_step07: '3-Digit ÷ Tens',
+  unit_4_1_3_step08: '2-Digit ÷ 2-Digit · Direct Estimate',
+  unit_4_1_3_step09: '2-Digit ÷ 2-Digit · Adjust Quotient',
+  unit_4_1_3_step10: '3-Digit ÷ 2-Digit · 1-Digit Q · Direct Estimate',
+  unit_4_1_3_step11: '3-Digit ÷ 2-Digit · 1-Digit Q · Adjust Quotient',
+  unit_4_1_3_step12: '3-Digit ÷ 2-Digit · 2-Digit Q · Basic',
+  unit_4_1_3_step13: '3-Digit ÷ 2-Digit · 2-Digit Q · Adjust Quotient',
+  unit_4_1_3_step14: '3-Digit ÷ 2-Digit · Trailing 0 in Quotient',
   unit_4_1_3_special: '[Special] Estimating Quotients & Trailing Zeros',
-  unit_4_1_3_step08: '[Review] 3-Digit × 2-Digit Multiplication',
-  unit_4_1_3_step09: '[Review] Dividing by 2-Digit Numbers',
-  unit_4_1_3_step10: '[Review] Unit 3 Multiply & Divide Full Unit',
+  unit_4_1_3_step15: '[Review] 3-Digit × 2-Digit Multiplication',
+  unit_4_1_3_step16: '[Review] Dividing by 2-Digit Numbers',
+  unit_4_1_3_step17: '[Review] Unit 3 Multiplication & Division',
 
   // 4-1 Unit 4: Moving Plane Figures
   unit_4_1_4_step01: 'Sliding Shapes (Translations)',
@@ -219,6 +226,7 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit_4_1_5_step03: 'Comparing Bars (Sum · Difference · Multiples)',
   unit_4_1_5_step04: 'Interpreting Bar Graphs & Missing Values',
   unit_4_1_5_special: '[Special] Scale Units, Multiples & Missing Totals',
+  unit_4_1_5_step06: '[Review] Bar Graph Sums, Differences & Multiples',
   unit_4_1_5_step05: '[Review] Unit 5 Bar Graphs Full Unit',
 
   // 4-1 Unit 6: Finding Patterns
@@ -228,6 +236,7 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit_4_1_6_step04: 'Patterns in Addition & Subtraction Equations',
   unit_4_1_6_step05: 'Patterns in Multiplication & Division Equations',
   unit_4_1_6_special: '[Special] Growing Sequences & Equation Patterns',
+  unit_4_1_6_step07: '[Review] Number Sequences & Calculation Patterns',
   unit_4_1_6_step06: '[Review] Unit 6 Finding Patterns Full Unit',
 
   // 4-2 Unit 1: Adding & Subtracting Fractions
@@ -243,6 +252,7 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit1_4_2_special: '[Special] Borrowing from Wholes & Missing Fractions (□)',
   unit1_4_2_step10: '[Review] Adding Like Fractions',
   unit1_4_2_step11: '[Review] Subtracting Like Fractions',
+  unit1_4_2_step13: '[Review] Whole − Fraction & Mixed-Number Borrowing',
   unit1_4_2_step12: '[Review] Unit 1 Fraction Add & Subtract',
 
   // 4-2 Unit 2: Triangles
@@ -252,6 +262,7 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit_4_2_2_step04: 'Acute, Right & Obtuse Triangles',
   unit_4_2_2_step05: 'Combined Side & Angle Properties',
   unit_4_2_2_special: '[Special] Isosceles Angle Traps & Triangle Sorting',
+  unit_4_2_2_step07: '[Review] Isosceles & Equilateral Side/Angle Calculations',
   unit_4_2_2_step06: '[Review] Unit 2 Triangles Full Unit',
 
   // 4-2 Unit 3: Adding & Subtracting Decimals
@@ -268,6 +279,7 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit3_4_2_step10: '[Review] Decimal Place Value, Compare & ×10 / 1/10',
   unit3_4_2_step11: '[Review] Adding Decimals',
   unit3_4_2_step12: '[Review] Subtracting Decimals',
+  unit3_4_2_step14: '[Review] Adding & Subtracting Decimals (Different Places)',
   unit3_4_2_step13: '[Review] Unit 3 Decimal Add & Subtract',
 
   // 4-2 Unit 4: Quadrilaterals
@@ -297,5 +309,6 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit_4_2_6_step04: 'Comparing Diagonals of Quadrilaterals',
   unit_4_2_6_step05: 'Interior Angle Sums & Making Shapes',
   unit_4_2_6_special: '[Special] Regular Polygon Criteria & Diagonals',
+  unit_4_2_6_step07: '[Review] Regular Polygon Perimeter & Diagonals',
   unit_4_2_6_step06: '[Review] Unit 6 Polygons Full Unit',
 };

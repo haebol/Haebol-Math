@@ -256,13 +256,13 @@ function generateComprehensive9(levelId: number): Problem[] {
 
   if (levelId === 7) {
     stageTitle = '진분수·자연수 ÷ 분수 집중';
-    subPool = [1, 2, 3, 4, 2, 3, 4, 3, 4];
+    subPool = [4, 1, 2, 3, 2, 3, 4, 3, 4];
   } else if (levelId === 8) {
     stageTitle = '대분수 ÷ 분수 집중';
-    subPool = [5, 6, 5, 6, 5, 6, 5, 6, 6];
+    subPool = [6, 5, 6, 5, 6, 5, 5, 6, 6];
   } else {
     stageTitle = '1단원 분수 나눗셈 총괄';
-    subPool = [1, 2, 3, 4, 5, 5, 6, 6, 6];
+    subPool = [6, 1, 2, 3, 4, 5, 5, 6, 6];
   }
 
   const seen = new Set<string>();

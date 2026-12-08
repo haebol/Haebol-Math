@@ -9,10 +9,11 @@ import {
   VacationCoverStyleId,
   VacationCoverUnitSummary,
 } from '../services/vacationBundle';
+import { useI18n } from '../services/i18n';
 
-import coverWinterUpperImg from '../assets/images/cover_winter_upper_white.jpg';
-import coverSummerUpperImg from '../assets/images/cover_summer_upper_white.jpg';
-import coverWinterLowerImg from '../assets/images/cover_winter_lower_white.jpg';
+import coverWinterUpperImg from '../assets/images/winter_upper_hat_1796631554680.jpg';
+import coverSummerUpperImg from '../assets/images/summer_upper_hat_1796631556104.jpg';
+import coverWinterLowerImg from '../assets/images/winter_lower_hat_1796631556632.jpg';
 import coverSummerLowerImg from '../assets/images/cover_summer_lower_white.jpg';
 
 export interface VacationCoverStyleMeta {
@@ -130,6 +131,9 @@ interface VacationCoverSheetProps {
   gradeLabel?: string;
   showNameLine?: boolean;
   showJman?: boolean;
+  schoolName?: string;
+  studentGradeText?: string;
+  studentName?: string;
   tocGroups?: VacationCoverUnitSummary[];
   totalWorksheetPages?: number;
   isPrintStaging?: boolean;
@@ -175,22 +179,36 @@ const CoverJmanCharacter: React.FC<{
  * optional J-man accent, and understated bottom-right haebol.com mark.
  */
 export const VacationCoverSheet: React.FC<VacationCoverSheetProps> = ({
-  title = '해볼, 방학 연산',
+  title,
   coverStyle = 'winter_upper',
   gradeLabel = '',
   showNameLine = true,
   showJman = true,
+  schoolName = '',
+  studentGradeText = '',
+  studentName = '',
   isPrintStaging = false,
 }) => {
+  const { lang, t } = useI18n();
   const [failedStyleId, setFailedStyleId] = useState<string | null>(null);
   const styleMeta = getVacationCoverStyleMeta(coverStyle);
   const imgFailed = failedStyleId === styleMeta.id;
 
-  const cleanTitle = (title || '해볼, 방학 연산').trim();
+  const cleanTitle = (title || t.vacationCoverDefaultTitle).trim();
   const cleanGrade = (gradeLabel || '').trim();
+  const cleanSchool = (schoolName || '').trim();
+  const cleanStudentGrade = (studentGradeText || '').trim();
+  const cleanStudentName = (studentName || '').trim();
 
-  // Keep long user-edited titles nicely balanced without overlapping the mascot
-  const titleFontSizePx = styleMeta.isCalligraphic
+  // Keep long or non-Korean titles nicely balanced without overlapping the mascot
+  const isKo = lang === 'ko';
+  const titleFontSizePx = !isKo
+    ? cleanTitle.length <= 16
+      ? 54
+      : cleanTitle.length <= 24
+      ? 44
+      : 36
+    : styleMeta.isCalligraphic
     ? cleanTitle.length <= 10
       ? 92
       : cleanTitle.length <= 14
@@ -235,11 +253,11 @@ export const VacationCoverSheet: React.FC<VacationCoverSheetProps> = ({
             className="text-[19px] font-medium tracking-[0.04em] leading-none text-center"
             style={{ color: styleMeta.eyebrowColor }}
           >
-            해볼수학
+            {t.brandTitle}
             <span className="mx-2.5 opacity-60" aria-hidden="true">
               |
             </span>
-            잊을 틈 없는 누적연산
+            {t.footerTagline}
           </p>
         </div>
 
@@ -251,11 +269,11 @@ export const VacationCoverSheet: React.FC<VacationCoverSheetProps> = ({
           <h1
             className="break-keep max-w-[88%]"
             style={{
-              fontFamily: styleMeta.titleFontFamily,
+              fontFamily: isKo ? styleMeta.titleFontFamily : 'inherit',
               fontSize: `${titleFontSizePx}px`,
-              fontWeight: styleMeta.isCalligraphic ? 400 : 700,
-              lineHeight: styleMeta.isCalligraphic ? 1.08 : 1.16,
-              letterSpacing: styleMeta.isCalligraphic ? '0.02em' : '-0.01em',
+              fontWeight: isKo && styleMeta.isCalligraphic ? 400 : 800,
+              lineHeight: isKo && styleMeta.isCalligraphic ? 1.08 : 1.16,
+              letterSpacing: isKo && styleMeta.isCalligraphic ? '0.02em' : '-0.01em',
               color: styleMeta.titleColor,
               textWrap: 'balance',
             }}
@@ -280,26 +298,77 @@ export const VacationCoverSheet: React.FC<VacationCoverSheetProps> = ({
             style={{ bottom: '14%' }}
           >
             <div
-              className="w-full max-w-[610px] flex items-end justify-center gap-2 text-[22px] font-semibold tracking-tight leading-none"
+              className={`w-full max-w-[650px] flex items-end justify-center gap-2 ${
+                isKo ? 'text-[22px]' : 'text-[18px]'
+              } font-semibold tracking-tight leading-none`}
               style={{ color: styleMeta.nameTextColor }}
             >
-              <span
-                className="inline-block w-[150px] border-b-[1.8px] mb-[2px]"
-                style={{ borderColor: styleMeta.nameLineColor }}
-              />
-              <span className="shrink-0 mr-4">초등학교</span>
+              {isKo ? (
+                <>
+                  <span
+                    className="relative inline-flex items-end justify-center w-[150px] border-b-[1.8px] mb-[2px] pb-[4px] min-h-[26px]"
+                    style={{ borderColor: styleMeta.nameLineColor }}
+                  >
+                    {cleanSchool && (
+                      <span className="text-[20px] font-bold tracking-tight truncate max-w-[144px]">
+                        {cleanSchool}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 mr-4">{t.vacationCoverSchoolSuffix}</span>
 
-              <span
-                className="inline-block w-[56px] border-b-[1.8px] mb-[2px]"
-                style={{ borderColor: styleMeta.nameLineColor }}
-              />
-              <span className="shrink-0 mr-5">학년</span>
+                  <span
+                    className="relative inline-flex items-end justify-center w-[56px] border-b-[1.8px] mb-[2px] pb-[4px] min-h-[26px]"
+                    style={{ borderColor: styleMeta.nameLineColor }}
+                  >
+                    {cleanStudentGrade && (
+                      <span className="text-[20px] font-bold tabular-nums">
+                        {cleanStudentGrade}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 mr-5">{t.vacationCoverGradeSuffix}</span>
 
-              <span className="shrink-0">이름</span>
+                  <span className="shrink-0">{t.vacationCoverNameLabel}</span>
+                </>
+              ) : (
+                <>
+                  <span className="shrink-0">{t.vacationCoverSchoolSuffix}</span>
+                  <span
+                    className="relative inline-flex items-end justify-center w-[140px] border-b-[1.8px] mb-[2px] pb-[4px] min-h-[26px] mr-3"
+                    style={{ borderColor: styleMeta.nameLineColor }}
+                  >
+                    {cleanSchool && (
+                      <span className="text-[17px] font-bold tracking-tight truncate max-w-[134px]">
+                        {cleanSchool}
+                      </span>
+                    )}
+                  </span>
+
+                  <span className="shrink-0">{t.vacationCoverGradeSuffix}</span>
+                  <span
+                    className="relative inline-flex items-end justify-center w-[48px] border-b-[1.8px] mb-[2px] pb-[4px] min-h-[26px] mr-3"
+                    style={{ borderColor: styleMeta.nameLineColor }}
+                  >
+                    {cleanStudentGrade && (
+                      <span className="text-[18px] font-bold tabular-nums">
+                        {cleanStudentGrade}
+                      </span>
+                    )}
+                  </span>
+
+                  <span className="shrink-0">{t.vacationCoverNameLabel}</span>
+                </>
+              )}
               <span
-                className="relative inline-block w-[150px] border-b-[1.8px] mb-[2px]"
+                className="relative inline-flex items-end justify-center w-[150px] border-b-[1.8px] mb-[2px] pb-[4px] min-h-[26px]"
                 style={{ borderColor: styleMeta.nameLineColor }}
               >
+                {cleanStudentName && (
+                  <span className="text-[20px] font-bold tracking-[0.04em] truncate max-w-[140px]">
+                    {cleanStudentName}
+                  </span>
+                )}
                 {showJman && (
                   <CoverJmanCharacter
                     strokeColor={styleMeta.nameTextColor}

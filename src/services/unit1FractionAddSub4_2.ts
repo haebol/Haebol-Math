@@ -108,9 +108,18 @@ export const UNIT1_4_2_DATA: Unit1_4_2_Level[] = [
     isComprehensive: true,
   },
   {
+    id: 13,
+    targetId: 'unit1_4_2_step13',
+    title: '⑫ [종합] 자연수 − 분수 · 대분수 받아내림 집중',
+    shortLabel: '[종합] 자연수−분수·받아내림',
+    description: '자연수에서 분수 빼기와 받아내림이 있는 대분수 뺄셈만 집중적으로 훈련하는 9문항 종합입니다.',
+    example: '3 − 1과 2/5, 4와 1/6 − 1과 5/6 집중 (9문항)',
+    isComprehensive: true,
+  },
+  {
     id: 12,
     targetId: 'unit1_4_2_step12',
-    title: '⑫ [종합] 1단원 분수의 덧셈과 뺄셈',
+    title: '⑬ [종합] 1단원 분수의 덧셈과 뺄셈',
     shortLabel: '[종합] 1단원 총괄',
     description: '4학년 2학기 1단원 분수의 덧셈과 뺄셈 9개 핵심 차시를 1문제씩 모두 점검하는 총괄 평가입니다.',
     example: '1~9단계 전 유형 종합 (9문항)',
@@ -578,14 +587,17 @@ function generateComprehensive(levelId: number): Problem[] {
   let sequence: number[];
 
   if (levelId === 10) {
-    // 분수의 덧셈 종합 (1~4단계 고루 9문항)
-    sequence = [1, 1, 2, 2, 3, 3, 4, 4, pick([2, 4])];
+    // 분수의 덧셈 종합 (1~4단계, 1번 예시=최고난도 4단계, 8~9번 학생 재풀이)
+    sequence = [4, 1, 1, 2, 2, 3, 3, 4, 4];
   } else if (levelId === 11) {
-    // 분수의 뺄셈 종합 (5~9단계 고루 9문항)
-    sequence = [5, 6, 6, 7, 7, 8, 8, 9, 9];
+    // 분수의 뺄셈 종합 (5~9단계, 1번 예시=최고난도 9단계, 9번 학생 재풀이)
+    sequence = [9, 5, 6, 6, 7, 7, 8, 8, 9];
+  } else if (levelId === 13) {
+    // 자연수 − 분수 · 대분수 받아내림 집중 (7~9단계, 1번 예시=최고난도 9단계, 7~9번 학생 재풀이)
+    sequence = [9, 7, 7, 8, 8, 8, 9, 9, 9];
   } else {
-    // 1단원 총괄 (1~9단계 각 1문항씩)
-    sequence = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // 1단원 총괄 (1번 예시=최고난도 9단계, 2~8번 핵심유형, 9번 학생 재풀이)
+    sequence = [9, ...shuffle([2, 3, 4, 5, 6, 7, 8]), 9];
   }
 
   return sequence.map((stepNum, idx) => {

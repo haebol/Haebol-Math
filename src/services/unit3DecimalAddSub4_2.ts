@@ -124,9 +124,18 @@ export const UNIT3_4_2_DATA: Unit3_4_2_Level[] = [
     isComprehensive: true,
   },
   {
+    id: 14,
+    targetId: 'unit3_4_2_step14',
+    title: '⑬ [종합] 자릿수가 다른 소수 덧·뺄셈 집중',
+    shortLabel: '[종합] 자릿수 다른 소수 덧·뺄셈',
+    description: '소수점 자리를 정확히 맞추어야 하는 자릿수가 다른 소수의 덧셈과 뺄셈 9문항을 집중 점검합니다.',
+    example: '1.4 + 0.25, 2.4 − 1.25, 4 − 1.36 집중 (9문항)',
+    isComprehensive: true,
+  },
+  {
     id: 13,
     targetId: 'unit3_4_2_step13',
-    title: '⑬ [종합] 3단원 소수의 덧셈과 뺄셈',
+    title: '⑭ [종합] 3단원 소수의 덧셈과 뺄셈',
     shortLabel: '[종합] 3단원 총괄',
     description: '4학년 2학기 3단원 소수의 덧셈과 뺄셈 9개 핵심 차시를 1문제씩 총괄 점검합니다.',
     example: '1~9단계 전 유형 종합 (9문항)',
@@ -922,14 +931,17 @@ function generateComprehensive(levelId: number): Problem[] {
     // 소수의 자릿값 · 크기 비교 · 10배와 1/10 종합 (1~3단계)
     sequence = [1, 1, 1, 2, 2, 2, 3, 3, 3];
   } else if (levelId === 11) {
-    // 소수의 덧셈 종합 (4~6단계)
-    sequence = [4, 4, 4, 5, 5, 5, 6, 6, 6];
+    // 소수의 덧셈 종합 (4~6단계, 1번 예시=최고난도 6단계, 8~9번 학생 재풀이)
+    sequence = [6, 4, 4, 4, 5, 5, 5, 6, 6];
   } else if (levelId === 12) {
-    // 소수의 뺄셈 종합 (7~9단계)
-    sequence = [7, 7, 7, 8, 8, 8, 9, 9, 9];
+    // 소수의 뺄셈 종합 (7~9단계, 1번 예시=최고난도 9단계, 8~9번 학생 재풀이)
+    sequence = [9, 7, 7, 7, 8, 8, 8, 9, 9];
+  } else if (levelId === 14) {
+    // 자릿수가 다른 소수 덧·뺄셈 집중 (6·9단계, 1번 예시=최고난도 9단계 세로셈, 9번 학생 재풀이 세로셈)
+    sequence = [9, 6, 6, 6, 6, 9, 9, 9, 9];
   } else {
-    // 3단원 총괄 (1~9단계 각 1문항씩)
-    sequence = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // 3단원 총괄 (1번 예시=최고난도 9단계, 2~8번 핵심유형, 9번 학생 재풀이)
+    sequence = [9, ...shuffle([2, 3, 4, 5, 6, 7, 8]), 9];
   }
 
   const verticalSteps = new Set([5, 6, 8, 9]);

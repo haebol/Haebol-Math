@@ -88,6 +88,14 @@ const LEVEL_METAS: Unit2_2_4_LevelMeta[] = [
     prereqDesc: '시간 단위 변환 및 걸린 시간 종합',
   },
   {
+    id: 11,
+    title: '[종합] 하루 24시간 · 달력(주·개월·년) 계산',
+    shortLabel: '[종합] 하루·달력 계산',
+    description: '1일=24시간(오전·오후 시각 변환)과 1주일=7일, 1년=12개월 달력 단위 계산을 3×3 9문항으로 집중 연습합니다.',
+    example: '1일 6시간 = 30시간, 25일 = 3주일 4일, 1년 5개월 = 17개월',
+    prereqDesc: '24시간제와 달력 단위(주일·개월·년) 종합',
+  },
+  {
     id: 10,
     title: '[종합] 2-2 시각과 시간 총괄',
     shortLabel: '[종합] 시각과 시간 총괄',
@@ -381,6 +389,27 @@ export function generateUnit_2_2_4_Problems(targetId: string): Problem[] {
         displayStr: cal.q,
         answerStr: cal.a,
       }),
+    ];
+  }
+
+  if (stepNum === 11) {
+    const days = pickUnique(DAY_TIME_POOL, 5);
+    const cals = pickUnique(CALENDAR_POOL, 4);
+    return [
+      ...days.map((dy, i) =>
+        makeProblem(1 + i, 5, '하루 24시간 계산', {
+          questionText: dy.q,
+          displayStr: dy.q,
+          answerStr: dy.a,
+        })
+      ),
+      ...cals.map((cl, i) =>
+        makeProblem(6 + i, 5, '달력(주·개월·년) 계산', {
+          questionText: cl.q,
+          displayStr: cl.q,
+          answerStr: cl.a,
+        })
+      ),
     ];
   }
 

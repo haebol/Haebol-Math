@@ -7,6 +7,12 @@ import React, { createContext, useContext, useEffect, useId, useMemo, useState }
 import { STEP_TITLES_EN_G1_2 } from './i18n/steps_g1_2';
 import { STEP_TITLES_EN_G3_4 } from './i18n/steps_g3_4';
 import { STEP_TITLES_EN_G5_6 } from './i18n/steps_g5_6';
+import { STEP_TITLES_VI_G1_2 } from './i18n/steps_g1_2_vi';
+import { STEP_TITLES_VI_G3_4 } from './i18n/steps_g3_4_vi';
+import { STEP_TITLES_VI_G5_6 } from './i18n/steps_g5_6_vi';
+import { STEP_TITLES_BN_G1_2 } from './i18n/steps_g1_2_bn';
+import { STEP_TITLES_BN_G3_4 } from './i18n/steps_g3_4_bn';
+import { STEP_TITLES_BN_G5_6 } from './i18n/steps_g5_6_bn';
 
 export type LangCode = 'ko' | 'en' | 'vi' | 'bn';
 
@@ -332,19 +338,106 @@ export interface UiMessages {
   g2PartBack: (dan: number) => string;
   g2PartAll: (dan: number) => string;
   totalStepsCount: (n: number) => string;
+  unitsCount: (n: number) => string;
+  vacationShortBadge: string;
   conceptCardTooltip: (titles: string) => string;
   jmanMathLinkTitle: string;
+  vacationTabLabel: string;
+  vacationTabTitle: string;
+
+  // Vacation inline bar & cover picker
+  coverBtn: string;
+  coverPickerBtnTitle: string;
+  coverPickerAria: string;
+  coverPickerTitle: string;
+  coverPickerSub: string;
+  schoolPlaceholder: string;
+  schoolAria: string;
+  studentPlaceholder: string;
+  studentAria: string;
+  vacationAnswerTooltip: string;
+  vacationAnswerDisabledTooltip: string;
+  vacationRefreshAria: string;
+  vacationNavAria: string;
+  prevPageLabel: string;
+  nextPageLabel: string;
+  vacationCoverDefaultTitle: string;
+  vacationCoverEyebrow: string;
+  vacationCoverGradeOnly: (gradeNum: string) => string;
+  vacationCoverSchoolSuffix: string;
+  vacationCoverGradeSuffix: string;
+  vacationCoverNameLabel: string;
+  vacationCoverPageLabel: string;
+  vacationCoverPageMeta: string;
+  vacationAnswerPageLabel: (totalSheets: number) => string;
+  vacationAnswerPageMeta: string;
+  vacationHeaderTitle: (gradeTerm: string, unitShort: string, stepTitle: string) => string;
+  vacationDateLine: string;
+  vacationPageNumLabel: (pageNum: number) => string;
 
   // PrintOptionsModal
   printModalTitle: string;
+  printVacationTitle: string;
+  printVacationSelectHeading: string;
+  printVacationSheetsCount: (n: number) => string;
+  printOptCover: string;
+  printOptCoverSub: string;
+  printOptVacAnswers: string;
+  printOptVacAnswersSub: (n: number) => string;
+  printSummaryCover: string;
+  printSummaryBody: (n: number) => string;
+  printSummaryAnswer: string;
+  printSummaryTotal: (n: number) => string;
+  printAllAtOnceBtn: string;
   closeAria: string;
   printSectionWorksheet: string;
   printOptExample1: string;
+  printOptAnswerQr: string;
   printSectionAnswer: string;
   printOptInlineAnswer: string;
   printOptSeparateAnswer: string;
   printCurrentPageBtn: string;
   printUnitBlogPdfBtn: string;
+
+  // Worksheet / Concept / Consolidated Answer Sheet chrome
+  worksheetBrandCumulative: string;
+  worksheetBrandDrill: string;
+  worksheetBrandVacation: string;
+  worksheetAnswerKeyTag: string;
+  worksheetNameLabel: string;
+  worksheetDateLabel: string;
+  worksheetAnswerStripTag: string;
+  worksheetFooterBrand: string;
+  worksheetBadgeChallenge: string;
+  worksheetBadgeExample: string;
+  worksheetTipTag: string;
+  worksheetAnswerWord: string;
+  worksheetRefreshOneTitle: string;
+  worksheetG2ExampleSkip: (n1: number, n2: number) => string;
+  worksheetG2ExamplePrefix: string;
+  qrBadgeTop: string;
+  qrBadgeBottom: string;
+  qrBadgeTitle: string;
+  qrBadgeAria: string;
+  conceptHeaderSuffix: string;
+  conceptMemoLabel: string;
+  conceptMoreCardsLead: string;
+  consolidatedAnswerTitle: string;
+  consolidatedPrintDate: (dateStr: string) => string;
+  consolidatedTotalSheets: (n: number) => string;
+
+  // QR Answer Key View
+  qrPageTitle: string;
+  qrBackToSheetBtn: string;
+  qrMakeSheetBtn: string;
+  qrNewSheetPrintBtn: string;
+  qrGateHeading: string;
+  qrGateDescLine1: string;
+  qrGateDescLine2: (n: number) => string;
+  qrRevealBtn: string;
+  qrHideBtn: string;
+  qrItemNum: (n: number) => string;
+  qrStepNum: (n: number) => string;
 
   // Concept lightbox UI chrome
   zoomCardTitle: (title: string) => string;
@@ -423,18 +516,103 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2PartBack: dan => `${dan}단 뒤`,
     g2PartAll: dan => `${dan}단 전체`,
     totalStepsCount: n => `총 ${n}차시`,
+    unitsCount: n => `${n}개 단원`,
+    vacationShortBadge: '방학',
     conceptCardTooltip: titles => `개념 1장 포카 수록: ${titles} (클릭하면 개념 1장으로 이동)`,
     jmanMathLinkTitle: 'J-man수학 바로가기',
+    vacationTabLabel: '방학연산',
+    vacationTabTitle: '방학 연산 총복습 묶음 (표지 선택 · 새 문제 생성 · 인쇄/PDF)',
+
+    coverBtn: '표지',
+    coverPickerBtnTitle: '방학연산 표지 4종 선택',
+    coverPickerAria: '표지 디자인 4종',
+    coverPickerTitle: '표지 선택',
+    coverPickerSub: '겨울 · 여름 / 저·고학년',
+    schoolPlaceholder: '학교',
+    schoolAria: '표지 학교 이름',
+    studentPlaceholder: '이름',
+    studentAria: '표지 학생 이름',
+    vacationAnswerTooltip: '현재 쪽 정답 보기/숨기기',
+    vacationAnswerDisabledTooltip: '표지·정답지에서는 사용 안 함',
+    vacationRefreshAria: '방학연산 전체 새 문제로 바꾸기',
+    vacationNavAria: '방학연산 학기·표지 및 쪽 이동',
+    prevPageLabel: '이전 쪽',
+    nextPageLabel: '다음 쪽',
+    vacationCoverDefaultTitle: '해볼, 방학 연산',
+    vacationCoverEyebrow: '해볼수학 | 잊을 틈 없는 누적연산',
+    vacationCoverGradeOnly: g => `${g}학년`,
+    vacationCoverSchoolSuffix: '초등학교',
+    vacationCoverGradeSuffix: '학년',
+    vacationCoverNameLabel: '이름',
+    vacationCoverPageLabel: '표지 · 해볼, 방학 연산',
+    vacationCoverPageMeta: '표지',
+    vacationAnswerPageLabel: n => `1장 압축 정답지 (전 ${n}장)`,
+    vacationAnswerPageMeta: '정답지',
+    vacationHeaderTitle: (gt, unitShort, stepTitle) =>
+      `${gt} 연산 총복습 | ${unitShort} · ${stepTitle}`,
+    vacationDateLine: '날짜 (      월      일)',
+    vacationPageNumLabel: n => `${n}쪽`,
 
     printModalTitle: '학습지 인쇄',
+    printVacationTitle: '방학연산 인쇄',
+    printVacationSelectHeading: '인쇄 구성 선택',
+    printVacationSheetsCount: n => `본문 ${n}장`,
+    printOptCover: '표지 포함',
+    printOptCoverSub: '선택한 수채화 표지 + 학교·이름 (1장)',
+    printOptVacAnswers: '정답지 포함',
+    printOptVacAnswersSub: n => `전 ${n}장 1장 압축 정답지 (1장)`,
+    printSummaryCover: '표지 1',
+    printSummaryBody: n => `본문 ${n}`,
+    printSummaryAnswer: '정답지 1',
+    printSummaryTotal: n => `총 ${n}쪽`,
+    printAllAtOnceBtn: '한 번에 인쇄',
     closeAria: '닫기',
     printSectionWorksheet: '1) 문제지 인쇄',
     printOptExample1: '예시풀이 1개 포함',
+    printOptAnswerQr: '정답 확인 QR코드 포함 (상단 우측)',
     printSectionAnswer: '2) 정답지 인쇄',
     printOptInlineAnswer: '문제지에 정답 표기',
     printOptSeparateAnswer: '정답만 따로 인쇄',
     printCurrentPageBtn: '현재 페이지 인쇄',
     printUnitBlogPdfBtn: '단원 전체 PDF (블로그)',
+
+    worksheetBrandCumulative: '해볼수학 누적연산',
+    worksheetBrandDrill: '해볼수학 반복연산',
+    worksheetBrandVacation: '해볼수학 방학 총복습',
+    worksheetAnswerKeyTag: '(정답지)',
+    worksheetNameLabel: '이름',
+    worksheetDateLabel: '날짜',
+    worksheetAnswerStripTag: '[정답]',
+    worksheetFooterBrand: '© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산',
+    worksheetBadgeChallenge: '도전',
+    worksheetBadgeExample: '예시풀이',
+    worksheetTipTag: '[풀이팁]',
+    worksheetAnswerWord: '답',
+    worksheetRefreshOneTitle: '이 문제만 새로고침',
+    worksheetG2ExampleSkip: (n1, n2) => `예시: ${n1}씩 ${n2}번`,
+    worksheetG2ExamplePrefix: '예시',
+    qrBadgeTop: '정',
+    qrBadgeBottom: '답',
+    qrBadgeTitle: '정답 확인 QR코드 (클릭해서 미리보기 · 인쇄 후 스캔)',
+    qrBadgeAria: '정답 확인 QR코드',
+    conceptHeaderSuffix: '핵심 개념 1장',
+    conceptMemoLabel: '메모',
+    conceptMoreCardsLead: '더 많은 수학 개념 카드를 보고 싶다면,',
+    consolidatedAnswerTitle: '통합 정답지',
+    consolidatedPrintDate: d => `출력일: ${d}`,
+    consolidatedTotalSheets: n => `총 ${n}장 분량`,
+
+    qrPageTitle: '해볼수학 정답 확인',
+    qrBackToSheetBtn: '학습지로 돌아가기',
+    qrMakeSheetBtn: '학습지 만들기',
+    qrNewSheetPrintBtn: '새 학습지 무료 인쇄',
+    qrGateHeading: '채점할 준비가 되었나요?',
+    qrGateDescLine1: '아이가 스스로 답을 미리 보지 않도록',
+    qrGateDescLine2: n => `아래 버튼을 누르면 이 학습지의 정답 ${n}문항이 열립니다.`,
+    qrRevealBtn: '정답 확인하기',
+    qrHideBtn: '정답 가리기',
+    qrItemNum: n => `${n}번`,
+    qrStepNum: n => `${n}차시`,
 
     zoomCardTitle: title => `${title} 크게 보기`,
     footerTagline: '잊을 틈 없는 누적연산',
@@ -499,18 +677,103 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2PartBack: dan => `×${dan} (6–9)`,
     g2PartAll: dan => `×${dan} Full`,
     totalStepsCount: n => `${n} lessons`,
+    unitsCount: n => `${n} units`,
+    vacationShortBadge: 'Break',
     conceptCardTooltip: titles => `Included in Concept Sheet: ${titles} (Click to open)`,
     jmanMathLinkTitle: 'Go to J-man Math',
+    vacationTabLabel: 'Vacation',
+    vacationTabTitle: 'Vacation Review Workbook (Choose cover · Regenerate · Print/PDF)',
+
+    coverBtn: 'Cover',
+    coverPickerBtnTitle: 'Choose from 4 vacation workbook covers',
+    coverPickerAria: '4 Cover Designs',
+    coverPickerTitle: 'Cover Design',
+    coverPickerSub: 'Winter · Summer / Grades',
+    schoolPlaceholder: 'School',
+    schoolAria: 'Cover school name',
+    studentPlaceholder: 'Name',
+    studentAria: 'Cover student name',
+    vacationAnswerTooltip: 'Show or hide answers for this page',
+    vacationAnswerDisabledTooltip: 'Not used on Cover or Answer Key',
+    vacationRefreshAria: 'Regenerate all vacation workbook problems',
+    vacationNavAria: 'Vacation workbook grade, cover and page navigation',
+    prevPageLabel: 'Previous page',
+    nextPageLabel: 'Next page',
+    vacationCoverDefaultTitle: 'Haebol Vacation Math',
+    vacationCoverEyebrow: 'Haebol Math | Cumulative math, before you forget',
+    vacationCoverGradeOnly: g => `Grade ${g}`,
+    vacationCoverSchoolSuffix: 'School',
+    vacationCoverGradeSuffix: 'Grade',
+    vacationCoverNameLabel: 'Name',
+    vacationCoverPageLabel: 'Cover · Haebol Vacation Math',
+    vacationCoverPageMeta: 'Cover',
+    vacationAnswerPageLabel: n => `1-Page Answer Key (${n} sheets)`,
+    vacationAnswerPageMeta: 'Answers',
+    vacationHeaderTitle: (gt, unitShort, stepTitle) =>
+      `${gt} Vacation Review | ${unitShort} · ${stepTitle}`,
+    vacationDateLine: 'Date (     /     )',
+    vacationPageNumLabel: n => `p.${n}`,
 
     printModalTitle: 'Print Worksheet',
+    printVacationTitle: 'Print Vacation Pack',
+    printVacationSelectHeading: 'Select Pages to Print',
+    printVacationSheetsCount: n => `${n} sheets`,
+    printOptCover: 'Include Cover',
+    printOptCoverSub: 'Selected watercolor cover + school & name (1p)',
+    printOptVacAnswers: 'Include Answer Key',
+    printOptVacAnswersSub: n => `Compact 1-page key for all ${n} sheets (1p)`,
+    printSummaryCover: 'Cover 1',
+    printSummaryBody: n => `Sheets ${n}`,
+    printSummaryAnswer: 'Answers 1',
+    printSummaryTotal: n => `Total ${n}p`,
+    printAllAtOnceBtn: 'Print All',
     closeAria: 'Close',
     printSectionWorksheet: '1) Worksheet Print',
     printOptExample1: 'Include 1 Sample Solution',
+    printOptAnswerQr: 'Include Answer QR Code (Top Right)',
     printSectionAnswer: '2) Answer Key Print',
     printOptInlineAnswer: 'Print Answers on Worksheet',
     printOptSeparateAnswer: 'Print Separate Answer Key',
     printCurrentPageBtn: 'Print This Page',
     printUnitBlogPdfBtn: 'Full Unit PDF (Blog)',
+
+    worksheetBrandCumulative: 'Haebol Cumulative',
+    worksheetBrandDrill: 'Haebol Drill',
+    worksheetBrandVacation: 'Haebol Vacation Review',
+    worksheetAnswerKeyTag: '(Answer Key)',
+    worksheetNameLabel: 'Name',
+    worksheetDateLabel: 'Date',
+    worksheetAnswerStripTag: '[Answers]',
+    worksheetFooterBrand: '© Haebol Math (haebol.com) | Cumulative math, before you forget',
+    worksheetBadgeChallenge: 'Bonus',
+    worksheetBadgeExample: 'Example',
+    worksheetTipTag: '[Tip]',
+    worksheetAnswerWord: 'Ans',
+    worksheetRefreshOneTitle: 'Refresh only this problem',
+    worksheetG2ExampleSkip: (n1, n2) => `Ex: ${n1} × ${n2}`,
+    worksheetG2ExamplePrefix: 'Ex',
+    qrBadgeTop: 'Q',
+    qrBadgeBottom: 'R',
+    qrBadgeTitle: 'Answer Key QR Code (Click to preview · Scan after printing)',
+    qrBadgeAria: 'Answer Key QR Code',
+    conceptHeaderSuffix: '1-Page Core Concepts',
+    conceptMemoLabel: 'Notes',
+    conceptMoreCardsLead: 'Want more visual math concept cards? Visit',
+    consolidatedAnswerTitle: 'Answer Key',
+    consolidatedPrintDate: d => `Date: ${d}`,
+    consolidatedTotalSheets: n => `${n} sheets`,
+
+    qrPageTitle: 'Haebol Math Answer Key',
+    qrBackToSheetBtn: 'Back to Sheet',
+    qrMakeSheetBtn: 'Make Worksheet',
+    qrNewSheetPrintBtn: 'Print New Worksheet',
+    qrGateHeading: 'Ready to check answers?',
+    qrGateDescLine1: 'To prevent accidental peeking,',
+    qrGateDescLine2: n => `tap the button below to reveal all ${n} answers for this sheet.`,
+    qrRevealBtn: 'Reveal Answers',
+    qrHideBtn: 'Hide Answers',
+    qrItemNum: n => `#${n}`,
+    qrStepNum: n => `Lesson ${n}`,
 
     zoomCardTitle: title => `Zoom in: ${title}`,
     footerTagline: 'Cumulative math, before you forget',
@@ -575,18 +838,103 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2PartBack: dan => `Bảng ${dan} (6–9)`,
     g2PartAll: dan => `Cả bảng ${dan}`,
     totalStepsCount: n => `Tổng ${n} bài`,
+    unitsCount: n => `${n} chương`,
+    vacationShortBadge: 'Nghỉ',
     conceptCardTooltip: titles => `Có trong Khái niệm 1 trang: ${titles} (Nhấn để mở)`,
     jmanMathLinkTitle: 'Mở J-man Math',
+    vacationTabLabel: 'Ôn nghỉ',
+    vacationTabTitle: 'Bộ bài ôn tập kỳ nghỉ (Chọn bìa · Đổi đề · In/PDF)',
+
+    coverBtn: 'Bìa',
+    coverPickerBtnTitle: 'Chọn 1 trong 4 mẫu bìa ôn tập',
+    coverPickerAria: '4 mẫu bìa màu nước',
+    coverPickerTitle: 'Chọn mẫu bìa',
+    coverPickerSub: 'Mùa đông · Mùa hè / Lớp',
+    schoolPlaceholder: 'Trường',
+    schoolAria: 'Tên trường trên bìa',
+    studentPlaceholder: 'Tên',
+    studentAria: 'Tên học sinh trên bìa',
+    vacationAnswerTooltip: 'Hiện hoặc ẩn đáp án trang này',
+    vacationAnswerDisabledTooltip: 'Không dùng ở trang Bìa hoặc Đáp án',
+    vacationRefreshAria: 'Đổi đề mới cho toàn bộ tập ôn tập',
+    vacationNavAria: 'Chọn lớp, mẫu bìa và chuyển trang ôn tập',
+    prevPageLabel: 'Trang trước',
+    nextPageLabel: 'Trang sau',
+    vacationCoverDefaultTitle: 'Haebol, Toán Nghỉ Hè·Đông',
+    vacationCoverEyebrow: 'Haebol Math | Toán tích lũy, không kịp quên',
+    vacationCoverGradeOnly: g => `Lớp ${g}`,
+    vacationCoverSchoolSuffix: 'Tiểu học',
+    vacationCoverGradeSuffix: 'Lớp',
+    vacationCoverNameLabel: 'Họ tên',
+    vacationCoverPageLabel: 'Bìa · Haebol Toán ôn nghỉ',
+    vacationCoverPageMeta: 'Bìa',
+    vacationAnswerPageLabel: n => `Đáp án gọn 1 trang (Cả ${n} phiếu)`,
+    vacationAnswerPageMeta: 'Đáp án',
+    vacationHeaderTitle: (gt, unitShort, stepTitle) =>
+      `Ôn tập ${gt} | ${unitShort} · ${stepTitle}`,
+    vacationDateLine: 'Ngày (     /     )',
+    vacationPageNumLabel: n => `Tr.${n}`,
 
     printModalTitle: 'In phiếu bài tập',
+    printVacationTitle: 'In tập ôn nghỉ',
+    printVacationSelectHeading: 'Chọn trang cần in',
+    printVacationSheetsCount: n => `${n} phiếu`,
+    printOptCover: 'Kèm trang bìa',
+    printOptCoverSub: 'Bìa màu nước đã chọn + Trường & Tên (1 tr)',
+    printOptVacAnswers: 'Kèm trang đáp án',
+    printOptVacAnswersSub: n => `Đáp án gọn 1 trang cho cả ${n} phiếu (1 tr)`,
+    printSummaryCover: 'Bìa 1',
+    printSummaryBody: n => `Bài ${n}`,
+    printSummaryAnswer: 'Đáp án 1',
+    printSummaryTotal: n => `Tổng ${n} tr`,
+    printAllAtOnceBtn: 'In tất cả',
     closeAria: 'Đóng',
     printSectionWorksheet: '1) In phiếu bài tập',
     printOptExample1: 'Kèm 1 lời giải mẫu',
+    printOptAnswerQr: 'Kèm mã QR xem đáp án (góc trên phải)',
     printSectionAnswer: '2) In đáp án',
     printOptInlineAnswer: 'In đáp án ngay trên phiếu',
     printOptSeparateAnswer: 'In riêng trang đáp án',
     printCurrentPageBtn: 'In trang hiện tại',
     printUnitBlogPdfBtn: 'PDF cả chương (Blog)',
+
+    worksheetBrandCumulative: 'Haebol Tích lũy',
+    worksheetBrandDrill: 'Haebol Luyện tập',
+    worksheetBrandVacation: 'Haebol Ôn tập kỳ nghỉ',
+    worksheetAnswerKeyTag: '(Đáp án)',
+    worksheetNameLabel: 'Tên',
+    worksheetDateLabel: 'Ngày',
+    worksheetAnswerStripTag: '[Đáp án]',
+    worksheetFooterBrand: '© Haebol Math (haebol.com) | Toán tích lũy, không kịp quên',
+    worksheetBadgeChallenge: 'Thử thách',
+    worksheetBadgeExample: 'Bài mẫu',
+    worksheetTipTag: '[Mẹo giải]',
+    worksheetAnswerWord: 'ĐS',
+    worksheetRefreshOneTitle: 'Đổi riêng câu này',
+    worksheetG2ExampleSkip: (n1, n2) => `Mẫu: ${n1} × ${n2}`,
+    worksheetG2ExamplePrefix: 'Mẫu',
+    qrBadgeTop: 'Q',
+    qrBadgeBottom: 'R',
+    qrBadgeTitle: 'Mã QR xem đáp án (Nhấn xem trước · Quét sau khi in)',
+    qrBadgeAria: 'Mã QR xem đáp án',
+    conceptHeaderSuffix: 'Khái niệm cốt lõi 1 trang',
+    conceptMemoLabel: 'Ghi chú',
+    conceptMoreCardsLead: 'Muốn xem thêm thẻ khái niệm toán học? Ghé',
+    consolidatedAnswerTitle: 'Bảng đáp án tổng hợp',
+    consolidatedPrintDate: d => `Ngày in: ${d}`,
+    consolidatedTotalSheets: n => `Tổng ${n} phiếu`,
+
+    qrPageTitle: 'Xem đáp án Haebol Math',
+    qrBackToSheetBtn: 'Quay lại phiếu',
+    qrMakeSheetBtn: 'Tạo phiếu bài tập',
+    qrNewSheetPrintBtn: 'In phiếu mới miễn phí',
+    qrGateHeading: 'Sẵn sàng chấm bài chưa?',
+    qrGateDescLine1: 'Để học sinh không vô tình nhìn trước đáp án,',
+    qrGateDescLine2: n => `nhấn nút bên dưới để mở đáp án ${n} câu của phiếu này.`,
+    qrRevealBtn: 'Xem đáp án',
+    qrHideBtn: 'Ẩn đáp án',
+    qrItemNum: n => `Câu ${n}`,
+    qrStepNum: n => `Bài ${n}`,
 
     zoomCardTitle: title => `Phóng to: ${title}`,
     footerTagline: 'Toán tích lũy, không kịp quên',
@@ -651,22 +999,107 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     g2PartBack: dan => `${toBnNum(dan)}-এর (৬–৯)`,
     g2PartAll: dan => `${toBnNum(dan)} সম্পূর্ণ`,
     totalStepsCount: n => `মোট ${toBnNum(n)}টি ধাপ`,
+    unitsCount: n => `${toBnNum(n)}টি অধ্যায়`,
+    vacationShortBadge: 'ছুটি',
     conceptCardTooltip: titles => `ধারণা শিটে অন্তর্ভুক্ত: ${titles} (খুলতে ক্লিক করুন)`,
     jmanMathLinkTitle: 'J-man Math খুলুন',
+    vacationTabLabel: 'ছুটির বই',
+    vacationTabTitle: 'ছুটির পুনরাবৃত্তি বই (কভার নির্বাচন · নতুন প্রশ্ন · প্রিন্ট/PDF)',
+
+    coverBtn: 'কভার',
+    coverPickerBtnTitle: '৪টি ছুটির বইয়ের কভার নির্বাচন',
+    coverPickerAria: '৪টি কভার ডিজাইন',
+    coverPickerTitle: 'কভার নির্বাচন',
+    coverPickerSub: 'শীত · গ্রীষ্ম / শ্রেণি',
+    schoolPlaceholder: 'স্কুল',
+    schoolAria: 'কভারের স্কুলের নাম',
+    studentPlaceholder: 'নাম',
+    studentAria: 'কভারের শিক্ষার্থীর নাম',
+    vacationAnswerTooltip: 'এই পাতার উত্তর দেখুন/লুকান',
+    vacationAnswerDisabledTooltip: 'কভার ও উত্তরপত্রে প্রযোজ্য নয়',
+    vacationRefreshAria: 'ছুটির বইয়ের সব প্রশ্ন নতুন করুন',
+    vacationNavAria: 'ছুটির বই শ্রেণি, কভার ও পাতা নেভিগেশন',
+    prevPageLabel: 'আগের পাতা',
+    nextPageLabel: 'পরের পাতা',
+    vacationCoverDefaultTitle: 'হ্যাবল, ছুটির গণিত',
+    vacationCoverEyebrow: 'হ্যাবল গণিত | ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
+    vacationCoverGradeOnly: g => `শ্রেণি ${toBnNum(g)}`,
+    vacationCoverSchoolSuffix: 'প্রাথমিক বিদ্যালয়',
+    vacationCoverGradeSuffix: 'শ্রেণি',
+    vacationCoverNameLabel: 'নাম',
+    vacationCoverPageLabel: 'কভার · হ্যাবল, ছুটির গণিত',
+    vacationCoverPageMeta: 'কভার',
+    vacationAnswerPageLabel: n => `১-পাতার উত্তরপত্র (মোট ${toBnNum(n)} পাতা)`,
+    vacationAnswerPageMeta: 'উত্তরপত্র',
+    vacationHeaderTitle: (gt, unitShort, stepTitle) =>
+      `${toBnNum(gt)} ছুটির পুনরাবৃত্তি | ${unitShort} · ${stepTitle}`,
+    vacationDateLine: 'তারিখ (     /     )',
+    vacationPageNumLabel: n => `পৃ.${toBnNum(n)}`,
 
     printModalTitle: 'ওয়ার্কশিট প্রিন্ট',
+    printVacationTitle: 'ছুটির বই প্রিন্ট',
+    printVacationSelectHeading: 'প্রিন্টের পাতা নির্বাচন',
+    printVacationSheetsCount: n => `মূল ${toBnNum(n)} পাতা`,
+    printOptCover: 'কভার যোগ করুন',
+    printOptCoverSub: 'নির্বাচিত কভার + স্কুল ও নাম (১ পাতা)',
+    printOptVacAnswers: 'উত্তরপত্র যোগ করুন',
+    printOptVacAnswersSub: n => `মোট ${toBnNum(n)} পাতার ১-পাতা উত্তরপত্র (১ পাতা)`,
+    printSummaryCover: 'কভার ১',
+    printSummaryBody: n => `পাতা ${toBnNum(n)}`,
+    printSummaryAnswer: 'উত্তরপত্র ১',
+    printSummaryTotal: n => `মোট ${toBnNum(n)} পাতা`,
+    printAllAtOnceBtn: 'একসাথে প্রিন্ট',
     closeAria: 'বন্ধ করুন',
     printSectionWorksheet: '১) প্রশ্নপত্র প্রিন্ট',
     printOptExample1: '১টি নমুনা সমাধান যোগ করুন',
+    printOptAnswerQr: 'উত্তর দেখার QR কোড যোগ করুন (ডান উপরে)',
     printSectionAnswer: '২) উত্তরপত্র প্রিন্ট',
     printOptInlineAnswer: 'প্রশ্নপত্রে উত্তর দেখান',
     printOptSeparateAnswer: 'আলাদা উত্তরপত্র প্রিন্ট',
     printCurrentPageBtn: 'এই পাতা প্রিন্ট',
     printUnitBlogPdfBtn: 'সম্পূর্ণ অধ্যায় PDF (ব্লগ)',
 
+    worksheetBrandCumulative: 'হ্যাবল ক্রমান্বয়',
+    worksheetBrandDrill: 'হ্যাবল অনুশীলন',
+    worksheetBrandVacation: 'হ্যাবল ছুটির পুনরাবৃত্তি',
+    worksheetAnswerKeyTag: '(উত্তরপত্র)',
+    worksheetNameLabel: 'নাম',
+    worksheetDateLabel: 'তারিখ',
+    worksheetAnswerStripTag: '[উত্তর]',
+    worksheetFooterBrand: '© হ্যাবল গণিত (haebol.com) | ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
+    worksheetBadgeChallenge: 'চ্যালেঞ্জ',
+    worksheetBadgeExample: 'নমুনা',
+    worksheetTipTag: '[সমাধান টিপস]',
+    worksheetAnswerWord: 'উত্তর',
+    worksheetRefreshOneTitle: 'শুধু এই প্রশ্ন পরিবর্তন করুন',
+    worksheetG2ExampleSkip: (n1, n2) => `নমুনা: ${n1} × ${n2}`,
+    worksheetG2ExamplePrefix: 'নমুনা',
+    qrBadgeTop: 'উ',
+    qrBadgeBottom: 'ত্ত',
+    qrBadgeTitle: 'উত্তর দেখার QR কোড (প্রিভিউ করতে ক্লিক করুন · প্রিন্টের পর স্ক্যান)',
+    qrBadgeAria: 'উত্তর দেখার QR কোড',
+    conceptHeaderSuffix: 'মূল ধারণা ১-পাতা',
+    conceptMemoLabel: 'নোট',
+    conceptMoreCardsLead: 'আরও গণিতের ধারণা কার্ড দেখতে ভিজিট করুন',
+    consolidatedAnswerTitle: 'সমন্বিত উত্তরপত্র',
+    consolidatedPrintDate: d => `তারিখ: ${d}`,
+    consolidatedTotalSheets: n => `মোট ${toBnNum(n)} পাতা`,
+
+    qrPageTitle: 'হ্যাবল গণিত উত্তর যাচাই',
+    qrBackToSheetBtn: 'শিটে ফিরে যান',
+    qrMakeSheetBtn: 'ওয়ার্কশিট তৈরি',
+    qrNewSheetPrintBtn: 'নতুন শিট ফ্রি প্রিন্ট',
+    qrGateHeading: 'খাতা দেখার জন্য প্রস্তুত?',
+    qrGateDescLine1: 'শিক্ষার্থী যেন আগে থেকেই উত্তর না দেখে,',
+    qrGateDescLine2: n => `নিচের বোতামে চাপলে এই শিটের ${toBnNum(n)}টি উত্তর দেখা যাবে।`,
+    qrRevealBtn: 'উত্তর দেখুন',
+    qrHideBtn: 'উত্তর লুকান',
+    qrItemNum: n => `${toBnNum(n)} নং`,
+    qrStepNum: n => `ধাপ ${toBnNum(n)}`,
+
     zoomCardTitle: title => `বড় করে দেখুন: ${title}`,
     footerTagline: 'ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
-    footerText: 'হাইবোল গণিত haebol.com | ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
+    footerText: 'হ্যাবল গণিত haebol.com | ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
   },
 };
 
@@ -769,13 +1202,25 @@ export function getLocalizedUnitShortName(
 }
 
 /**
- * English-only step titles for all non-Korean users (en / vi / bn) across all 71 units (1-1 ~ 6-2).
- * Split by grade band in src/services/i18n/{steps_g1_2,steps_g3_4,steps_g5_6}.ts.
+ * Localized step titles for English (en), Vietnamese (vi), and Bengali (bn) across all 71 units (709 steps).
+ * Split by grade band in src/services/i18n/steps_*.ts.
  */
 const STEP_TITLE_EN_MAP: Record<string, string> = {
   ...STEP_TITLES_EN_G1_2,
   ...STEP_TITLES_EN_G3_4,
   ...STEP_TITLES_EN_G5_6,
+};
+
+const STEP_TITLE_VI_MAP: Record<string, string> = {
+  ...STEP_TITLES_VI_G1_2,
+  ...STEP_TITLES_VI_G3_4,
+  ...STEP_TITLES_VI_G5_6,
+};
+
+const STEP_TITLE_BN_MAP: Record<string, string> = {
+  ...STEP_TITLES_BN_G1_2,
+  ...STEP_TITLES_BN_G3_4,
+  ...STEP_TITLES_BN_G5_6,
 };
 
 export function getLocalizedStepTitle(
@@ -784,6 +1229,8 @@ export function getLocalizedStepTitle(
   lang: LangCode
 ): string {
   if (lang === 'ko' || !stepId) return koreanFallback;
+  if (lang === 'vi') return STEP_TITLE_VI_MAP[stepId] || STEP_TITLE_EN_MAP[stepId] || koreanFallback;
+  if (lang === 'bn') return STEP_TITLE_BN_MAP[stepId] || STEP_TITLE_EN_MAP[stepId] || koreanFallback;
   return STEP_TITLE_EN_MAP[stepId] || koreanFallback;
 }
 
@@ -802,27 +1249,144 @@ export function hasEnglishUnitTranslation(
 }
 
 /**
- * Bilingual (Korean + English) worksheet stage headers for non-Korean users.
- * Preserves Korean school math terminology while clarifying each stage immediately.
+ * Localized worksheet stage headers for English, Vietnamese, and Bengali users.
  */
-const ROLE_LABEL_EN_MAP: Record<string, string> = {
-  선수학습: '선수학습 · Warm-up',
-  누적복습: '누적복습 · Review',
-  오늘목표: "오늘목표 · Today's Goal",
-  반복연산: '반복연산 · Drill',
-  단원종합: '단원종합 · Unit Review',
-  종합평가: '종합평가 · Summary Check',
-  핵심복습: '핵심복습 · Core Review',
-  개념확인: '개념확인 · Concept Check',
-  '분수 읽기': '분수 읽기 · Read Fractions',
-  '화살표 표시': '화살표 표시 · Mark Arrows',
-  '특화 집중': '특화 집중 · Special Focus',
-  '오개념 점검': '오개념 점검 · Mistake Check',
+const ROLE_LABEL_MAP: Record<string, Record<Exclude<LangCode, 'ko'>, string>> = {
+  선수학습: { en: 'Warm-up', vi: 'Khởi động', bn: 'প্রস্তুতি' },
+  누적복습: { en: 'Review', vi: 'Ôn tập', bn: 'পুনরাবৃত্তি' },
+  오늘목표: { en: "Today's Goal", vi: 'Mục tiêu hôm nay', bn: 'আজকের লক্ষ্য' },
+  반복연산: { en: 'Drill', vi: 'Luyện tập', bn: 'অনুশীলন' },
+  단원종합: { en: 'Unit Review', vi: 'Tổng hợp chương', bn: 'অধ্যায় পর্যালোচনা' },
+  종합평가: { en: 'Summary Check', vi: 'Kiểm tra tổng hợp', bn: 'সামগ্রিক মূল্যায়ন' },
+  핵심복습: { en: 'Core Review', vi: 'Ôn trọng tâm', bn: 'মূল পুনরাবৃত্তি' },
+  개념확인: { en: 'Concept Check', vi: 'Kiểm tra khái niệm', bn: 'ধারণা যাচাই' },
+  '분수 읽기': { en: 'Read Fractions', vi: 'Đọc phân số', bn: 'ভগ্নাংশ পড়া' },
+  '화살표 표시': { en: 'Mark Arrows', vi: 'Đánh dấu mũi tên', bn: 'তীর চিহ্নিত করা' },
+  '특화 집중': { en: 'Special Focus', vi: 'Tập trung chuyên đề', bn: 'বিশেষ অনুশীলন' },
+  '오개념 점검': { en: 'Mistake Check', vi: 'Kiểm tra lỗi sai', bn: 'ভুল যাচাই' },
 };
 
 export function getLocalizedRoleLabel(koreanLabel: string, lang: LangCode): string {
   if (lang === 'ko') return koreanLabel;
-  return ROLE_LABEL_EN_MAP[koreanLabel] || koreanLabel;
+  return ROLE_LABEL_MAP[koreanLabel]?.[lang] || koreanLabel;
+}
+
+const COVER_STYLE_I18N: Record<
+  string,
+  Record<Exclude<LangCode, 'ko'>, { name: string; shortDesc: string }>
+> = {
+  winter_upper: {
+    en: { name: 'Winter · Upper', shortDesc: 'Starry sky · Watercolor' },
+    vi: { name: 'Mùa đông · Lớp lớn', shortDesc: 'Bầu trời sao · Màu nước' },
+    bn: { name: 'শীতকালীন · উচ্চ শ্রেণি', shortDesc: 'তারার আকাশ · জলরং' },
+  },
+  summer_upper: {
+    en: { name: 'Summer · Upper', shortDesc: 'Teal ocean · Paper boat' },
+    vi: { name: 'Mùa hè · Lớp lớn', shortDesc: 'Biển xanh · Thuyền giấy' },
+    bn: { name: 'গ্রীষ্মকালীন · উচ্চ শ্রেণি', shortDesc: 'নীল সমুদ্র · কাগজের নৌকা' },
+  },
+  winter_lower: {
+    en: { name: 'Winter · Lower', shortDesc: 'Snowy sky · Snowman' },
+    vi: { name: 'Mùa đông · Lớp nhỏ', shortDesc: 'Trời tuyết · Người tuyết' },
+    bn: { name: 'শীতকালীন · নিম্ন শ্রেণি', shortDesc: 'তুষার আকাশ · স্নোম্যান' },
+  },
+  summer_lower: {
+    en: { name: 'Summer · Lower', shortDesc: 'Clear clouds · Pinwheel' },
+    vi: { name: 'Mùa hè · Lớp nhỏ', shortDesc: 'Mây trời · Chong chóng' },
+    bn: { name: 'গ্রীষ্মকালীন · নিম্ন শ্রেণি', shortDesc: 'স্বচ্ছ মেঘ · চরকি' },
+  },
+};
+
+export function getLocalizedCoverStyleText(
+  styleId: string,
+  fallbackName: string,
+  fallbackDesc: string,
+  lang: LangCode
+): { name: string; shortDesc: string } {
+  if (lang === 'ko') return { name: fallbackName, shortDesc: fallbackDesc };
+  return COVER_STYLE_I18N[styleId]?.[lang] || { name: fallbackName, shortDesc: fallbackDesc };
+}
+
+const G2_BADGE_MAP: Record<string, Record<Exclude<LangCode, 'ko'>, string>> = {
+  덧셈: { en: 'Add', vi: 'Cộng', bn: 'যোগ' },
+  순서대로: { en: 'In Order', vi: 'Theo thứ tự', bn: 'ক্রমানুসারে' },
+  반전: { en: 'Swapped', vi: 'Đảo ngược', bn: 'উল্টো ক্রম' },
+  거꾸로: { en: 'Reverse', vi: 'Đếm ngược', bn: 'বিপরীত' },
+  랜덤: { en: 'Random', vi: 'Ngẫu nhiên', bn: 'এলোমেলো' },
+  빈칸: { en: 'Blanks', vi: 'Ô trống', bn: 'খালি ঘর' },
+  '뒤 빈칸': { en: '2nd Blank', vi: 'Ô trống sau', bn: 'পরের খালি ঘর' },
+  '앞 빈칸': { en: '1st Blank', vi: 'Ô trống trước', bn: 'আগের খালি ঘর' },
+  '혼합 구구단': { en: 'Mixed', vi: 'Hỗn hợp', bn: 'মিশ্র' },
+  '혼합 + 빈칸': { en: 'Mixed + □', vi: 'Hỗn hợp + □', bn: 'মিশ্র + □' },
+};
+
+export function getLocalizedG2SectionBadge(badge: string, lang: LangCode): string {
+  if (lang === 'ko') return badge;
+  return G2_BADGE_MAP[badge]?.[lang] || badge;
+}
+
+export function getLocalizedG2SectionTitle(title: string, lang: LangCode): string {
+  if (lang === 'ko') return title;
+  const circleMatch = /^([①-⑩])\s*(.+)$/.exec(title.trim());
+  const prefix = circleMatch ? `${circleMatch[1]} ` : '';
+  const body = circleMatch ? circleMatch[2] : title.trim();
+
+  const skipAdd = /^(\d+)씩 더하기$/.exec(body);
+  if (skipAdd) {
+    const d = skipAdd[1];
+    if (lang === 'en') return `${prefix}Skip-Add by ${d}`;
+    if (lang === 'vi') return `${prefix}Cộng thêm ${d}`;
+    return `${prefix}${toBnNum(d)} করে যোগ`;
+  }
+  const danTable = /^(\d+)단 구구단$/.exec(body);
+  if (danTable) {
+    const d = danTable[1];
+    if (lang === 'en') return `${prefix}Table of ${d}`;
+    if (lang === 'vi') return `${prefix}Bảng nhân ${d}`;
+    return `${prefix}${toBnNum(d)}-এর নামতা`;
+  }
+
+  const fixedMap: Record<string, Record<Exclude<LangCode, 'ko'>, string>> = {
+    '반전 구구단': { en: 'Swapped Factors', vi: 'Đổi chỗ thừa số', bn: 'উল্টো গুণনীয়ক' },
+    '거꾸로 구구단': { en: 'Reverse Order', vi: 'Bảng nhân ngược', bn: 'উল্টো ক্রমে নামতা' },
+    '랜덤 구구단': { en: 'Random Order', vi: 'Bảng nhân ngẫu nhiên', bn: 'এলোমেলো নামতা' },
+    '빈칸 구구단': { en: 'Missing Factor (□)', vi: 'Điền ô trống (□)', bn: 'খালি ঘর (□) নামতা' },
+    '순서대로 구구단': { en: 'In-Order Tables', vi: 'Bảng nhân theo thứ tự', bn: 'ক্রমানুসারে নামতা' },
+    '뒤 빈칸(× □) 구구단 (15문항)': {
+      en: '2nd Blank (× □) · 15 items',
+      vi: 'Ô trống sau (× □) · 15 câu',
+      bn: 'পরের খালি ঘর (× □) · ১৫টি',
+    },
+    '앞 빈칸(□ ×) 구구단 (15문항)': {
+      en: '1st Blank (□ ×) · 15 items',
+      vi: 'Ô trống trước (□ ×) · 15 câu',
+      bn: 'আগের খালি ঘর (□ ×) · ১৫টি',
+    },
+    '혼합 구구단 (15문항)': {
+      en: 'Mixed Tables · 15 items',
+      vi: 'Bảng nhân hỗn hợp · 15 câu',
+      bn: 'মিশ্র নামতা · ১৫টি',
+    },
+    '혼합 & 빈칸 구구단 (15문항)': {
+      en: 'Mixed & Blanks · 15 items',
+      vi: 'Hỗn hợp & Ô trống · 15 câu',
+      bn: 'মিশ্র ও খালি ঘর · ১৫টি',
+    },
+  };
+
+  const mapped = fixedMap[body]?.[lang];
+  return mapped ? `${prefix}${mapped}` : title;
+}
+
+export function getLocalizedConceptUnitName(
+  gradeTerm: string,
+  unitId: number,
+  fallbackKo: string,
+  lang: LangCode
+): string {
+  if (lang === 'ko') return fallbackKo;
+  const full = getLocalizedUnitShortName(gradeTerm, unitId, fallbackKo, lang);
+  return full.replace(/^[0-9০-৯]+\.\s*/, '').trim() || fallbackKo;
 }
 
 interface LanguageContextValue {

@@ -558,7 +558,8 @@ export const UNIT_4_2_2_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 정삼각형의 성질 (세 변·60°)', shortLabel: '정삼각형', example: '세 변 같고 한 각은 항상 60°' },
     { id: 4, title: '④ 예각삼각형 · 직각삼각형 · 둔각삼각형', shortLabel: '각에 따른 분류', example: '세 각의 크기로 삼각형 이름 찾기' },
     { id: 5, title: '⑤ 변과 각의 성질 종합 활용', shortLabel: '삼각형 성질 활용', example: '둘레·각도 조건으로 삼각형 판별' },
-    { id: 6, title: '⑥ [종합] 2단원 삼각형 전체', shortLabel: '[종합] 삼각형 전체', example: '이등변 · 정삼각형 · 예각/직각/둔각 총정리' },
+    { id: 7, title: '⑥ [종합] 이등변·정삼각형 변의 길이와 각도 계산', shortLabel: '[종합] 삼각형 변·각도 계산', example: '이등변·정삼각형 변의 길이·둘레와 각도 계산 집중' },
+    { id: 6, title: '⑦ [종합] 2단원 삼각형 전체', shortLabel: '[종합] 삼각형 전체', example: '이등변 · 정삼각형 · 예각/직각/둔각 총정리' },
   ],
   '삼각형 세 각의 합(180°), 예각·직각·둔각 구분, 직전 차시 누적 복습'
 );
@@ -644,6 +645,13 @@ function make422Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_4_2_2_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make422Target(1, 3, 5, '단원종합'),
+      ...make422Target(2, 4, 5, '단원종합'),
+      ...make422Target(3, 2, 5, '단원종합'),
+    ]);
+  }
   if (stepNo >= 6) {
     return reindexProblems([
       ...make422Target(1, 2, 5, '단원종합'),
@@ -858,7 +866,8 @@ export const UNIT_4_2_6_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 대각선의 뜻과 개수 구하기', shortLabel: '대각선 개수', example: '사각형 2개, 오각형 5개, 육각형 9개' },
     { id: 4, title: '④ 사각형 대각선의 성질 비교', shortLabel: '사각형 대각선', example: '마름모·정사각형은 대각선이 수직으로 만남' },
     { id: 5, title: '⑤ 다각형 내각의 합과 모양 만들기', shortLabel: '다각형 활용', example: '오각형을 삼각형 3개로 나누면 각의 합 540°' },
-    { id: 6, title: '⑥ [종합] 6단원 다각형 전체', shortLabel: '[종합] 다각형 전체', example: '다각형 · 정다각형 · 대각선 총정리' },
+    { id: 7, title: '⑥ [종합] 정다각형 둘레 · 대각선 개수 계산', shortLabel: '[종합] 정다각형 둘레·대각선', example: '정다각형 둘레·한 변·대각선 개수·각의 합 계산 집중' },
+    { id: 6, title: '⑦ [종합] 6단원 다각형 전체', shortLabel: '[종합] 다각형 전체', example: '다각형 · 정다각형 · 대각선 총정리' },
   ],
   '삼각형·사각형의 성질, 곱셈과 나눗셈, 직전 차시 누적 복습'
 );
@@ -931,6 +940,13 @@ function make426Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_4_2_6_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make426Target(2, 4, 5, '단원종합'),
+      ...make426Target(3, 3, 5, '단원종합'),
+      ...make426Target(5, 2, 5, '단원종합'),
+    ]);
+  }
   if (stepNo >= 6) {
     return reindexProblems([
       ...make426Target(1, 2, 5, '단원종합'),

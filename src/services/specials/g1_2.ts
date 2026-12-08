@@ -981,7 +981,7 @@ export function generateSpecialProblemsG1_2(targetId: string): Problem[] | null 
 
       return [
         base(1, '중간 0 함정 변환', {
-          questionText: `십의 자리 0을 잊지 마세요!\n${zeroConv[0].m} m ${zeroConv[0].cm} cm = [   ] cm`,
+          questionText: `${zeroConv[0].m} m ${zeroConv[0].cm} cm = [   ] cm`,
           displayStr: `${zeroConv[0].m} m ${zeroConv[0].cm} cm = [   ] cm`,
           answerStr: `${zeroConv[0].m * 100 + zeroConv[0].cm} cm`,
         }),

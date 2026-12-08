@@ -34,7 +34,9 @@ export const UNIT_1_1_1_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 순서와 몇째 알아보기', shortLabel: '순서와 몇째', example: '앞에서 셋째, 뒤에서 둘째' },
     { id: 4, title: '④ 1 큰 수, 1 작은 수와 0의 이해', shortLabel: '1 큰 수·1 작은 수·0', example: '5보다 1 큰 수 → 6, 아무것도 없으면 0' },
     { id: 5, title: '⑤ 9까지의 수 크기 비교하기', shortLabel: '크기 비교', example: '7 ○ 5, 가장 큰 수 찾기' },
-    { id: 6, title: '⑥ [종합] 9까지의 수 전체', shortLabel: '[종합] 9까지의 수', example: '1~9 세기 · 순서 · 0 · 크기 비교 총정리' },
+    { id: 7, title: '⑥ [종합] 1~9 세기와 크기 비교', shortLabel: '[종합] 세기·크기 비교', example: '1~9 개수 세기 · 읽기·쓰기 · 크기 비교 집중' },
+    { id: 8, title: '⑦ [종합] 순서(몇째) · 1 큰 수 · 1 작은 수', shortLabel: '[종합] 순서·1 큰/작은 수', example: '앞·뒤 순서 · 1 큰 수 · 1 작은 수 · 0 집중' },
+    { id: 6, title: '⑧ [종합] 9까지의 수 전체', shortLabel: '[종합] 9까지의 수', example: '1~9 세기 · 순서 · 0 · 크기 비교 총정리' },
   ],
   '수 세기 기초, 하나씩 대응하여 세기, 직전 차시 누적 복습'
 );
@@ -133,6 +135,19 @@ function make111Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_1_1_1_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  if (stepNo === 7) {
+    return reindexProblems([
+      ...make111Target(1, 2, 5, '단원종합'),
+      ...make111Target(2, 3, 5, '단원종합'),
+      ...make111Target(5, 4, 5, '단원종합'),
+    ]);
+  }
+  if (stepNo === 8) {
+    return reindexProblems([
+      ...make111Target(3, 4, 5, '단원종합'),
+      ...make111Target(4, 5, 5, '단원종합'),
+    ]);
+  }
   if (stepNo >= 6) {
     return reindexProblems([
       ...make111Target(1, 1, 5, '단원종합'),

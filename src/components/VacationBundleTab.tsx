@@ -30,6 +30,7 @@ import {
 } from '../services/multiplicationGrade2';
 import { WorksheetHeaderConfig } from '../services/teacherPrefs';
 import { ALL_GRADE_TERM_TABS } from '../services/unitCatalog';
+import { CustomSelectDropdown } from './CustomSelectDropdown';
 import {
   buildVacationCoverToc,
   buildVacationSheetHeader,
@@ -76,6 +77,9 @@ export interface VacationBundleExportPayload {
   coverGradeLabel: string;
   showCoverNameLine: boolean;
   showCoverJman: boolean;
+  coverSchoolName?: string;
+  coverStudentGrade?: string;
+  coverStudentName?: string;
   includeCover: boolean;
   includeAnswers: boolean;
   tocGroups: VacationCoverUnitSummary[];
@@ -1133,21 +1137,20 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <select
+              <CustomSelectDropdown
                 value={activePage?.id || ''}
-                onChange={e => {
-                  const matched = previewPages.find(p => p.id === e.target.value);
+                onChange={val => {
+                  const matched = previewPages.find(p => p.id === val);
                   if (matched) setPreviewTarget(matched.target);
                 }}
-                aria-label="미리보기 페이지 선택"
-                className="flex-1 min-w-0 h-9 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-xs sm:text-[13px] font-bold text-[#102340] focus:border-[#132B4F] focus:outline-none"
-              >
-                {previewPages.map((p, idx) => (
-                  <option key={p.id} value={p.id}>
-                    [{idx + 1}/{previewPages.length}] {p.label}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="미리보기 페이지 선택"
+                className="flex-1 min-w-0"
+                triggerClassName="h-9 px-2.5 text-xs sm:text-[13px] font-bold text-[#102340]"
+                options={previewPages.map((p, idx) => ({
+                  value: p.id,
+                  label: `[${idx + 1}/${previewPages.length}] ${p.label}`,
+                }))}
+              />
 
               <button
                 type="button"

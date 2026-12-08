@@ -14,7 +14,7 @@ import {
 } from '../services/teacherPrefs';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
 import { ManduMascot } from './ManduMascot';
-import { useI18n } from '../services/i18n';
+import { getLocalizedConceptUnitName, useI18n } from '../services/i18n';
 
 const JMAN_CONCEPT_QR_URL = 'https://jm.haebol.com';
 
@@ -53,10 +53,16 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
   headerConfig = DEFAULT_HEADER_CONFIG,
   isPrintStaging = false,
 }) => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [zoomedCard, setZoomedCard] = useState<ConceptCardItem | null>(null);
 
-  const brandSheetPrefix = headerConfig.customBrandName.trim() || '해볼수학';
+  const brandSheetPrefix = headerConfig.customBrandName.trim() || t.brandTitle;
+  const localizedUnitName = getLocalizedConceptUnitName(
+    sheet.gradeTerm,
+    sheet.unitId,
+    sheet.unitName,
+    lang
+  );
   const autoDateStr = headerConfig.dateMode === 'auto' ? formatTodayCompactDate() : '';
 
   useEffect(() => {
@@ -80,7 +86,7 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
             <ManduMascot variant="worksheet" isStatic={isPrintStaging} />
             <div className="text-[14.5px] print:text-[13px] font-bold tracking-tight font-sans leading-snug whitespace-nowrap truncate">
               <span>
-                {brandSheetPrefix} | {sheet.unitKey} [{sheet.unitName}] 핵심 개념 1장
+                {brandSheetPrefix} | {sheet.unitKey} [{localizedUnitName}] {t.conceptHeaderSuffix}
               </span>
             </div>
           </div>
@@ -88,13 +94,13 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
           {/* Name / Date fills on one crisp line */}
           <div className="flex items-center gap-3 text-xs print:text-[11px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
             <span className="inline-flex items-end gap-1">
-              <span>이름:</span>
+              <span>{t.worksheetNameLabel}:</span>
               <span className="inline-block w-[82px] print:w-[80px] border-b border-[#8CA0BA]">
                 &nbsp;
               </span>
             </span>
             <span className="inline-flex items-end gap-1">
-              <span>날짜:</span>
+              <span>{t.worksheetDateLabel}:</span>
               {autoDateStr ? (
                 <span className="inline-block min-w-[88px] print:min-w-[86px] border-b border-[#8CA0BA] text-center font-semibold text-[#102340] px-1">
                   {autoDateStr}
@@ -149,7 +155,7 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
         <div className="flex-1 flex flex-col rounded-[4px] border border-dashed border-[#B6C7DE] px-3 py-2 print:py-1.5 bg-[#FAFBFD] min-h-[96px]">
           <div className="flex items-center justify-between mb-1 shrink-0">
             <span className="text-[11px] print:text-[10px] font-bold text-[#132B4F]">
-              메모
+              {t.conceptMemoLabel}
             </span>
           </div>
           <div className="flex-1 flex items-end gap-3 min-h-0">
@@ -161,8 +167,10 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
               </div>
               <div className="pt-1.5 text-[10.5px] print:text-[9px] text-[#3E5573] leading-tight">
                 <span>
-                  더 많은 수학 개념 카드를 보고 싶다면,{' '}
-                  <strong className="font-bold text-[#132B4F]">J-man수학</strong>
+                  {t.conceptMoreCardsLead}{' '}
+                  <strong className="font-bold text-[#132B4F]">
+                    {lang === 'ko' ? 'J-man수학' : 'J-man Math'}
+                  </strong>
                   <span className="ml-1 text-[9.5px] print:text-[8px] text-[#64748B]">
                     (jm.haebol.com)
                   </span>
@@ -175,14 +183,14 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
               href={JMAN_CONCEPT_QR_URL}
               target="_blank"
               rel="noopener noreferrer"
-              title="J-man수학 (jm.haebol.com)"
+              title="J-man Math (jm.haebol.com)"
               className="shrink-0 self-end bg-white border border-[#D0DCEB] rounded-[4px] p-0.5 print:p-[1.5px] hover:border-[#132B4F] transition-colors"
             >
               <svg
                 viewBox={`0 0 ${JMAN_QR_SVG.viewBoxSize} ${JMAN_QR_SVG.viewBoxSize}`}
                 className="w-[48px] h-[48px] print:w-[13mm] print:h-[13mm] block"
                 role="img"
-                aria-label="J-man수학 QR 코드 (jm.haebol.com)"
+                aria-label="J-man Math QR (jm.haebol.com)"
                 shapeRendering="crispEdges"
               >
                 <rect
@@ -199,7 +207,7 @@ export const ConceptSheetView: React.FC<ConceptSheetViewProps> = ({
 
       {/* Footer Note */}
       <footer className="font-body mt-1.5 pt-1 flex items-center justify-end text-right text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] print:mt-1 print:pt-0.5">
-        <span>© 해볼수학 (haebol.com) | 잊을 틈 없는 누적연산</span>
+        <span>{t.worksheetFooterBrand}</span>
       </footer>
     </div>
   );

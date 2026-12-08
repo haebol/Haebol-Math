@@ -261,7 +261,7 @@ export const NumberLineProblemRenderer: React.FC<NumberLineProblemRendererProps>
   return (
     <div className="w-full flex-1 flex flex-col justify-between py-0 pr-1">
       {/* Problem prompt */}
-      <div className={`${WORKSHEET_STYLE.font2x5} leading-[1.45] break-keep`}>
+      <div className={`font-sans tabular-nums font-semibold tracking-normal ${WORKSHEET_STYLE.wordSize2x5} text-[#0B172A] leading-[1.45] break-keep`}>
         {renderTextWithFractions(problem.questionText || problem.displayStr)}
       </div>
 
@@ -277,7 +277,7 @@ export const NumberLineProblemRenderer: React.FC<NumberLineProblemRendererProps>
           <div className="shrink-0 flex items-center gap-1.5 pl-1">
             {fractionType === 'mixed' && (
               <div
-                className={`w-[42px] h-[42px] print:w-[40px] print:h-[40px] border-[1.8px] border-dashed border-stone-500 print:border-stone-700 rounded-[4px] bg-stone-50/40 print:bg-white flex items-center justify-center ${WORKSHEET_STYLE.size2x5} font-medium tabular-nums ${
+                className={`w-[42px] h-[42px] print:w-[40px] print:h-[40px] border-[1.8px] border-dashed border-stone-500 print:border-stone-700 rounded-[4px] bg-stone-50/40 print:bg-white flex items-center justify-center ${WORKSHEET_STYLE.size2x5} font-semibold tabular-nums ${
                   showAnswer ? WORKSHEET_STYLE.answerText : 'text-transparent'
                 }`}
               >
@@ -286,15 +286,15 @@ export const NumberLineProblemRenderer: React.FC<NumberLineProblemRendererProps>
             )}
             <div className="flex flex-col items-center">
               <div
-                className={`w-[42px] h-[30px] print:w-[40px] print:h-[28px] border-[1.8px] border-dashed border-stone-500 print:border-stone-700 rounded-[4px] bg-stone-50/40 print:bg-white flex items-center justify-center ${WORKSHEET_STYLE.size2x5} font-medium tabular-nums ${
+                className={`w-[42px] h-[30px] print:w-[40px] print:h-[28px] border-[1.8px] border-dashed border-stone-500 print:border-stone-700 rounded-[4px] bg-stone-50/40 print:bg-white flex items-center justify-center ${WORKSHEET_STYLE.size2x5} font-semibold tabular-nums ${
                   showAnswer ? WORKSHEET_STYLE.answerText : 'text-transparent'
                 }`}
               >
                 {showAnswer ? answerNumerator : '0'}
               </div>
-              <div className="w-[46px] print:w-[44px] h-[2px] bg-[#111827] my-[3.5px] rounded-full" />
+              <div className="w-[46px] print:w-[44px] h-[2px] bg-[#0B172A] my-[3.5px] rounded-full" />
               <div
-                className={`w-[42px] h-[30px] print:w-[40px] print:h-[28px] border-[1.8px] border-dashed border-stone-500 print:border-stone-700 rounded-[4px] bg-stone-50/40 print:bg-white flex items-center justify-center ${WORKSHEET_STYLE.size2x5} font-medium tabular-nums ${
+                className={`w-[42px] h-[30px] print:w-[40px] print:h-[28px] border-[1.8px] border-dashed border-stone-500 print:border-stone-700 rounded-[4px] bg-stone-50/40 print:bg-white flex items-center justify-center ${WORKSHEET_STYLE.size2x5} font-semibold tabular-nums ${
                   showAnswer ? WORKSHEET_STYLE.answerText : 'text-transparent'
                 }`}
               >

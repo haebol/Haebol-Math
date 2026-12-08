@@ -876,8 +876,8 @@ export function generateUnit_6_1_6_SpecialProblems(): Problem[] {
       answerStr: `${cubeS * cubeS * cubeS}, ${cubeS * cubeS * 6}`,
     }),
     base(4, 'm³ ↔ cm³ 0개수 함정', {
-      questionText: `1 m³ = 1000000 cm³입니다.\n${mVal} m³ = [  ] cm³`,
-      displayStr: `${mVal} m³ → cm³`,
+      questionText: `${mVal} m³ = [   ] cm³`,
+      displayStr: `${mVal} m³ = [   ] cm³`,
       answerStr: `${mVal * 1000000}`,
     }),
     base(5, 'm·cm 단위 통일 함정', {

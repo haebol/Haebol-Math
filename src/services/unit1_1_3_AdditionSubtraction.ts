@@ -30,9 +30,11 @@ export const Unit_1_1_3_Data = {
     { id: 4, title: '④ 한 자리 수 뺄셈 (9 이하)', isComp: false },
     { id: 5, title: '⑤ 0이 있는 덧셈과 뺄셈', isComp: false },
     { id: 6, title: '⑥ 덧셈식과 뺄셈식의 관계', isComp: false },
-    { id: 7, title: '⑦ [종합] 9 이하 덧셈', isComp: true },
-    { id: 8, title: '⑧ [종합] 9 이하 뺄셈', isComp: true },
-    { id: 9, title: '⑨ [종합] 3단원 덧셈과 뺄셈 총괄', isComp: true },
+    { id: 10, title: '⑦ [종합] 모으기와 가르기 (5~9 수 분해)', isComp: true },
+    { id: 7, title: '⑧ [종합] 9 이하 덧셈', isComp: true },
+    { id: 8, title: '⑨ [종합] 9 이하 뺄셈', isComp: true },
+    { id: 11, title: '⑩ [종합] 0이 있는 계산 · 덧뺄셈 관계', isComp: true },
+    { id: 9, title: '⑪ [종합] 3단원 덧셈과 뺄셈 총괄', isComp: true },
   ],
 };
 
@@ -41,7 +43,7 @@ export const UNIT_1_1_3_STEPS: TargetAnalysis[] = Unit_1_1_3_Data.levels.map((lv
   unitId: 1103, // 1학년 1학기 3단원 고유 번호
   chapterNumber: lvl.id,
   title: lvl.title,
-  shortLabel: lvl.title.replace(/^[①-⑨\d.]+\s*/, ''),
+  shortLabel: lvl.title.replace(/^[①-⑮\d.]+\s*/, ''),
   dividendDigits: 1,
   dividendForm: 'singleDigit',
   divisorDigits: 1,
@@ -385,7 +387,73 @@ export function generateUnit3Comprehensive9(levelId: number): Problem[] {
       });
     }
   }
-  // ⑨ [종합 3] 3단원 덧셈과 뺄셈 총괄 종합
+  // ⑩ [종합] 모으기와 가르기 (5~9 수 분해)
+  else if (levelId === 10) {
+    const subTypes = [1, 1, 1, 2, 2, 2, 2, 2, 2];
+    subTypes.forEach((lvl, idx) => {
+      const i = idx + 1;
+      const qIdx = 7 + (idx % 4);
+      let raw = generateUnit3TargetQuestion(lvl, qIdx);
+      for (let att = 0; att < 30; att++) {
+        const key = raw.dedupKey || raw.q;
+        if (!seen.has(key)) {
+          seen.add(key);
+          break;
+        }
+        raw = generateUnit3TargetQuestion(lvl, qIdx);
+      }
+
+      problems.push({
+        id: i,
+        stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
+        stageName: `[${i}번] 모으기·가르기`,
+        stageSubtitle: lvl === 1 ? '5 이하 수 분해' : '6~9 수 분해',
+        stageColor: 'amber',
+        type: raw.type || 'wordProblem',
+        format: 'horizontal',
+        num1: raw.num1 ?? i,
+        num2: raw.num2 ?? lvl,
+        answer: typeof raw.ans === 'number' ? raw.ans : 0,
+        displayStr: raw.q,
+        answerStr: String(raw.ans),
+        mathVisual: raw.mathVisual,
+      });
+    });
+  }
+  // ⑪ [종합] 0이 있는 계산 · 덧뺄셈 관계
+  else if (levelId === 11) {
+    const subTypes = [5, 5, 5, 5, 6, 6, 6, 6, 6];
+    subTypes.forEach((lvl, idx) => {
+      const i = idx + 1;
+      const qIdx = 7 + idx;
+      let raw = generateUnit3TargetQuestion(lvl, qIdx);
+      for (let att = 0; att < 30; att++) {
+        const key = raw.dedupKey || raw.q;
+        if (!seen.has(key)) {
+          seen.add(key);
+          break;
+        }
+        raw = generateUnit3TargetQuestion(lvl, qIdx);
+      }
+
+      problems.push({
+        id: i,
+        stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
+        stageName: `[${i}번] ${lvl === 5 ? '0이 있는 계산' : '덧뺄셈 관계'}`,
+        stageSubtitle: Unit_1_1_3_Data.levels.find(l => l.id === lvl)?.title || '종합',
+        stageColor: 'amber',
+        type: raw.type || 'wordProblem',
+        format: 'horizontal',
+        num1: raw.num1 ?? i,
+        num2: raw.num2 ?? lvl,
+        answer: typeof raw.ans === 'number' ? raw.ans : 0,
+        displayStr: raw.q,
+        answerStr: String(raw.ans),
+        mathVisual: raw.mathVisual,
+      });
+    });
+  }
+  // ⑨ [종합] 3단원 덧셈과 뺄셈 총괄 종합
   else {
     const subTypes = [3, 4, 5, 3, 4, 6, 3, 4, 6];
     subTypes.forEach((lvl, idx) => {
@@ -434,9 +502,9 @@ export function generateUnit_1_1_3_Problems(targetIdOrNumber: string | number): 
       levelId = parseInt(match[1], 10);
     }
   }
-  if (levelId < 1 || levelId > 9) levelId = 1;
+  if (levelId < 1 || levelId > 11) levelId = 1;
 
-  // 7~9단계: 3x3 그리드 9문항
+  // 7~11단계: 3x3 그리드 9문항
   if (levelId >= 7) {
     return generateUnit3Comprehensive9(levelId);
   }
