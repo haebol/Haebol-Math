@@ -219,7 +219,7 @@ const COMPREHENSIVE_START_RULES: ReadonlyArray<readonly [string, number, number?
   ['unit_5_2_2_step', 7, 5202],
   ['unit_5_2_4_step', 10, 5204],
   ['unit_6_1_1_step', 6, 6101],
-  ['unit_6_1_3_step', 11, 6103],
+  ['unit_6_1_3_step', 9, 6103],
   ['unit_6_1_6_step', 7, 6106],
   ['unit_6_2_1_step', 7, 6201],
   ['unit_6_2_2_step', 11, 6202],
@@ -409,7 +409,9 @@ export function generateCumulativeProblems(target: TargetAnalysis): Problem[] {
     return generateNumberLineProblems();
   }
 
-  const desiredCount = isComprehensive3x3Target(target) ? 9 : 10;
+  const isEnlargedClock6 =
+    target.id === 'unit_1_2_5_step06' || target.id === 'unit_1_2_5_step07';
+  const desiredCount = isEnlargedClock6 ? 6 : isComprehensive3x3Target(target) ? 9 : 10;
 
   // Grade 2 Term 2 곱셈구구
   if (target.id.startsWith('g2_')) {

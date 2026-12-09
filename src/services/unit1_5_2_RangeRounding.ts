@@ -59,13 +59,13 @@ export const UNIT_5_2_1_LEVELS = [
   },
   {
     id: 7,
-    title: '⑦ [종합] 이상 · 이하 · 초과 · 미만과 수의 범위',
-    shortLabel: '[종합] 수의 범위',
+    title: '⑦ [종합] 이상·이하·초과·미만',
+    shortLabel: '[종합] 이상·이하·초과·미만',
     example: '수직선 ●/○ 읽기 + 경계수 포함·제외 + 사이 자연수',
   },
   {
     id: 8,
-    title: '⑧ [종합] 올림 · 버림 · 반올림',
+    title: '⑧ [종합] 올림·버림·반올림',
     shortLabel: '[종합] 올림·버림·반올림',
     example: '자연수·소수 올림·버림·반올림 + 반올림 역산 집중',
   },
@@ -261,9 +261,9 @@ function makeStep1Items(
   for (let i = 0; i < count; i++) {
     const m = i % 4;
     if (m === 0) {
-      // 이상인 수 모두 찾기 (기준수 포함 확인)
+      // 이상인 수 모두 찾기 (기준수 포함 확인, 보기 4개)
       const k = bases[i % bases.length];
-      const candidates = shuffle([k - 4, k - 1, k, k + 2, k + 7]);
+      const candidates = shuffle([k - 4, k - 1, k, k + 3]);
       const ansList = candidates.filter(v => v >= k);
       items.push(
         makeTextProblem(
@@ -281,9 +281,9 @@ function makeStep1Items(
         )
       );
     } else if (m === 1) {
-      // 이하인 수 모두 찾기 (기준수 포함 확인)
+      // 이하인 수 모두 찾기 (기준수 포함 확인, 보기 4개)
       const k = bases[(i + 2) % bases.length];
-      const candidates = shuffle([k - 6, k - 2, k, k + 1, k + 5]);
+      const candidates = shuffle([k - 5, k, k + 2, k + 6]);
       const ansList = candidates.filter(v => v <= k);
       items.push(
         makeTextProblem(
@@ -383,9 +383,9 @@ function makeStep2Items(
   for (let i = 0; i < count; i++) {
     const m = i % 4;
     if (m === 0) {
-      // 초과인 수 모두 찾기 (기준수 제외 함정!)
+      // 초과인 수 모두 찾기 (기준수 제외 함정, 보기 4개)
       const k = bases[i % bases.length];
-      const candidates = shuffle([k - 3, k, k + 1, k + 4, k + 9]);
+      const candidates = shuffle([k - 3, k, k + 2, k + 7]);
       const ansList = candidates.filter(v => v > k);
       items.push(
         makeTextProblem(
@@ -403,9 +403,9 @@ function makeStep2Items(
         )
       );
     } else if (m === 1) {
-      // 미만인 수 모두 찾기 (기준수 제외 함정!)
+      // 미만인 수 모두 찾기 (기준수 제외 함정, 보기 4개)
       const k = bases[(i + 2) % bases.length];
-      const candidates = shuffle([k - 8, k - 3, k - 1, k, k + 4]);
+      const candidates = shuffle([k - 6, k - 2, k, k + 4]);
       const ansList = candidates.filter(v => v < k);
       items.push(
         makeTextProblem(
@@ -845,14 +845,104 @@ export function generateUnit_5_2_1_Problems(stepId: string): Problem[] {
   const m = stepId.match(/step(\d+)/);
   const stepNo = m ? parseInt(m[1], 10) : 1;
 
-  // 7차시 [종합]: 이상·이하·초과·미만과 수의 범위 (3x3, 9문항)
+  // 7차시 [종합]: 이상·이하·초과·미만 (3x3, 9문항)
+  // - 1·2열(1·2·4·5·7·8번, 6문항): 주어진 수 중 조건에 맞는 수에 O표 하기
+  // - 3열(3·6·9번, 3문항): 수직선에 나타낸 수의 범위 쓰기 (예: 10 이상)
   if (stepNo === 7) {
+    type RangeKind = '이상' | '이하' | '초과' | '미만';
+    const choiceBases = shuffle([15, 20, 24, 28, 30, 35, 40, 45, 50, 60]).slice(0, 6);
+    const extraPair: [RangeKind, RangeKind] =
+      Math.random() < 0.5 ? ['이상', '미만'] : ['이하', '초과'];
+    const choiceKinds: RangeKind[] = ['이상', '이하', '초과', '미만', extraPair[0], extraPair[1]];
+
+    const makeChoiceItem = (id: number, kind: RangeKind, k: number): Problem => {
+      const candidates =
+        kind === '이상'
+          ? shuffle([k - 4, k - 1, k, k + 3])
+          : kind === '이하'
+          ? shuffle([k - 5, k, k + 2, k + 6])
+          : kind === '초과'
+          ? shuffle([k - 3, k, k + 2, k + 7])
+          : shuffle([k - 6, k - 2, k, k + 4]);
+      const ansList = candidates.filter(v =>
+        kind === '이상' ? v >= k : kind === '이하' ? v <= k : kind === '초과' ? v > k : v < k
+      );
+      return makeTextProblem(
+        id,
+        5,
+        '종합평가',
+        `${kind}인 수 찾기`,
+        `${k} ${kind}인 수를 모두 찾아 O 하세요.`,
+        ansList.join(', '),
+        {
+          type: 'text-quiz',
+          format: 'text',
+          choiceItems: candidates.map(String),
+        }
+      );
+    };
+
+    const linePresets = shuffle([
+      { min: 10, max: 15, step: 1 },
+      { min: 20, max: 25, step: 1 },
+      { min: 30, max: 35, step: 1 },
+      { min: 10, max: 35, step: 5 },
+      { min: 20, max: 45, step: 5 },
+    ]).slice(0, 3);
+    const lineKinds: RangeKind[] = shuffle<RangeKind>(['이상', '이하', '초과', '미만']).slice(0, 3);
+    // 반드시 포함(●: 이상/이하)과 제외(○: 초과/미만)가 모두 포함되도록 보장
+    if (!lineKinds.some(k => k === '이상' || k === '이하')) {
+      lineKinds[0] = '이상';
+    }
+    if (!lineKinds.some(k => k === '초과' || k === '미만')) {
+      lineKinds[1] = '초과';
+    }
+
+    const makeLineItem = (
+      id: number,
+      kind: RangeKind,
+      preset: { min: number; max: number; step: number }
+    ): Problem => {
+      const isLeft = kind === '이상' || kind === '초과';
+      const inclusive = kind === '이상' || kind === '이하';
+      const k = preset.min + preset.step * (isLeft ? 2 : 3);
+      return makeTextProblem(
+        id,
+        5,
+        '종합평가',
+        `수직선 읽기 (${kind})`,
+        '수직선에 나타낸 수의 범위를 쓰세요.\n(예: 10 이상)',
+        `${k} ${kind}`,
+        {
+          type: 'text-quiz',
+          format: 'text',
+          displayStr: `수직선 (${k} ${kind})`,
+          mathVisual: {
+            kind: 'range-numberline',
+            min: preset.min,
+            max: preset.max,
+            step: preset.step,
+            ...(isLeft
+              ? { leftVal: k, leftInclusive: inclusive }
+              : { rightVal: k, rightInclusive: inclusive }),
+          },
+        }
+      );
+    };
+
+    // 3x3 그리드 배치: [1(O), 2(O), 3(수직선), 4(O), 5(O), 6(수직선), 7(O), 8(O), 9(수직선)]
     const list: Problem[] = [
-      ...makeStep1Items(3, 1, 5, '종합평가'),
-      ...makeStep2Items(3, 4, 5, '종합평가'),
-      ...makeStep3Items(3, 7, 5, '종합평가'),
+      makeChoiceItem(1, choiceKinds[0], choiceBases[0]),
+      makeChoiceItem(2, choiceKinds[1], choiceBases[1]),
+      makeLineItem(3, lineKinds[0], linePresets[0]),
+      makeChoiceItem(4, choiceKinds[2], choiceBases[2]),
+      makeChoiceItem(5, choiceKinds[3], choiceBases[3]),
+      makeLineItem(6, lineKinds[1], linePresets[1]),
+      makeChoiceItem(7, choiceKinds[4], choiceBases[4]),
+      makeChoiceItem(8, choiceKinds[5], choiceBases[5]),
+      makeLineItem(9, lineKinds[2], linePresets[2]),
     ];
-    return list.map((p, idx) => ({ ...p, id: idx + 1 }));
+    return list;
   }
 
   // 8차시 [종합]: 올림 · 버림 · 반올림 (3x3, 9문항)

@@ -14,8 +14,10 @@ import {
   buildVacationCoverToc,
   buildVacationSheetHeader,
   cleanStepTitleForVacation,
+  formatVacationDropdownTitle,
   getDefaultCoverStyleForGradeTerm,
   getDefaultVacationStepIds,
+  getVacationAtomicLessonTitle,
   resolveVacationBundleItems,
   VacationCoverStyleId,
   VacationCoverUnitSummary,
@@ -169,14 +171,17 @@ export function usePublicVacationBundle(
         item.unitShortName,
         lang
       );
-      const koCleanTitle = cleanStepTitleForVacation(item.step.shortLabel || item.step.title);
-      const localizedStep = getLocalizedStepTitle(item.step.id, koCleanTitle, lang);
+      const koCleanTitle = item.atomicTitle.lessonTitle;
+      const localizedStep = cleanStepTitleForVacation(
+        getLocalizedStepTitle(item.step.id, koCleanTitle, lang)
+      );
       const headerMeta = buildVacationSheetHeader(
         gradeTerm,
         item.unitShortName,
         item.step,
         idx,
-        total
+        total,
+        item.atomicTitle
       );
       const localizedHeaderTitle =
         lang === 'ko'
@@ -205,10 +210,11 @@ export function usePublicVacationBundle(
 
   const consolidatedAnswerSections = useMemo<AnswerSheetSection[]>(() => {
     return resolvedBundleSheets.map((sheet, idx) => {
-      const koCleanTitle = cleanStepTitleForVacation(
-        sheet.target.shortLabel || sheet.target.title
-      );
-      const localizedTitle = getLocalizedStepTitle(sheet.target.id, koCleanTitle, lang);
+      const koCleanTitle = getVacationAtomicLessonTitle(sheet.target);
+      const localizedTitle =
+        lang === 'ko'
+          ? koCleanTitle
+          : cleanStepTitleForVacation(getLocalizedStepTitle(sheet.target.id, koCleanTitle, lang));
       const pageLabel = t.vacationPageNumLabel(idx + 1);
       return {
         label: `DAY ${String(idx + 1).padStart(2, '0')} · ${localizedTitle}`,
@@ -233,8 +239,10 @@ export function usePublicVacationBundle(
     ];
 
     bundleItems.forEach((item, idx) => {
-      const koCleanTitle = cleanStepTitleForVacation(item.step.shortLabel || item.step.title);
-      const cleanTitle = getLocalizedStepTitle(item.step.id, koCleanTitle, lang);
+      const koCleanTitle = item.atomicTitle.lessonTitle;
+      const cleanTitle = cleanStepTitleForVacation(
+        getLocalizedStepTitle(item.step.id, koCleanTitle, lang)
+      );
       const localizedUnit = getLocalizedUnitShortName(
         gradeTerm,
         item.unitId,
@@ -244,8 +252,11 @@ export function usePublicVacationBundle(
       pages.push({
         id: `sheet:${item.step.id}`,
         target: { kind: 'sheet', stepId: item.step.id },
-        label: `DAY ${String(idx + 1).padStart(2, '0')} · ${cleanTitle}`,
-        meta: localizedUnit,
+        label:
+          lang === 'ko'
+            ? formatVacationDropdownTitle(item.atomicTitle)
+            : `DAY ${String(idx + 1).padStart(2, '0')} · ${cleanTitle}`,
+        meta: lang === 'ko' ? `DAY ${String(idx + 1).padStart(2, '0')}` : localizedUnit,
       });
     });
 

@@ -15,10 +15,10 @@ import { formatScaledDecimal } from './unit4_5_2_DecimalMul';
      * [5~6번] 누적복습: 직전 단계 (소수)÷(소수) 누적
      * [7~10번] 오늘목표: 2단원 (소수)÷(소수)
    - 특화 (11번 슬롯): unit_6_2_2_special (unitCatalog에서 종합 직전 자동 삽입)
-   - 11~13차시 (종합 9문항, 3×3 그리드 — 3종 압축):
-     * [종합] 자릿수 같은·다른 소수÷소수
-     * [종합] 자연수÷소수 · 반올림 · 남는 양
-     * [종합] 2단원 소수의 나눗셈
+   - 11~13차시 (종합 9문항, 3×3 그리드 — 3종):
+     * [종합] 소수 ÷ 소수
+     * [종합] 자연수 ÷ 소수
+     * [종합] 소수의 나눗셈 반올림·남는 양
    ========================================================================== */
 
 export const Unit_6_2_2_Data = {
@@ -35,9 +35,9 @@ export const Unit_6_2_2_Data = {
     { id: 8, title: '소수÷소수 · 몫 반올림 (첫째 자리)', isComp: false },
     { id: 9, title: '소수÷소수 · 몫 반올림 (둘째 자리)', isComp: false },
     { id: 10, title: '소수÷소수 · 남는 양 구하기', isComp: false },
-    { id: 11, title: '[종합] 자릿수 같은·다른 소수÷소수', isComp: true },
-    { id: 12, title: '[종합] 자연수÷소수 · 반올림 · 남는 양', isComp: true },
-    { id: 13, title: '[종합] 2단원 소수의 나눗셈', isComp: true },
+    { id: 11, title: '[종합] 소수 ÷ 소수', isComp: true },
+    { id: 12, title: '[종합] 자연수 ÷ 소수', isComp: true },
+    { id: 13, title: '[종합] 소수의 나눗셈 반올림·남는 양', isComp: true },
   ],
 };
 
@@ -79,6 +79,7 @@ interface RawUnit622Question {
   num2?: number;
   ansNum?: number;
   forceHorizontal?: boolean;
+  answerTemplate?: Problem['answerTemplate'];
 }
 
 function generateSlot1_2(slotNo: number): RawUnit622Question {
@@ -148,22 +149,36 @@ function generateRemainderDecimalDiv(asWordProblem: boolean): RawUnit622Question
   const remStr = formatScaledDecimal(rem10, 1);
 
   if (asWordProblem) {
-    const scenarios: readonly [string, string][] = [
-      [`끈 ${totalStr} m를 ${unitStr} m씩 자르면 몇 도막이고 몇 m 남나요?`, `${q}도막, ${remStr} m`],
-      [`주스 ${totalStr} L를 한 병에 ${unitStr} L씩 담으면 몇 병이고 몇 L 남나요?`, `${q}병, ${remStr} L`],
-      [`밀가루 ${totalStr} kg을 한 봉지에 ${unitStr} kg씩 나누면 몇 봉지이고 몇 kg 남나요?`, `${q}봉지, ${remStr} kg`],
+    const scenarios: readonly [string, string, string, string][] = [
+      [`끈 ${totalStr} m를 ${unitStr} m씩 자르면 몇 도막이고 몇 m 남나요?`, `${q}도막, ${remStr} m`, '도막,', 'm'],
+      [`주스 ${totalStr} L를 한 병에 ${unitStr} L씩 담으면 몇 병이고 몇 L 남나요?`, `${q}병, ${remStr} L`, '병,', 'L'],
+      [`밀가루 ${totalStr} kg을 한 봉지에 ${unitStr} kg씩 나누면 몇 봉지이고 몇 kg 남나요?`, `${q}봉지, ${remStr} kg`, '봉지,', 'kg'],
     ];
-    const [qText, ans] = pick(scenarios);
+    const [qText, ans, unit1, unit2] = pick(scenarios);
     return {
       q: qText,
       ansStr: ans,
       forceHorizontal: true,
+      answerTemplate: {
+        prefix: '',
+        slots: [
+          { prefix: '몫:', answer: String(q), unit: unit1 },
+          { prefix: '나머지:', answer: remStr, unit: unit2 },
+        ],
+      },
     };
   }
   return {
-    q: `몫을 자연수까지 구하고 남는 양 쓰기\n${totalStr} ÷ ${unitStr} =`,
+    q: `몫을 자연수까지 구하고 남는 양 구하기\n${totalStr} ÷ ${unitStr}`,
     ansStr: `몫 ${q}, 나머지 ${remStr}`,
     forceHorizontal: true,
+    answerTemplate: {
+      prefix: '',
+      slots: [
+        { prefix: '몫:', answer: String(q), unit: ',' },
+        { prefix: '나머지:', answer: remStr, unit: '' },
+      ],
+    },
   };
 }
 
@@ -359,20 +374,23 @@ function generateComprehensive9(levelId: number): Problem[] {
   let stageTitle = '';
 
   if (levelId === 11) {
-    stageTitle = '자릿수 같은·다른 소수÷소수';
-    subPool = [7, 1, 2, 3, 4, 2, 3, 4, 7];
+    stageTitle = '소수 ÷ 소수';
+    // 1~2열(1,2,4,5,7,8번): 자릿수가 같은 소수÷소수(1열 한 자리, 2열 두 자리) / 3열(3,6,9번): 자릿수가 다른 소수÷소수
+    subPool = [1, 2, 3, 1, 2, 4, 1, 2, 3];
   } else if (levelId === 12) {
-    stageTitle = '자연수÷소수 · 반올림 · 남는 양';
-    subPool = [10, 5, 6, 5, 6, 8, 9, 10, 10];
+    stageTitle = '자연수 ÷ 소수';
+    // 1~2열(1,2,4,5,7,8번): 자연수÷소수 한 자리 / 3열(3,6,9번): 자연수÷소수 두 자리
+    subPool = [5, 5, 6, 5, 5, 6, 5, 5, 6];
   } else {
-    stageTitle = '2단원 소수의 나눗셈';
-    subPool = [10, 1, 2, 3, 4, 5, 6, 7, 8];
+    stageTitle = '소수의 나눗셈 반올림·남는 양';
+    // 1~2열(1,2,4,5,7,8번): 몫 반올림(1열 첫째 자리, 2열 둘째 자리) / 3열(3,6,9번): 남는 양 구하기
+    subPool = [8, 9, 10, 8, 9, 10, 8, 9, 10];
   }
 
   subPool.forEach((lvl, idx) => {
     const no = idx + 1;
-    // 남는 양(10차시)은 1번/9번에서 문장제, 8번에서 계산형으로 균형 배치
-    const qIdx = lvl === 10 ? (no === 1 || no === 9 ? 10 : 7) : ((no - 1) % 4) + 7;
+    // 남는 양(10차시)은 3열(3·6·9번)에서 몫과 남는 양 계산형으로 깔끔하게 통일
+    const qIdx = lvl === 10 ? 7 : ((no - 1) % 4) + 7;
     let raw = generateTargetQuestion(lvl, qIdx);
     for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
       raw = generateTargetQuestion(lvl, qIdx);
@@ -394,6 +412,7 @@ function generateComprehensive9(levelId: number): Problem[] {
       displayStr: raw.q,
       questionText: hasNewline || raw.forceHorizontal ? raw.q : undefined,
       answerStr: raw.ansStr,
+      answerTemplate: raw.answerTemplate,
     });
   });
 
@@ -476,6 +495,7 @@ export function generateUnit_6_2_2_Problems(targetIdOrNumber: string | number): 
       displayStr: raw.q,
       questionText: hasNewline56 || raw.forceHorizontal ? raw.q : undefined,
       answerStr: raw.ansStr,
+      answerTemplate: raw.answerTemplate,
     });
   }
 
@@ -503,6 +523,7 @@ export function generateUnit_6_2_2_Problems(targetIdOrNumber: string | number): 
       displayStr: raw.q,
       questionText: hasNewline || raw.forceHorizontal ? raw.q : undefined,
       answerStr: raw.ansStr,
+      answerTemplate: raw.answerTemplate,
     });
   }
 

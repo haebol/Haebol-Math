@@ -25,57 +25,57 @@ import { makeSpecialBase, makeSpecialTarget, pickUnique } from './specials/share
 export const UNIT_6_2_5_LEVELS = [
   {
     id: 1,
-    title: '① 원주와 지름의 관계 · 원주율 이해하기',
-    shortLabel: '원주와 지름·원주율',
+    title: '① 원주와 원주율',
+    shortLabel: '원주와 원주율',
     example: '원주 ÷ 지름 = 원주율 (약 3.14)',
   },
   {
     id: 2,
-    title: '② 원주 구하기 (지름 × 원주율)',
+    title: '② 원주 구하기',
     shortLabel: '원주 구하기',
     example: '지름 10 cm, 원주율 3.14 → 원주 31.4 cm',
   },
   {
     id: 3,
-    title: '③ 원주로 지름 · 반지름 구하기 (원주 ÷ 원주율)',
-    shortLabel: '원주로 지름·반지름 역산',
+    title: '③ 지름 · 반지름 구하기',
+    shortLabel: '지름·반지름 구하기',
     example: '원주 31.4 cm, 원주율 3.14 → 지름 10 cm, 반지름 5 cm',
   },
   {
     id: 4,
-    title: '④ 원의 넓이 어림하기와 공식 유도',
-    shortLabel: '원의 넓이 어림·공식 유도',
+    title: '④ 원의 넓이 어림하기',
+    shortLabel: '원의 넓이 어림',
     example: '안쪽 정사각형 < 원의 넓이 < 바깥쪽 정사각형',
   },
   {
     id: 5,
-    title: '⑤ 원의 넓이 구하기 (반지름 × 반지름 × 원주율)',
+    title: '⑤ 원의 넓이 구하기',
     shortLabel: '원의 넓이 구하기',
     example: '반지름 5 cm, 원주율 3.14 → 5 × 5 × 3.14 = 78.5 cm²',
   },
   {
     id: 6,
-    title: '⑥ 여러 가지 원의 넓이 활용 (도넛 모양 · 반원 · 색칠한 부분)',
-    shortLabel: '여러 가지 원의 넓이 활용',
+    title: '⑥ 여러 가지 원의 넓이',
+    shortLabel: '여러 가지 원의 넓이',
     example: '큰 원 − 작은 원, 반원(÷2), 정사각형 − 원',
   },
   {
     id: 7,
-    title: '⑦ [종합] 원주율 · 원주 구하기 · 지름과 반지름 역산',
-    shortLabel: '[종합] 원주율·원주·역산',
-    example: '원주 공식 + 지름/반지름 역산 총정리',
+    title: '⑦ [종합] 원주 구하기',
+    shortLabel: '[종합] 원주 구하기',
+    example: '원주 구하기(1~2열) + 지름·반지름 역산(3열)',
   },
   {
     id: 8,
-    title: '⑧ [종합] 원의 넓이 구하기와 도넛 · 반원 활용',
-    shortLabel: '[종합] 원의 넓이·도넛·반원',
-    example: '반지름×반지름×원주율 + 도넛·반원·색칠한 부분 집중',
+    title: '⑧ [종합] 원의 넓이',
+    shortLabel: '[종합] 원의 넓이',
+    example: '원의 넓이 구하기(1~2열) + 반지름·지름 역산(3열)',
   },
   {
     id: 9,
-    title: '⑨ [종합] 5단원 원의 넓이 전체',
-    shortLabel: '[종합] 원의 넓이 전체',
-    example: '원주·역산·원의 넓이·도넛/반원/색칠한 부분 종합',
+    title: '⑨ [종합] 5단원 원의 넓이',
+    shortLabel: '[종합] 5단원 원의 넓이',
+    example: '원주 구하기(1열) + 원의 넓이 구하기(2~3열)',
   },
 ] as const;
 
@@ -107,8 +107,8 @@ export const UNIT_6_2_5_SPECIAL_TARGET: TargetAnalysis = makeSpecialTarget(
   'unit_6_2_5_special',
   6205,
   7,
-  '[특화] 지름↔반지름 혼동 · 원주 vs 원의 넓이 · 도넛/반원 함정',
-  '[특화] 지름·반지름·원주·넓이 함정',
+  '[특화] 원주 · 넓이 함정',
+  '[특화] 원주·넓이 함정',
   '지름이 주어졌을 때 그대로 제곱하는 실수 차단, 같은 원에서 원주(cm)와 넓이(cm²) 구분, 원주→반지름 역산(÷2), 도넛 모양(R²−r²) 및 반지름 2배 변화 집중 훈련',
   '지름→반지름 변환, 원주 vs 넓이, 도넛 색칠 넓이, 반지름 2배 → 원주 2배·넓이 4배'
 );
@@ -198,8 +198,35 @@ function buildCircleSvg(params: {
   mode: 'radius' | 'diameter';
   label: string;
   subLabel?: string;
+  large?: boolean;
 }): string {
-  const { mode, label, subLabel } = params;
+  const { mode, label, subLabel, large = false } = params;
+  if (large) {
+    const cx = 78;
+    const cy = 60;
+    const r = 52;
+    const vh = subLabel ? 138 : 120;
+    const hPx = subLabel ? 120 : 114;
+
+    const lineSvg =
+      mode === 'radius'
+        ? `<line x1="${cx}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#1D4ED8" stroke-width="2.1" />
+           <text x="${cx + r / 2}" y="${cy - 8}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1D4ED8" paint-order="stroke" stroke="#F8FBFF" stroke-width="3.5" stroke-linejoin="round">${label}</text>`
+        : `<line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#DC2626" stroke-width="2.1" />
+           <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#DC2626" paint-order="stroke" stroke="#F8FBFF" stroke-width="3.5" stroke-linejoin="round">${label}</text>`;
+
+    const noteSvg = subLabel
+      ? `<text x="${cx}" y="131" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">${subLabel}</text>`
+      : '';
+
+    return `<svg data-centered="true" viewBox="0 0 156 ${vh}" style="height:${hPx}px;width:auto;max-width:100%" xmlns="http://www.w3.org/2000/svg" aria-label="원 도형">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="#F8FBFF" stroke="#1E293B" stroke-width="2" />
+      ${lineSvg}
+      <circle cx="${cx}" cy="${cy}" r="3" fill="#1E293B" />
+      ${noteSvg}
+    </svg>`;
+  }
+
   const cx = 64;
   const cy = 46;
   const r = 34;
@@ -427,7 +454,8 @@ function makeStep2Items(
   count: number,
   startId: number,
   stage: ProblemStage,
-  stageName: string
+  stageName: string,
+  largeSvg = false
 ): Problem[] {
   const diamCases = shuffle([
     { d: 6, pi: 3.14 },
@@ -465,6 +493,7 @@ function makeStep2Items(
               mode: 'diameter',
               label: `지름 ${c.d} cm`,
               subLabel: `원주율: ${c.pi}`,
+              large: largeSvg,
             }),
             acceptedAnswers: [circ, `${circ} cm`],
           }
@@ -487,6 +516,7 @@ function makeStep2Items(
               mode: 'radius',
               label: `${c.r} cm`,
               subLabel: `원주율: ${c.pi}`,
+              large: largeSvg,
             }),
             acceptedAnswers: [circ, `${circ} cm`],
           }
@@ -649,7 +679,8 @@ function makeStep5Items(
   count: number,
   startId: number,
   stage: ProblemStage,
-  stageName: string
+  stageName: string,
+  largeSvg = false
 ): Problem[] {
   const radCases = shuffle([
     { r: 3, pi: 3.14 },
@@ -687,6 +718,7 @@ function makeStep5Items(
               mode: 'radius',
               label: `${c.r} cm`,
               subLabel: `원주율: ${c.pi}`,
+              large: largeSvg,
             }),
             acceptedAnswers: [area, `${area} cm²`],
           }
@@ -710,6 +742,7 @@ function makeStep5Items(
               mode: 'diameter',
               label: `지름 ${c.d} cm`,
               subLabel: `원주율: ${c.pi}`,
+              large: largeSvg,
             }),
             acceptedAnswers: [area, `${area} cm²`],
           }
@@ -833,41 +866,340 @@ function makeItemsForStep(
   }
 }
 
+/** 3×3 그리드 열 기준 배치: col1(1·4·7번), col2(2·5·8번), col3(3·6·9번) */
+function arrange3Cols(col1: Problem[], col2: Problem[], col3: Problem[]): Problem[] {
+  const ordered: Problem[] = [];
+  for (let row = 0; row < 3; row++) {
+    ordered.push(col1[row], col2[row], col3[row]);
+  }
+  return ordered.map((p, idx) => ({ ...p, id: idx + 1 }));
+}
+
+/** 종합1(원주): 1열 지름→원주, 2열 반지름→원주, 3열 원주→지름·반지름 역산 (중복 없음) */
+function makeComp1Circumference9(): Problem[] {
+  const usedKeys = new Set<string>();
+  const keyOf = (d: number, pi: number) => `${d}_${pi}`;
+
+  const diamPool = shuffle([
+    { d: 6, pi: 3.14 },
+    { d: 8, pi: 3.14 },
+    { d: 10, pi: 3.14 },
+    { d: 12, pi: 3.1 },
+    { d: 14, pi: 3.1 },
+    { d: 15, pi: 3.14 },
+    { d: 20, pi: 3.14 },
+    { d: 9, pi: 3.1 },
+  ]);
+  const col1Cases: { d: number; pi: number }[] = [];
+  for (const c of diamPool) {
+    if (col1Cases.length >= 3) break;
+    usedKeys.add(keyOf(c.d, c.pi));
+    col1Cases.push(c);
+  }
+
+  const radPool = shuffle([
+    { r: 3, pi: 3.14 },
+    { r: 4, pi: 3.14 },
+    { r: 5, pi: 3.14 },
+    { r: 6, pi: 3.1 },
+    { r: 7, pi: 3.1 },
+    { r: 8, pi: 3.14 },
+    { r: 9, pi: 3.1 },
+    { r: 10, pi: 3.14 },
+  ]);
+  const col2Cases: { r: number; pi: number }[] = [];
+  for (const c of radPool) {
+    if (col2Cases.length >= 3) break;
+    if (usedKeys.has(keyOf(c.r * 2, c.pi))) continue;
+    usedKeys.add(keyOf(c.r * 2, c.pi));
+    col2Cases.push(c);
+  }
+
+  const revPool = shuffle([
+    { r: 3, pi: 3.1 },
+    { r: 4, pi: 3.1 },
+    { r: 5, pi: 3.1 },
+    { r: 6, pi: 3.14 },
+    { r: 7, pi: 3.14 },
+    { r: 8, pi: 3.1 },
+    { r: 9, pi: 3.14 },
+    { r: 10, pi: 3.1 },
+    { r: 12, pi: 3.1 },
+    { r: 15, pi: 3.1 },
+  ]);
+  const col3Cases: { r: number; pi: number }[] = [];
+  for (const c of revPool) {
+    if (col3Cases.length >= 3) break;
+    if (usedKeys.has(keyOf(c.r * 2, c.pi))) continue;
+    usedKeys.add(keyOf(c.r * 2, c.pi));
+    col3Cases.push(c);
+  }
+
+  const col1 = col1Cases.map((c, i) => {
+    const circ = fmtDec(c.d * c.pi);
+    return makeTextProblem(
+      i + 1,
+      5,
+      '종합평가',
+      '지름으로 원주 구하기',
+      `원주율이 ${c.pi}일 때, 원의 원주는 몇 cm인가요?`,
+      `${circ} cm`,
+      {
+        displayStr: `지름 ${c.d} cm, 원주율 ${c.pi} → 원주`,
+        customSvg: buildCircleSvg({
+          mode: 'diameter',
+          label: `지름 ${c.d} cm`,
+          subLabel: `원주율: ${c.pi}`,
+          large: true,
+        }),
+        acceptedAnswers: [circ, `${circ} cm`],
+      }
+    );
+  });
+
+  const col2 = col2Cases.map((c, i) => {
+    const circ = fmtDec(c.r * 2 * c.pi);
+    return makeTextProblem(
+      i + 1,
+      5,
+      '종합평가',
+      '반지름으로 원주 구하기',
+      `원주율이 ${c.pi}일 때, 원의 원주는 몇 cm인가요?`,
+      `${circ} cm`,
+      {
+        displayStr: `반지름 ${c.r} cm, 원주율 ${c.pi} → 원주`,
+        customSvg: buildCircleSvg({
+          mode: 'radius',
+          label: `${c.r} cm`,
+          subLabel: `원주율: ${c.pi}`,
+          large: true,
+        }),
+        acceptedAnswers: [circ, `${circ} cm`],
+      }
+    );
+  });
+
+  const askModes: ('diameter' | 'radius')[] = ['diameter', 'radius', 'diameter'];
+  const col3 = col3Cases.map((c, i) => {
+    const mode = askModes[i];
+    const d = c.r * 2;
+    const circ = fmtDec(d * c.pi);
+    if (mode === 'diameter') {
+      return makeTextProblem(
+        i + 1,
+        5,
+        '종합평가',
+        '원주로 지름 역산',
+        `원주가 ${circ} cm인 원의 지름은 몇 cm인가요? (원주율: ${c.pi})`,
+        `${d} cm`,
+        {
+          displayStr: `원주 ${circ} cm → 지름`,
+          customSvg: buildCircleSvg({
+            mode: 'diameter',
+            label: '□ cm',
+            subLabel: `원주 ${circ} cm`,
+            large: true,
+          }),
+          acceptedAnswers: [`${d}`, `${d} cm`],
+        }
+      );
+    }
+    return makeTextProblem(
+      i + 1,
+      5,
+      '종합평가',
+      '원주로 반지름 역산',
+      `원주가 ${circ} cm인 원의 반지름은 몇 cm인가요? (원주율: ${c.pi})`,
+      `${c.r} cm`,
+      {
+        displayStr: `원주 ${circ} cm → 반지름`,
+        customSvg: buildCircleSvg({
+          mode: 'radius',
+          label: '□ cm',
+          subLabel: `원주 ${circ} cm`,
+          large: true,
+        }),
+        acceptedAnswers: [`${c.r}`, `${c.r} cm`],
+      }
+    );
+  });
+
+  return arrange3Cols(col1, col2, col3);
+}
+
+/** 종합2(원의 넓이): 1열 반지름→넓이, 2열 지름→넓이, 3열 넓이→반지름·지름 역산 (중복 없음) */
+function makeComp2CircleArea9(): Problem[] {
+  const usedKeys = new Set<string>();
+  const keyOf = (r: number, pi: number) => `${r}_${pi}`;
+
+  const radPool = shuffle([
+    { r: 3, pi: 3.14 },
+    { r: 4, pi: 3.14 },
+    { r: 5, pi: 3.14 },
+    { r: 6, pi: 3.1 },
+    { r: 7, pi: 3.1 },
+    { r: 8, pi: 3.1 },
+    { r: 10, pi: 3.14 },
+  ]);
+  const col1Cases: { r: number; pi: number }[] = [];
+  for (const c of radPool) {
+    if (col1Cases.length >= 3) break;
+    usedKeys.add(keyOf(c.r, c.pi));
+    col1Cases.push(c);
+  }
+
+  const diamPool = shuffle([
+    { d: 6, pi: 3.14 },
+    { d: 8, pi: 3.14 },
+    { d: 10, pi: 3.14 },
+    { d: 12, pi: 3.1 },
+    { d: 14, pi: 3.1 },
+    { d: 16, pi: 3.1 },
+    { d: 20, pi: 3.14 },
+  ]);
+  const col2Cases: { d: number; pi: number }[] = [];
+  for (const c of diamPool) {
+    if (col2Cases.length >= 3) break;
+    if (usedKeys.has(keyOf(c.d / 2, c.pi))) continue;
+    usedKeys.add(keyOf(c.d / 2, c.pi));
+    col2Cases.push(c);
+  }
+
+  // 완전제곱수로 정수 반지름·지름이 딱 떨어지는 넓이 역산 풀
+  const revPool = shuffle([
+    { r: 3, pi: 3 },
+    { r: 4, pi: 3 },
+    { r: 5, pi: 3 },
+    { r: 6, pi: 3 },
+    { r: 7, pi: 3 },
+    { r: 8, pi: 3 },
+    { r: 4, pi: 3.1 },
+    { r: 5, pi: 3.1 },
+    { r: 10, pi: 3.1 },
+    { r: 2, pi: 3.14 },
+    { r: 5, pi: 3.14 },
+    { r: 10, pi: 3.14 },
+  ]);
+  const col3Cases: { r: number; pi: number }[] = [];
+  for (const c of revPool) {
+    if (col3Cases.length >= 3) break;
+    if (usedKeys.has(keyOf(c.r, c.pi))) continue;
+    usedKeys.add(keyOf(c.r, c.pi));
+    col3Cases.push(c);
+  }
+
+  const col1 = col1Cases.map((c, i) => {
+    const area = fmtDec(c.r * c.r * c.pi);
+    return makeTextProblem(
+      i + 1,
+      5,
+      '종합평가',
+      '반지름으로 원의 넓이 구하기',
+      `원주율이 ${c.pi}일 때, 원의 넓이는 몇 cm²인가요?`,
+      `${area} cm²`,
+      {
+        displayStr: `반지름 ${c.r} cm, 원주율 ${c.pi} → 원의 넓이`,
+        customSvg: buildCircleSvg({
+          mode: 'radius',
+          label: `${c.r} cm`,
+          subLabel: `원주율: ${c.pi}`,
+          large: true,
+        }),
+        acceptedAnswers: [area, `${area} cm²`],
+      }
+    );
+  });
+
+  const col2 = col2Cases.map((c, i) => {
+    const r = c.d / 2;
+    const area = fmtDec(r * r * c.pi);
+    return makeTextProblem(
+      i + 1,
+      5,
+      '종합평가',
+      '지름으로 원의 넓이 구하기',
+      `원주율이 ${c.pi}일 때, 원의 넓이는 몇 cm²인가요?`,
+      `${area} cm²`,
+      {
+        displayStr: `지름 ${c.d} cm, 원주율 ${c.pi} → 원의 넓이`,
+        customSvg: buildCircleSvg({
+          mode: 'diameter',
+          label: `지름 ${c.d} cm`,
+          subLabel: `원주율: ${c.pi}`,
+          large: true,
+        }),
+        acceptedAnswers: [area, `${area} cm²`],
+      }
+    );
+  });
+
+  const askModes: ('radius' | 'diameter')[] = ['radius', 'diameter', 'radius'];
+  const col3 = col3Cases.map((c, i) => {
+    const mode = askModes[i];
+    const area = fmtDec(c.r * c.r * c.pi);
+    if (mode === 'radius') {
+      return makeTextProblem(
+        i + 1,
+        5,
+        '종합평가',
+        '넓이로 반지름 역산',
+        `넓이가 ${area} cm²인 원의 반지름은 몇 cm인가요? (원주율: ${c.pi})`,
+        `${c.r} cm`,
+        {
+          displayStr: `넓이 ${area} cm² → 반지름`,
+          customSvg: buildCircleSvg({
+            mode: 'radius',
+            label: '□ cm',
+            subLabel: `넓이 ${area} cm²`,
+            large: true,
+          }),
+          acceptedAnswers: [`${c.r}`, `${c.r} cm`],
+        }
+      );
+    }
+    const d = c.r * 2;
+    return makeTextProblem(
+      i + 1,
+      5,
+      '종합평가',
+      '넓이로 지름 역산',
+      `넓이가 ${area} cm²인 원의 지름은 몇 cm인가요? (원주율: ${c.pi})`,
+      `${d} cm`,
+      {
+        displayStr: `넓이 ${area} cm² → 지름`,
+        customSvg: buildCircleSvg({
+          mode: 'diameter',
+          label: '□ cm',
+          subLabel: `넓이 ${area} cm²`,
+          large: true,
+        }),
+        acceptedAnswers: [`${d}`, `${d} cm`],
+      }
+    );
+  });
+
+  return arrange3Cols(col1, col2, col3);
+}
+
 export function generateUnit_6_2_5_Problems(stepId: string): Problem[] {
   const m = stepId.match(/step(\d+)/);
   const stepNo = m ? parseInt(m[1], 10) : 1;
 
-  // 7차시 [종합]: 원주율 · 원주 구하기 · 지름과 반지름 역산 (3x3, 9문항)
+  // 7차시 [종합]: 원주 구하기 (1~2열 원주 구하기, 3열 지름·반지름 역산)
   if (stepNo === 7) {
-    const list: Problem[] = [
-      ...makeStep1Items(3, 1, 5, '종합평가'),
-      ...makeStep2Items(3, 4, 5, '종합평가'),
-      ...makeStep3Items(3, 7, 5, '종합평가'),
-    ];
-    return list.map((p, idx) => ({ ...p, id: idx + 1 }));
+    return makeComp1Circumference9();
   }
 
-  // 8차시 [종합]: 원의 넓이 구하기와 도넛 · 반원 활용 (3x3, 9문항)
+  // 8차시 [종합]: 원의 넓이 (1~2열 원의 넓이 구하기, 3열 반지름·지름 역산)
   if (stepNo === 8) {
-    const list: Problem[] = [
-      ...makeStep4Items(2, 1, 5, '종합평가'),
-      ...makeStep5Items(4, 3, 5, '종합평가'),
-      ...makeStep6Items(3, 7, 5, '종합평가'),
-    ];
-    return list.map((p, idx) => ({ ...p, id: idx + 1 }));
+    return makeComp2CircleArea9();
   }
 
-  // 9차시 [종합]: 5단원 원의 넓이 전체 (3x3, 9문항)
+  // 9차시 [종합]: 5단원 원의 넓이 (1열 원주 구하기, 2~3열 원의 넓이 구하기)
   if (stepNo >= 9) {
-    const list: Problem[] = [
-      ...makeStep1Items(1, 1, 5, '단원종합'),
-      ...makeStep2Items(1, 2, 5, '단원종합'),
-      ...makeStep3Items(2, 3, 5, '단원종합'),
-      ...makeStep4Items(1, 5, 5, '단원종합'),
-      ...makeStep5Items(2, 6, 5, '단원종합'),
-      ...makeStep6Items(2, 8, 5, '단원종합'),
-    ];
-    return list.map((p, idx) => ({ ...p, id: idx + 1 }));
+    const col1 = makeStep2Items(3, 1, 5, '단원종합', true);
+    const areaItems = makeStep5Items(6, 1, 5, '단원종합', true);
+    return arrange3Cols(col1, areaItems.slice(0, 3), areaItems.slice(3, 6));
   }
 
   // 1~6차시 기본 10문항 (2x5)

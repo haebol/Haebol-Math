@@ -36,6 +36,7 @@ import {
   QuickUnitConfig,
 } from '../services/unitCatalog';
 import { CustomSelectDropdown } from './CustomSelectDropdown';
+import { formatCircledStepTitle } from '../utils/stepLabel';
 import {
   computeMasterCurriculumStats,
   getMasterCurriculumBySemester,
@@ -1175,7 +1176,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                           }}
                           options={previewSteps.map((s, idx) => ({
                             value: s.id,
-                            label: `${idx + 1}차시 · ${s.title}`,
+                            label: formatCircledStepTitle(s.title, idx),
                           }))}
                         />
                         <button
@@ -1365,7 +1366,7 @@ export const CreatorAdminModal: React.FC<CreatorAdminModalProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-[5px] bg-white border border-[#D0DCEB]">
                         <span className="text-xs font-extrabold text-[#132B4F] tabular-nums">
-                          {item.index + 1}차시 / {previewSteps.length} · {item.step.title}
+                          {formatCircledStepTitle(item.step.title, item.index)} ({item.index + 1}/{previewSteps.length})
                         </span>
                         <button
                           type="button"

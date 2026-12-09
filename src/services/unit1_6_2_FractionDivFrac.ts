@@ -31,9 +31,9 @@ export const Unit_6_2_1_Data = {
     { id: 4, title: '④ (자연수) ÷ (분수)', isComp: false },
     { id: 5, title: '⑤ (대분수) ÷ (진분수)', isComp: false },
     { id: 6, title: '⑥ (대분수) ÷ (대분수)', isComp: false },
-    { id: 7, title: '⑦ [종합] 진분수·자연수 ÷ 분수 집중', isComp: true },
-    { id: 8, title: '⑧ [종합] 대분수 ÷ 분수 집중', isComp: true },
-    { id: 9, title: '⑨ [종합] 1단원 분수의 나눗셈 총괄', isComp: true },
+    { id: 7, title: '⑦ [종합] 진분수 · 자연수 ÷ 분수', isComp: true },
+    { id: 8, title: '⑧ [종합] 대분수 ÷ 분수', isComp: true },
+    { id: 9, title: '⑨ [종합] 1단원 분수의 나눗셈', isComp: true },
   ],
 };
 
@@ -233,15 +233,19 @@ function generateTargetQuestion(levelId: number, _qIndex: number): RawUnit621Que
 
     // ⑥ (대분수) ÷ (대분수)
     case 6: {
-      const [n1, d1] = pick(PROPER_FRACS.slice(0, 10));
-      const [n2, d2] = pick(PROPER_FRACS.slice(0, 10));
-      const w1 = randInt(1, 3);
-      const w2 = randInt(1, 2);
-      return {
-        q: `${fmtMixed(w1, n1, d1)} ÷ ${fmtMixed(w2, n2, d2)} =`,
-        ansStr: formatSimplifiedFraction((w1 * d1 + n1) * d2, d1 * (w2 * d2 + n2)),
-        type: 'division',
-      };
+      for (let tries = 0; tries < 40; tries++) {
+        const [n1, d1] = pick(PROPER_FRACS.slice(0, 10));
+        const [n2, d2] = pick(PROPER_FRACS.slice(0, 10));
+        const w1 = randInt(1, 3);
+        const w2 = randInt(1, 2);
+        if (w1 === w2 && n1 === n2 && d1 === d2) continue;
+        return {
+          q: `${fmtMixed(w1, n1, d1)} ÷ ${fmtMixed(w2, n2, d2)} =`,
+          ansStr: formatSimplifiedFraction((w1 * d1 + n1) * d2, d1 * (w2 * d2 + n2)),
+          type: 'division',
+        };
+      }
+      return { q: '2과 1/3 ÷ 1과 2/5 =', ansStr: '1과 2/3', type: 'division' };
     }
 
     default:
@@ -255,14 +259,17 @@ function generateComprehensive9(levelId: number): Problem[] {
   let stageTitle = '';
 
   if (levelId === 7) {
-    stageTitle = '진분수·자연수 ÷ 분수 집중';
-    subPool = [4, 1, 2, 3, 2, 3, 4, 3, 4];
+    stageTitle = '진분수 · 자연수 ÷ 분수';
+    // 1~2열(1,2,4,5,7,8번): (진분수)÷(진분수) / 3열(3,6,9번): (자연수)÷(분수)
+    subPool = [3, 3, 4, 3, 3, 4, 3, 3, 4];
   } else if (levelId === 8) {
-    stageTitle = '대분수 ÷ 분수 집중';
-    subPool = [6, 5, 6, 5, 6, 5, 5, 6, 6];
+    stageTitle = '대분수 ÷ 분수';
+    // 1~2열(1,2,4,5,7,8번): (대분수)÷(진분수) / 3열(3,6,9번): (대분수)÷(대분수)
+    subPool = [5, 5, 6, 5, 5, 6, 5, 5, 6];
   } else {
-    stageTitle = '1단원 분수 나눗셈 총괄';
-    subPool = [6, 1, 2, 3, 4, 5, 5, 6, 6];
+    stageTitle = '1단원 분수의 나눗셈';
+    // 1~2열(1,2,4,5,7,8번): (진분수)÷(진분수) / 3열(3,6,9번): (대분수)÷(대분수)
+    subPool = [3, 3, 6, 3, 3, 6, 3, 3, 6];
   }
 
   const seen = new Set<string>();

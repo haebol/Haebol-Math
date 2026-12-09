@@ -10,7 +10,7 @@ import {
   Problem,
   TargetAnalysis,
 } from '../types/math';
-import { gwaWa } from '../utils/koreanJosa';
+import { eulReul, gwaWa } from '../utils/koreanJosa';
 
 
 export interface Unit3_4_2_Level {
@@ -452,6 +452,9 @@ function buildDecimalStepProblem(
       return {
         q: `${s1} + ${s2} =`,
         a: ans,
+        decimalMath: preferVertical
+          ? { op: '+', topStr: s1, bottomStr: s2, ansStr: ans }
+          : undefined,
       };
     }
 
@@ -554,7 +557,13 @@ function buildDecimalStepProblem(
         const s1 = `${w1}`;
         const s2 = formatFixedDecimal(v2, 1);
         const ans = formatExactDecimal(v1 - v2, 1);
-        return { q: `${s1} − ${s2} =`, a: ans };
+        return {
+          q: `${s1} − ${s2} =`,
+          a: ans,
+          decimalMath: preferVertical
+            ? { op: '-', topStr: s1, bottomStr: s2, ansStr: ans }
+            : undefined,
+        };
       }
       if (mode === 2) {
         // 받아내림 없음
@@ -564,9 +573,15 @@ function buildDecimalStepProblem(
         const t2 = randInt(1, t1 - 1);
         const v1 = w1 * 10 + t1;
         const v2 = w2 * 10 + t2;
+        const s1 = formatFixedDecimal(v1, 1);
+        const s2 = formatFixedDecimal(v2, 1);
+        const ans = formatExactDecimal(v1 - v2, 1);
         return {
-          q: `${formatFixedDecimal(v1, 1)} − ${formatFixedDecimal(v2, 1)} =`,
-          a: formatExactDecimal(v1 - v2, 1),
+          q: `${s1} − ${s2} =`,
+          a: ans,
+          decimalMath: preferVertical
+            ? { op: '-', topStr: s1, bottomStr: s2, ansStr: ans }
+            : undefined,
         };
       }
       // 받아내림 있음
@@ -576,9 +591,15 @@ function buildDecimalStepProblem(
       const t2 = randInt(t1 + 1, 9);
       const v1 = w1 * 10 + t1;
       const v2 = w2 * 10 + t2;
+      const s1 = formatFixedDecimal(v1, 1);
+      const s2 = formatFixedDecimal(v2, 1);
+      const ans = formatExactDecimal(v1 - v2, 1);
       return {
-        q: `${formatFixedDecimal(v1, 1)} − ${formatFixedDecimal(v2, 1)} =`,
-        a: formatExactDecimal(v1 - v2, 1),
+        q: `${s1} − ${s2} =`,
+        a: ans,
+        decimalMath: preferVertical
+          ? { op: '-', topStr: s1, bottomStr: s2, ansStr: ans }
+          : undefined,
       };
     }
 
@@ -920,29 +941,252 @@ function generateUniqueDecimalItem(
   return fallback;
 }
 
+function buildHardestDecimalAdd(preferVertical: boolean): RawDecimalItem {
+  // 자릿수가 다른 소수 덧셈 + 소수 첫째 자리·일의 자리 연속 받아올림 (예: 6.8 + 4.75 = 11.55)
+  const w1 = randInt(4, 7);
+  const w2 = randInt(Math.max(3, 9 - w1), 6);
+  const t1 = randInt(5, 9);
+  const t2 = randInt(Math.max(2, 10 - t1), 9);
+  const h2 = randInt(2, 9);
+  const v1 = w1 * 100 + t1 * 10;
+  const v2 = w2 * 100 + t2 * 10 + h2;
+  const s1 = formatFixedDecimal(w1 * 10 + t1, 1);
+  const s2 = formatFixedDecimal(v2, 2);
+  const ans = formatExactDecimal(v1 + v2, 2);
+  return {
+    q: `${s1} + ${s2} =`,
+    a: ans,
+    decimalMath: preferVertical
+      ? { op: '+', topStr: s1, bottomStr: s2, ansStr: ans }
+      : undefined,
+  };
+}
+
+function buildHardestDecimalSub(preferVertical: boolean): RawDecimalItem {
+  // 자릿수가 다른 소수 뺄셈 + 끝자리 0 채우기 연속 받아내림 (예: 5.2 − 1.68 = 3.52)
+  const w2 = randInt(1, 3);
+  const w1 = randInt(w2 + 2, w2 + 5);
+  const t1 = randInt(1, 6);
+  const t2 = randInt(t1 + 1, 9);
+  const h2 = randInt(3, 9);
+  const v1 = w1 * 100 + t1 * 10;
+  const v2 = w2 * 100 + t2 * 10 + h2;
+  const s1 = formatFixedDecimal(w1 * 10 + t1, 1);
+  const s2 = formatFixedDecimal(v2, 2);
+  const ans = formatExactDecimal(v1 - v2, 2);
+  return {
+    q: `${s1} − ${s2} =`,
+    a: ans,
+    decimalMath: preferVertical
+      ? { op: '-', topStr: s1, bottomStr: s2, ansStr: ans }
+      : undefined,
+  };
+}
+
+function generateUniqueCustomDecimal(
+  usedKeys: Set<string>,
+  factory: () => RawDecimalItem
+): RawDecimalItem {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const cand = factory();
+    if (!usedKeys.has(cand.q)) {
+      usedKeys.add(cand.q);
+      return cand;
+    }
+  }
+  const fallback = factory();
+  usedKeys.add(fallback.q);
+  return fallback;
+}
+
 /**
- * Generates 9-problem 3x3 comprehensive worksheets (Steps 10, 11, 12, 13).
+ * Generates 9-problem 3x3 comprehensive worksheets (Steps 10, 11, 12, 13, 14).
  */
 function generateComprehensive(levelId: number): Problem[] {
   const usedKeys = new Set<string>();
-  let sequence: number[];
 
-  if (levelId === 10) {
-    // 소수의 자릿값 · 크기 비교 · 10배와 1/10 종합 (1~3단계)
-    sequence = [1, 1, 1, 2, 2, 2, 3, 3, 3];
-  } else if (levelId === 11) {
-    // 소수의 덧셈 종합 (4~6단계, 1번 예시=최고난도 6단계, 8~9번 학생 재풀이)
-    sequence = [6, 4, 4, 4, 5, 5, 5, 6, 6];
-  } else if (levelId === 12) {
-    // 소수의 뺄셈 종합 (7~9단계, 1번 예시=최고난도 9단계, 8~9번 학생 재풀이)
-    sequence = [9, 7, 7, 7, 8, 8, 8, 9, 9];
-  } else if (levelId === 14) {
-    // 자릿수가 다른 소수 덧·뺄셈 집중 (6·9단계, 1번 예시=최고난도 9단계 세로셈, 9번 학생 재풀이 세로셈)
-    sequence = [9, 6, 6, 6, 6, 9, 9, 9, 9];
-  } else {
-    // 3단원 총괄 (1번 예시=최고난도 9단계, 2~8번 핵심유형, 9번 학생 재풀이)
-    sequence = [9, ...shuffle([2, 3, 4, 5, 6, 7, 8]), 9];
+  // 순수 소수 덧·뺄셈 종합(11, 12, 14차시): 1·2열 세로셈, 3열 가로셈, 1번 최고난도 예시 + 하단(7번) 재풀이
+  if (levelId === 11 || levelId === 12 || levelId === 14) {
+    type PlanKind = 'hardAdd' | 'hardSub' | 4 | 5 | 6 | 7 | 8 | 9;
+    const plan: PlanKind[] =
+      levelId === 11
+        ? ['hardAdd', 5, 4, 4, 5, 6, 'hardAdd', 6, 5]
+        : levelId === 12
+        ? ['hardSub', 8, 7, 7, 8, 9, 'hardSub', 9, 8]
+        : ['hardSub', 'hardAdd', 6, 9, 6, 9, 'hardSub', 'hardAdd', 6];
+
+    return plan.map((slot, idx) => {
+      const no = idx + 1;
+      const preferVertical = no % 3 !== 0;
+      let item: RawDecimalItem;
+      let stepNum: number;
+
+      if (slot === 'hardAdd') {
+        stepNum = 6;
+        item = generateUniqueCustomDecimal(usedKeys, () =>
+          buildHardestDecimalAdd(preferVertical)
+        );
+      } else if (slot === 'hardSub') {
+        stepNum = 9;
+        item = generateUniqueCustomDecimal(usedKeys, () =>
+          buildHardestDecimalSub(preferVertical)
+        );
+      } else {
+        stepNum = slot;
+        item = generateUniqueDecimalItem(stepNum, usedKeys, {
+          withVisual: false,
+          preferVertical,
+        });
+      }
+
+      const lvlInfo = UNIT3_4_2_DATA[stepNum - 1];
+      if (!preferVertical) {
+        const isAdd = item.q.includes('+');
+        return {
+          id: no,
+          stage: 5,
+          stageName: '종합',
+          stageSubtitle: lvlInfo?.shortLabel || '소수의 덧셈과 뺄셈',
+          stageColor: 'rose',
+          type: isAdd ? 'addition' : 'subtraction',
+          format: 'horizontal',
+          horizontalExpr: item.q,
+          displayStr: item.q,
+          answerStr: item.a,
+        };
+      }
+
+      return makeDecimalProblem(
+        no,
+        5,
+        '종합',
+        lvlInfo?.shortLabel || '소수의 덧셈과 뺄셈',
+        'rose',
+        item
+      );
+    });
   }
+
+  // 10차시 ([종합] 소수 자릿값, 5쪽):
+  // - 1열 (1·4·7번, 3문항): 소수 자릿값 구성 (1번 예시: 분모 100 분수 → 소수 두 자리 수, 4번: 0.01 묶음, 7번: 자연수+소수 합)
+  // - 2·3열 (2·3·5·6·8·9번, 6문항): 소수점 이동 계산 (10배, 100배, 1/10, 1/100) — 모든 문항 발문 + [   ] 답안 네모 박스 완비
+  if (levelId === 10) {
+    const buildPlaceValueColItem = (slotIdx: 0 | 1 | 2): RawDecimalItem => {
+      if (slotIdx === 0) {
+        // 1번 예시풀이: 분모가 100인 분수 → 소수 두 자리 수
+        const num = pick([17, 23, 34, 37, 46, 53, 64, 72, 85, 93]);
+        return {
+          q: `분수 ${num}/100${eulReul(num)} 소수로 나타내면 [   ]입니다.`,
+          a: formatExactDecimal(num, 2),
+        };
+      }
+      if (slotIdx === 1) {
+        // 4번: 0.01이 N개 (예: 0.01이 132개이면 [   ]입니다.)
+        const n = pick([114, 127, 132, 146, 158, 163, 175, 189, 214, 236, 248, 273]);
+        return {
+          q: `0.01이 ${n}개이면 [   ]입니다.`,
+          a: formatExactDecimal(n, 2),
+        };
+      }
+      // 7번: 자연수와 소수 세 자리 수 합 (예: 3과 0.084를 합한 수는 [   ]입니다.)
+      const w = randInt(1, 6);
+      const h = randInt(1, 9);
+      const th = randInt(1, 9);
+      return {
+        q: `${w}${gwaWa(w)} 0.0${h}${th}${eulReul(th)} 합한 수는 [   ]입니다.`,
+        a: `${w}.0${h}${th}`,
+      };
+    };
+
+    const buildDecimalShiftItem = (mode: 'x10' | 'x100' | 'd10' | 'd100'): RawDecimalItem => {
+      if (mode === 'x10') {
+        const useOver1 = Math.random() < 0.45;
+        const base = useOver1 ? randInt(112, 489) : randInt(12, 97);
+        const safeBase = base % 10 === 0 ? base + 3 : base;
+        const src = formatExactDecimal(safeBase, 2);
+        const ans = formatExactDecimal(safeBase * 10, 2);
+        return {
+          q: `${src}의 10배는 [   ]입니다.`,
+          a: ans,
+        };
+      }
+      if (mode === 'x100') {
+        const useThree = Math.random() < 0.5;
+        if (useThree) {
+          const v = randInt(14, 487);
+          const safeV = v % 10 === 0 ? v + 3 : v;
+          return {
+            q: `${formatExactDecimal(safeV, 3)}의 100배는 [   ]입니다.`,
+            a: formatExactDecimal(safeV * 100, 3),
+          };
+        }
+        const base = randInt(12, 96);
+        const safeBase = base % 10 === 0 ? base + 4 : base;
+        return {
+          q: `${formatExactDecimal(base === safeBase ? base : safeBase, 2)}의 100배는 [   ]입니다.`,
+          a: formatExactDecimal(safeBase * 100, 2),
+        };
+      }
+      if (mode === 'd10') {
+        const useTwoPlace = Math.random() < 0.4;
+        if (useTwoPlace) {
+          const base = randInt(12, 89);
+          const safeBase = base % 10 === 0 ? base + 6 : base;
+          return {
+            q: `${formatExactDecimal(safeBase, 2)}의 1/10은 [   ]입니다.`,
+            a: formatExactDecimal(safeBase, 3),
+          };
+        }
+        const base = randInt(12, 96);
+        const safeBase = base % 10 === 0 ? base + 5 : base;
+        return {
+          q: `${formatExactDecimal(safeBase, 1)}의 1/10은 [   ]입니다.`,
+          a: formatExactDecimal(safeBase, 2),
+        };
+      }
+      // d100
+      const base = randInt(12, 89);
+      const safeBase = base % 10 === 0 ? base + 7 : base;
+      const fromDecimal = Math.random() < 0.55;
+      const src = fromDecimal ? formatExactDecimal(safeBase, 1) : `${safeBase}`;
+      const ans = fromDecimal
+        ? formatExactDecimal(safeBase, 3)
+        : formatExactDecimal(safeBase, 2);
+      return {
+        q: `${src}의 1/100은 [   ]입니다.`,
+        a: ans,
+      };
+    };
+
+    const shiftModes = shuffle<'x10' | 'x100' | 'd10' | 'd100'>([
+      'x10',
+      'x100',
+      'd10',
+      'd100',
+      pick(['x10', 'x100']),
+      pick(['d10', 'd100']),
+    ]);
+
+    let col1Cursor = 0;
+    let shiftCursor = 0;
+
+    return Array.from({ length: 9 }, (_, idx) => {
+      const no = idx + 1;
+      const isCol1 = no % 3 === 1; // 1, 4, 7번 (1열)
+      if (isCol1) {
+        const cIdx = col1Cursor as 0 | 1 | 2;
+        col1Cursor++;
+        const item = generateUniqueCustomDecimal(usedKeys, () => buildPlaceValueColItem(cIdx));
+        return makeDecimalProblem(no, 5, '종합', '소수 자릿값 구성', 'rose', item);
+      }
+      const mode = shiftModes[shiftCursor++];
+      const item = generateUniqueCustomDecimal(usedKeys, () => buildDecimalShiftItem(mode));
+      return makeDecimalProblem(no, 5, '종합', '소수점 이동 계산', 'rose', item);
+    });
+  }
+
+  // 3단원 총괄 (1번 예시=최고난도 9단계, 2~8번 핵심유형, 9번 학생 재풀이)
+  const sequence: number[] = [9, ...shuffle([2, 3, 4, 5, 6, 7, 8]), 9];
 
   const verticalSteps = new Set([5, 6, 8, 9]);
   return sequence.map((stepNum, idx) => {

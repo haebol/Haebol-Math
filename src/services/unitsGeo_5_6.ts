@@ -213,12 +213,13 @@ function make525Target(stepNo: number, count: number, stage: ProblemStage, stage
         const ans = (w + d + h) * 4;
         return makeQuiz(idx + 1, stage, stageName, '직육면체 모서리 합', '직육면체의 모든 모서리의 길이의 합은 몇 cm일까요?', `${ans} cm`, {
           acceptedAnswers: [`${ans}`, `${ans}cm`, `${ans} cm`],
-          mathVisual: { kind: 'solid-3d', shape: 'box', labels: { w: `${w} cm`, d: `${d} cm`, h: `${h} cm` } },
+          mathVisual: { kind: 'solid-3d', shape: 'box', enlarged: true, labels: { w: `${w} cm`, d: `${d} cm`, h: `${h} cm` } },
         });
       }
       const s = randInt(4, 11);
-      return makeQuiz(idx + 1, stage, stageName, '정육면체 모서리 합', `한 모서리가 ${s} cm인 정육면체의 모든 모서리의 길이의 합은 [  ] cm입니다.`, `${s * 12}`, {
-        mathVisual: { kind: 'solid-3d', shape: 'cube', labels: { w: `${s} cm` } },
+      return makeQuiz(idx + 1, stage, stageName, '정육면체 모서리 합', '정육면체의 모든 모서리의 길이의 합은 몇 cm일까요?', `${s * 12} cm`, {
+        acceptedAnswers: [`${s * 12}`, `${s * 12}cm`, `${s * 12} cm`],
+        mathVisual: { kind: 'solid-3d', shape: 'cube', enlarged: true, labels: { w: `${s} cm` } },
       });
     }
     if (stepNo === 3) {
@@ -269,18 +270,20 @@ export function generateUnit_5_2_5_Problems(stepId: string): Problem[] {
         const ans = (w + d + h) * 4;
         return makeQuiz(idx + 1, 5, '단원종합', '직육면체 모서리 합', '직육면체의 모든 모서리의 길이의 합은 몇 cm일까요?', `${ans} cm`, {
           acceptedAnswers: [`${ans}`, `${ans}cm`, `${ans} cm`],
-          mathVisual: { kind: 'solid-3d', shape: 'box', labels: { w: `${w} cm`, d: `${d} cm`, h: `${h} cm` } },
+          mathVisual: { kind: 'solid-3d', shape: 'box', enlarged: true, labels: { w: `${w} cm`, d: `${d} cm`, h: `${h} cm` } },
         });
       }
       if (idx < 7) {
         const s = randInt(4, 13);
         if (idx === 6) {
-          return makeQuiz(idx + 1, 5, '단원종합', '정육면체 한 모서리', `모든 모서리의 길이의 합이 ${s * 12} cm인 정육면체의 한 모서리의 길이는 [  ] cm입니다.`, `${s}`, {
-            mathVisual: { kind: 'solid-3d', shape: 'cube', labels: { w: '□ cm' } },
+          return makeQuiz(idx + 1, 5, '단원종합', '정육면체 한 모서리', `모든 모서리의 합이 ${s * 12} cm인 정육면체의 한 모서리는 몇 cm일까요?`, `${s} cm`, {
+            acceptedAnswers: [`${s}`, `${s}cm`, `${s} cm`],
+            mathVisual: { kind: 'solid-3d', shape: 'cube', enlarged: true, labels: { w: '? cm' } },
           });
         }
-        return makeQuiz(idx + 1, 5, '단원종합', '정육면체 모서리 합', `한 모서리가 ${s} cm인 정육면체의 모든 모서리의 길이의 합은 [  ] cm입니다.`, `${s * 12}`, {
-          mathVisual: { kind: 'solid-3d', shape: 'cube', labels: { w: `${s} cm` } },
+        return makeQuiz(idx + 1, 5, '단원종합', '정육면체 모서리 합', '정육면체의 모든 모서리의 길이의 합은 몇 cm일까요?', `${s * 12} cm`, {
+          acceptedAnswers: [`${s * 12}`, `${s * 12}cm`, `${s * 12} cm`],
+          mathVisual: { kind: 'solid-3d', shape: 'cube', enlarged: true, labels: { w: `${s} cm` } },
         });
       }
       const w = randInt(5, 11);
@@ -292,9 +295,12 @@ export function generateUnit_5_2_5_Problems(stepId: string): Problem[] {
         5,
         '단원종합',
         '직육면체 높이 역산',
-        `모든 모서리의 길이의 합이 ${total} cm이고, 가로가 ${w} cm, 세로가 ${d} cm인 직육면체의 높이는 [  ] cm입니다.`,
-        `${h}`,
-        { mathVisual: { kind: 'solid-3d', shape: 'box', labels: { w: `${w} cm`, d: `${d} cm`, h: '□ cm' } } }
+        `모든 모서리의 합이 ${total} cm인 직육면체의 높이는 몇 cm일까요?`,
+        `${h} cm`,
+        {
+          acceptedAnswers: [`${h}`, `${h}cm`, `${h} cm`],
+          mathVisual: { kind: 'solid-3d', shape: 'box', enlarged: true, labels: { w: `${w} cm`, d: `${d} cm`, h: '? cm' } },
+        }
       );
     });
     return reindexProblems(items);
@@ -565,12 +571,13 @@ function make623Target(stepNo: number, count: number, stage: ProblemStage, stage
 export function generateUnit_6_2_3_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
   if (stepNo >= 6) {
+    // 1~2열(1,2,4,5,7,8번): 위에서 본 모양 합계 / 3열(3,6,9번): 앞에서 본 모양
+    const topItems = make623Target(1, 6, 5, '단원종합');
+    const frontItems = make623Target(2, 3, 5, '단원종합');
     return reindexProblems([
-      ...make623Target(1, 2, 5, '단원종합'),
-      ...make623Target(2, 2, 5, '단원종합'),
-      ...make623Target(3, 2, 5, '단원종합'),
-      ...make623Target(4, 2, 5, '단원종합'),
-      ...make623Target(5, 1, 5, '단원종합'),
+      topItems[0], topItems[3], frontItems[0],
+      topItems[1], topItems[4], frontItems[1],
+      topItems[2], topItems[5], frontItems[2],
     ]);
   }
   const prereq = generateUniqueItems(4, idx => {
@@ -598,8 +605,8 @@ export const UNIT_6_2_6_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 5, title: '⑤ 회전체와 원기둥·원뿔·구 비교', shortLabel: '회전체와 비교', example: '직사각형 회전→원기둥, 직각삼각형→원뿔, 반원→구' },
     { id: 6, title: '⑥ [종합] 원기둥의 구성요소와 전개도', shortLabel: '[종합] 원기둥·전개도', example: '원기둥 밑면·옆면·높이 · 전개도 가로와 옆면 넓이' },
     { id: 7, title: '⑦ [종합] 원뿔 · 구 · 회전체 비교', shortLabel: '[종합] 원뿔·구·회전체', example: '원뿔 모선·높이 · 구의 반지름·지름 · 회전체 비교' },
-    { id: 9, title: '⑧ [종합] 원기둥 전개도 옆면 가로(원주)·세로·둘레 계산', shortLabel: '[종합] 원기둥 전개도 계산', example: '옆면 가로(원주)·넓이·직사각형 둘레 연산 집중' },
-    { id: 8, title: '⑨ [종합] 6단원 원기둥, 원뿔, 구 전체', shortLabel: '[종합] 원기둥·원뿔·구 전체', example: '원기둥 · 전개도 · 원뿔 · 구 · 회전체 총정리' },
+    { id: 9, title: '⑧ [종합] 원기둥 전개도 계산', shortLabel: '[종합] 원기둥 전개도 계산', example: '옆면 가로 구하기(1열) + 옆면 넓이 구하기(2~3열)' },
+    { id: 8, title: '⑨ [종합] 6단원 원기둥, 원뿔, 구 전체', shortLabel: '[종합] 원기둥·원뿔·구 전체', example: '원기둥 전개도 옆면 가로(1열) + 옆면 넓이(2~3열)' },
   ],
   '원주와 지름의 관계(6-2 5단원), 원의 반지름·지름, 직전 차시 누적 복습'
 );
@@ -635,11 +642,17 @@ function make626Target(stepNo: number, count: number, stage: ProblemStage, stage
             stage,
             stageName,
             '원기둥 전개도 옆면 가로',
-            `밑면의 반지름이 ${r} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면 직사각형의 가로 길이는 몇 cm일까요? (원주율: 3)`,
+            `전개도 옆면의 가로 길이는? (원주율: 3)`,
             `${width} cm`,
             {
+              displayStr: `반지름 ${r} cm, 높이 ${h} cm 원기둥 옆면 가로`,
               acceptedAnswers: [`${width}`, `${width}cm`, `${width} cm`],
-              mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } },
+              mathVisual: {
+                kind: 'solid-3d',
+                shape: 'cylinder',
+                enlarged: true,
+                labels: { r: `${r} cm`, h: `${h} cm` },
+              },
             }
           )
         : makeQuiz(
@@ -647,9 +660,18 @@ function make626Target(stepNo: number, count: number, stage: ProblemStage, stage
             stage,
             stageName,
             '원기둥 전개도 옆면 넓이',
-            `밑면의 지름이 ${r * 2} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면의 넓이는 몇 cm²일까요? (원주율: 3)`,
-            `${width * h}`,
-            { acceptedAnswers: [`${width * h}`, `${width * h}cm²`, `${width * h} cm²`] }
+            `전개도 옆면의 넓이는? (원주율: 3)`,
+            `${width * h} cm²`,
+            {
+              displayStr: `지름 ${r * 2} cm, 높이 ${h} cm 원기둥 옆면 넓이`,
+              acceptedAnswers: [`${width * h}`, `${width * h}cm²`, `${width * h} cm²`],
+              mathVisual: {
+                kind: 'solid-3d',
+                shape: 'cylinder',
+                enlarged: true,
+                labels: { dia: `${r * 2} cm`, h: `${h} cm` },
+              },
+            }
           );
     }
     if (stepNo === 3) {
@@ -696,66 +718,99 @@ function make626Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_6_2_6_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  const arrangeCols = (c1: Problem[], c2: Problem[], c3: Problem[]) =>
+    reindexProblems([c1[0], c2[0], c3[0], c1[1], c2[1], c3[1], c1[2], c2[2], c3[2]]);
+
+  // ⑥ [종합] 원기둥의 구성요소(1열) + 원기둥의 전개도(2~3열)
   if (stepNo === 6) {
-    return reindexProblems([
-      ...make626Target(1, 4, 5, '종합평가'),
-      ...make626Target(2, 5, 5, '종합평가'),
-    ]);
+    const compItems = make626Target(1, 3, 5, '종합평가');
+    const netItems = make626Target(2, 6, 5, '종합평가');
+    return arrangeCols(compItems, netItems.slice(0, 3), netItems.slice(3, 6));
   }
+  // ⑦ [종합] 원뿔·구 구성요소(1~2열) + 회전체 비교(3열)
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make626Target(3, 3, 5, '종합평가'),
-      ...make626Target(4, 3, 5, '종합평가'),
-      ...make626Target(5, 3, 5, '종합평가'),
-    ]);
+    return arrangeCols(
+      make626Target(3, 3, 5, '종합평가'),
+      make626Target(4, 3, 5, '종합평가'),
+      make626Target(5, 3, 5, '종합평가')
+    );
   }
-  if (stepNo === 9) {
-    const items = generateUniqueItems(9, idx => {
-      const r = randInt(2, 8);
-      const h = randInt(5, 14);
-      const width = r * 2 * 3;
-      if (idx < 3) {
-        return makeQuiz(
-          idx + 1,
-          5,
-          '단원종합',
-          '전개도 옆면 가로(원주)',
-          `밑면의 반지름이 ${r} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면의 가로 길이는 [  ] cm입니다. (원주율: 3)`,
-          `${width}`,
-          { mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } } }
+  // ⑧·⑨ [종합] 원기둥 전개도 계산 (2유형 압축):
+  // - 1열(1·4·7번): 전개도 옆면의 가로 길이 구하기(cm)
+  // - 2·3열(2·3·5·6·8·9번): 전개도 옆면의 넓이 구하기(cm²)
+  // - 9문항 전체에 확대 원기둥 SVG + 반지름(또는 지름)·높이 라벨 필수 배치
+  if (stepNo === 9 || stepNo >= 8) {
+    const usedPairs = new Set<string>();
+    const pairs: Problem[] = [];
+    for (let idx = 0; idx < 9; idx++) {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      let r = randInt(2, 8);
+      let h = randInt(4, 12);
+      for (let attempt = 0; attempt < 40; attempt++) {
+        r = randInt(2, 8);
+        h = randInt(4, 12);
+        const key = `${r}-${h}`;
+        if (!usedPairs.has(key)) {
+          usedPairs.add(key);
+          break;
+        }
+      }
+      const d = r * 2;
+      const width = d * 3;
+      // 1번(예시풀이)은 반지름으로 고정하고, 나머지는 반지름/지름을 균형 있게 배치
+      const useDia = idx === 0 ? false : (row + col) % 2 === 1;
+      const labels = useDia
+        ? { dia: `${d} cm`, h: `${h} cm` }
+        : { r: `${r} cm`, h: `${h} cm` };
+      const dimDesc = useDia ? `지름 ${d} cm` : `반지름 ${r} cm`;
+
+      if (col === 0) {
+        pairs.push(
+          makeQuiz(
+            idx + 1,
+            5,
+            '단원종합',
+            '전개도 옆면 가로(원주)',
+            '전개도 옆면의 가로 길이는? (원주율: 3)',
+            `${width} cm`,
+            {
+              displayStr: `${dimDesc}, 높이 ${h} cm 원기둥 옆면 가로`,
+              acceptedAnswers: [`${width}`, `${width}cm`, `${width} cm`],
+              mathVisual: {
+                kind: 'solid-3d',
+                shape: 'cylinder',
+                enlarged: true,
+                labels,
+              },
+            }
+          )
+        );
+      } else {
+        const area = width * h;
+        pairs.push(
+          makeQuiz(
+            idx + 1,
+            5,
+            '단원종합',
+            '전개도 옆면 넓이',
+            '전개도 옆면의 넓이는? (원주율: 3)',
+            `${area} cm²`,
+            {
+              displayStr: `${dimDesc}, 높이 ${h} cm 원기둥 옆면 넓이`,
+              acceptedAnswers: [`${area}`, `${area}cm²`, `${area} cm²`],
+              mathVisual: {
+                kind: 'solid-3d',
+                shape: 'cylinder',
+                enlarged: true,
+                labels,
+              },
+            }
+          )
         );
       }
-      if (idx < 6) {
-        return makeQuiz(
-          idx + 1,
-          5,
-          '단원종합',
-          '전개도 옆면 둘레',
-          `밑면의 반지름이 ${r} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면 직사각형의 둘레는 [  ] cm입니다. (원주율: 3)`,
-          `${(width + h) * 2}`,
-          { mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } } }
-        );
-      }
-      return makeQuiz(
-        idx + 1,
-        5,
-        '단원종합',
-        '전개도 옆면 넓이',
-        `밑면의 지름이 ${r * 2} cm, 높이가 ${h} cm인 원기둥의 전개도에서 옆면의 넓이는 [  ] cm²입니다. (원주율: 3)`,
-        `${width * h}`,
-        { mathVisual: { kind: 'solid-3d', shape: 'cylinder', labels: { r: `${r} cm`, h: `${h} cm` } } }
-      );
-    });
-    return reindexProblems(items);
-  }
-  if (stepNo >= 8) {
-    return reindexProblems([
-      ...make626Target(1, 2, 5, '단원종합'),
-      ...make626Target(2, 2, 5, '단원종합'),
-      ...make626Target(3, 2, 5, '단원종합'),
-      ...make626Target(4, 1, 5, '단원종합'),
-      ...make626Target(5, 2, 5, '단원종합'),
-    ]);
+    }
+    return reindexProblems(pairs);
   }
   const prereq = generateUniqueItems(4, idx => {
     const r = randInt(3, 12);

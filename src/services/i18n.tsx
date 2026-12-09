@@ -538,18 +538,18 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     vacationNavAria: '방학연산 학기·표지 및 쪽 이동',
     prevPageLabel: '이전 쪽',
     nextPageLabel: '다음 쪽',
-    vacationCoverDefaultTitle: '해볼, 방학 연산',
+    vacationCoverDefaultTitle: '해볼 방학 연산',
     vacationCoverEyebrow: '해볼수학 | 잊을 틈 없는 누적연산',
     vacationCoverGradeOnly: g => `${g}학년`,
     vacationCoverSchoolSuffix: '초등학교',
     vacationCoverGradeSuffix: '학년',
     vacationCoverNameLabel: '이름',
-    vacationCoverPageLabel: '표지 · 해볼, 방학 연산',
+    vacationCoverPageLabel: '표지 · 해볼 방학 연산',
     vacationCoverPageMeta: '표지',
     vacationAnswerPageLabel: n => `1장 압축 정답지 (전 ${n}장)`,
     vacationAnswerPageMeta: '정답지',
     vacationHeaderTitle: (gt, unitShort, stepTitle) =>
-      `${gt} 연산 총복습 | ${unitShort} · ${stepTitle}`,
+      `[${gt}] 해볼 방학 연산 | ${unitShort} : ${stepTitle}`,
     vacationDateLine: '날짜 (      월      일)',
     vacationPageNumLabel: n => `${n}쪽`,
 
@@ -578,7 +578,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
 
     worksheetBrandCumulative: '해볼수학 누적연산',
     worksheetBrandDrill: '해볼수학 반복연산',
-    worksheetBrandVacation: '해볼수학 방학 총복습',
+    worksheetBrandVacation: '해볼 방학 연산',
     worksheetAnswerKeyTag: '(정답지)',
     worksheetNameLabel: '이름',
     worksheetDateLabel: '날짜',
@@ -860,7 +860,7 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     vacationNavAria: 'Chọn lớp, mẫu bìa và chuyển trang ôn tập',
     prevPageLabel: 'Trang trước',
     nextPageLabel: 'Trang sau',
-    vacationCoverDefaultTitle: 'Haebol, Toán Nghỉ Hè·Đông',
+    vacationCoverDefaultTitle: 'Haebol Toán Nghỉ Hè·Đông',
     vacationCoverEyebrow: 'Haebol Math | Toán tích lũy, không kịp quên',
     vacationCoverGradeOnly: g => `Lớp ${g}`,
     vacationCoverSchoolSuffix: 'Tiểu học',
@@ -1021,13 +1021,13 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     vacationNavAria: 'ছুটির বই শ্রেণি, কভার ও পাতা নেভিগেশন',
     prevPageLabel: 'আগের পাতা',
     nextPageLabel: 'পরের পাতা',
-    vacationCoverDefaultTitle: 'হ্যাবল, ছুটির গণিত',
+    vacationCoverDefaultTitle: 'হ্যাবল ছুটির গণিত',
     vacationCoverEyebrow: 'হ্যাবল গণিত | ভুলে যাওয়ার আগেই ক্রমান্বয় গণিত',
     vacationCoverGradeOnly: g => `শ্রেণি ${toBnNum(g)}`,
     vacationCoverSchoolSuffix: 'প্রাথমিক বিদ্যালয়',
     vacationCoverGradeSuffix: 'শ্রেণি',
     vacationCoverNameLabel: 'নাম',
-    vacationCoverPageLabel: 'কভার · হ্যাবল, ছুটির গণিত',
+    vacationCoverPageLabel: 'কভার · হ্যাবল ছুটির গণিত',
     vacationCoverPageMeta: 'কভার',
     vacationAnswerPageLabel: n => `১-পাতার উত্তরপত্র (মোট ${toBnNum(n)} পাতা)`,
     vacationAnswerPageMeta: 'উত্তরপত্র',
@@ -1202,7 +1202,7 @@ export function getLocalizedUnitShortName(
 }
 
 /**
- * Localized step titles for English (en), Vietnamese (vi), and Bengali (bn) across all 71 units (709 steps).
+ * Localized step titles for English (en), Vietnamese (vi), and Bengali (bn) across all 71 units.
  * Split by grade band in src/services/i18n/steps_*.ts.
  */
 const STEP_TITLE_EN_MAP: Record<string, string> = {

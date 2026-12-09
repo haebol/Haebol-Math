@@ -55,8 +55,10 @@ export interface Problem {
   choiceItems?: string[]; // 보기 목록 (예: 가분수/대분수 모두 찾기 보기)
   answerTemplate?: {
     prefix?: string;
-    slots: { unit: string; answer: string }[];
+    slots: { prefix?: string; unit: string; answer: string }[];
   };
+  largeInlineBlank?: boolean; // 저학년 필기용 문장 속 빈칸 가로·세로 1.5배 확대
+  wideAnswerBox?: boolean; // 한글 쓰기 등 긴 텍스트 답안용 가로 확장 답안 칸
 }
 
 export type MathVisualSpec =
@@ -144,6 +146,10 @@ export type MathVisualSpec =
       hour: number;
       minute: number;
       second?: number;
+      blankHands?: boolean;
+      enlarged?: boolean;
+      /** Enlarged clock inside a 3x3 cell while preserving all 60 1-minute tick marks */
+      enlargedInCell?: boolean;
     }
   | {
       kind: 'clock-pair';
@@ -260,6 +266,7 @@ export type MathVisualSpec =
         slant?: string;
       };
       caption?: string;
+      enlarged?: boolean;
     }
   | {
       kind: 'shape-2d-set';
@@ -293,9 +300,11 @@ export type MathVisualSpec =
       }>;
       /** Triangle / Quad props */
       triType?: 'isosceles' | 'equilateral' | 'right' | 'obtuse' | 'acute';
+      triWide?: boolean;
       quadType?: 'perpendicular' | 'parallel' | 'trapezoid' | 'parallelogram' | 'rhombus';
       sideLabels?: string[];
       angleLabels?: string[];
+      quadCenterLabel?: string;
       /** Grid transform (4x4 L-shape) */
       transformOp?: 'slide-right' | 'flip-h' | 'flip-v' | 'rotate-90-cw' | 'rotate-180';
       /** Symmetry (line or point) */
@@ -303,9 +312,12 @@ export type MathVisualSpec =
       symShape?: 'flag' | 'rect' | 'isosceles' | 'parallelogram' | 'hex';
       symLabels?: { left?: string; right?: string; top?: string; bottom?: string };
       /** Regular polygon */
-      polySides?: 3 | 4 | 5 | 6 | 8;
+      polySides?: 3 | 4 | 5 | 6 | 7 | 8;
       polySideLabel?: string;
+      polyCenterLabel?: string;
+      showEqualTicks?: boolean;
       showDiagonals?: boolean;
+      showDiagonalsFromOneVertex?: boolean;
     }
   | {
       kind: 'chart-mini';
@@ -333,6 +345,11 @@ export type MathVisualSpec =
       hundreds?: number;
       tens: number;
       ones: number;
+    }
+  | {
+      kind: 'vertical-skip-count';
+      values: [number, number, number];
+      blankIndex: 1 | 2;
     };
 
 export interface NumberLineSpec {

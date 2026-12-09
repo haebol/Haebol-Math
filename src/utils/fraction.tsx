@@ -60,7 +60,8 @@ export function renderMixedFractionReact(
  */
 export function renderTextWithFractions(
   text: string | number | undefined | null,
-  compareAnswer?: string
+  compareAnswer?: string,
+  options?: { plainCircle?: boolean }
 ): React.ReactNode {
   if (text === null || text === undefined) return '';
   let str = String(text);
@@ -82,6 +83,9 @@ export function renderTextWithFractions(
     if (!part) return null;
 
     if (part === '○' || /^\[\s*○\s*\]$/.test(part)) {
+      if (options?.plainCircle) {
+        return part;
+      }
       return renderCompareCircle(`circle-${index}`, compareAnswer);
     }
 

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { GRADE_TERM_TABS, getUnitsForGrade, QuickUnitConfig } from '../services/unitCatalog';
 import { CustomSelectDropdown } from './CustomSelectDropdown';
+import { formatCircledStepTitle } from '../utils/stepLabel';
 import {
   getUnitConceptSheet,
   getG2DrillSplitConceptSheet,
@@ -45,6 +46,10 @@ import {
   resolveVacationBundleItems,
 } from '../services/vacationBundle';
 import { isPublicVacationGradeOpen } from '../services/adminConfig';
+import {
+  convertBlogTextToNaverHtml,
+  copyBlogWithRichFormat,
+} from '../utils/blogClipboard';
 import {
   BLOG_THUMBNAIL_THEMES,
   BlogThumbnailCard,
@@ -473,17 +478,22 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
 
   const handleCopy = async (
     text: string,
-    field: 'all' | 'title' | 'body' | 'tags' | 'deeplink'
+    field: 'all' | 'title' | 'body' | 'tags' | 'deeplink',
+    richHtml?: string
   ) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
+    if (richHtml) {
+      await copyBlogWithRichFormat(text, richHtml);
+    } else {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
     }
     setCopiedField(field);
     setTimeout(() => setCopiedField(null), 2000);
@@ -775,13 +785,13 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
                     menuClassName="min-w-[230px]"
                     align="right"
                     options={[
-                      { value: 'unit', label: '단원 전체 (1차시)' },
+                      { value: 'unit', label: '단원 전체 (①)' },
                       ...(activeConceptSheet
                         ? [{ value: 'concept', label: '개념 1장 바로가기' }]
                         : []),
                       ...activeUnit.steps.map((s, idx) => ({
                         value: String(idx + 1),
-                        label: `${idx + 1}차시 · ${s.shortLabel || s.title}`,
+                        label: formatCircledStepTitle(s.shortLabel || s.title, idx),
                       })),
                     ]}
                   />
@@ -1154,7 +1164,11 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
                 onClick={() =>
                   handleCopy(
                     `${currentTitle.trim()}\n\n${currentBody.trim()}\n\n${currentHashtags.trim()}`,
-                    'all'
+                    'all',
+                    convertBlogTextToNaverHtml(currentBody, {
+                      title: currentTitle,
+                      hashtags: currentHashtags,
+                    })
                   )
                 }
                 className={`h-8.5 px-3 rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
@@ -1168,7 +1182,7 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
-                <span>{copiedField === 'all' ? '전체 복사됨' : '제목·본문·태그 한 번에 복사'}</span>
+                <span>{copiedField === 'all' ? '서식 포함 복사됨' : '제목·본문·태그 서식 복사'}</span>
               </button>
             </div>
           </div>
@@ -1213,7 +1227,13 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
               </label>
               <button
                 type="button"
-                onClick={() => handleCopy(currentBody, 'body')}
+                onClick={() =>
+                  handleCopy(
+                    currentBody,
+                    'body',
+                    convertBlogTextToNaverHtml(currentBody)
+                  )
+                }
                 className={`h-8 px-3 rounded-[4px] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
                   copiedField === 'body'
                     ? 'bg-emerald-600 text-white'
@@ -1225,7 +1245,7 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
-                <span>{copiedField === 'body' ? '복사됨' : '본문 전체 복사'}</span>
+                <span>{copiedField === 'body' ? '서식 복사됨' : '본문 서식 복사'}</span>
               </button>
             </div>
             <textarea

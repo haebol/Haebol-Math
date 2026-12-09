@@ -12,7 +12,7 @@ export type BlogThumbnailVariant =
   | 'unit_drill'
   | 'vacation'
   | 'summary';
-export type BlogThumbnailThemeId = 'sky' | 'butter' | 'mint' | 'peach';
+export type BlogThumbnailThemeId = 'sky' | 'butter' | 'mint' | 'peach' | 'navy';
 
 export interface BlogThumbnailTheme {
   id: BlogThumbnailThemeId;
@@ -20,7 +20,12 @@ export interface BlogThumbnailTheme {
   bg: string;
   ink: string;
   subInk: string;
+  dripFill?: string;
   dripHighlight: string;
+  headerEyebrow?: string;
+  stickerStroke?: string;
+  cardBorder?: string;
+  footerBg?: string;
   heart: string;
   badgeBg: string;
   divider: string;
@@ -70,6 +75,22 @@ export const BLOG_THUMBNAIL_THEMES: Record<BlogThumbnailThemeId, BlogThumbnailTh
     heart: '#E85449',
     badgeBg: '#FAD87B',
     divider: '#EED5CA',
+  },
+  navy: {
+    id: 'navy',
+    label: '해볼 네이비',
+    bg: '#132B4F',
+    ink: '#132B4F',
+    subInk: '#3E5E8A',
+    dripFill: '#24467A',
+    dripHighlight: '#78ABE6',
+    headerEyebrow: '#D4E4F7',
+    stickerStroke: '#09182E',
+    cardBorder: '#A9C5E8',
+    footerBg: '#0B1D38',
+    heart: '#F26B6B',
+    badgeBg: '#FFE082',
+    divider: '#D0E0F4',
   },
 };
 
@@ -293,7 +314,7 @@ export async function exportBlogThumbnailToPng(
     ctx.bezierCurveTo(186, 75, 192, 64, 196, 58);
     ctx.lineTo(196, 0);
     ctx.closePath();
-    ctx.fillStyle = theme.ink;
+    ctx.fillStyle = theme.dripFill || theme.ink;
     ctx.fill();
 
     ctx.strokeStyle = theme.dripHighlight;
@@ -316,7 +337,7 @@ export async function exportBlogThumbnailToPng(
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = theme.ink;
+    ctx.fillStyle = theme.headerEyebrow || theme.ink;
     ctx.font = `800 17px ${fontFamily}`;
     ctx.fillText('해볼 클래스', cardX + 2, 46);
 
@@ -324,7 +345,7 @@ export async function exportBlogThumbnailToPng(
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
     ctx.lineWidth = 6.5;
-    ctx.strokeStyle = theme.ink;
+    ctx.strokeStyle = theme.stickerStroke || theme.ink;
     ctx.strokeText(copy.topStickerTitle, cardX + 1, 84);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillText(copy.topStickerTitle, cardX + 1, 84);
@@ -351,7 +372,7 @@ export async function exportBlogThumbnailToPng(
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.ink;
+    ctx.strokeStyle = theme.cardBorder || theme.ink;
     ctx.stroke();
 
     const centerX = W / 2;
@@ -435,7 +456,7 @@ export async function exportBlogThumbnailToPng(
     const footerY = H - footerH;
     const footerMidY = footerY + footerH / 2;
 
-    ctx.fillStyle = theme.ink;
+    ctx.fillStyle = theme.footerBg || theme.ink;
     ctx.fillRect(0, footerY, W, footerH);
 
     // Measure pill & guide text to center the entire group cleanly
@@ -529,7 +550,7 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
       >
         <path
           d="M 18 0 C 20 18, 38 22, 58 18 C 76 14, 92 12, 104 20 C 114 27, 110 52, 124 54 C 138 56, 136 32, 148 30 C 160 28, 152 72, 174 74 C 186 75, 192 64, 196 58 L 196 0 Z"
-          fill={theme.ink}
+          fill={theme.dripFill || theme.ink}
         />
         <path
           d="M 122 36 C 122 44, 126 47, 128 45 M 168 48 C 168 58, 173 64, 177 62"
@@ -583,7 +604,7 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
               style={{
                 fontSize: 17,
                 fontWeight: 800,
-                color: theme.ink,
+                color: theme.headerEyebrow || theme.ink,
                 letterSpacing: '-0.02em',
                 paddingLeft: 2,
               }}
@@ -597,7 +618,7 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
                 color: '#FFFFFF',
                 letterSpacing: '-0.03em',
                 lineHeight: 1.15,
-                textShadow: buildOutlineShadow(theme.ink, 2.5),
+                textShadow: buildOutlineShadow(theme.stickerStroke || theme.ink, 2.5),
               }}
             >
               {copy.topStickerTitle}
@@ -638,7 +659,7 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
             width: 392,
             height: 330,
             backgroundColor: '#FFFFFF',
-            border: `3px solid ${theme.ink}`,
+            border: `3px solid ${theme.cardBorder || theme.ink}`,
             borderRadius: 20,
             boxSizing: 'border-box',
             padding: '26px 26px',
@@ -852,7 +873,7 @@ export const BlogThumbnailCard: React.FC<BlogThumbnailCardProps> = props => {
       <div
         style={{
           height: 64,
-          backgroundColor: theme.ink,
+          backgroundColor: theme.footerBg || theme.ink,
           padding: '0 18px',
           display: 'flex',
           alignItems: 'center',

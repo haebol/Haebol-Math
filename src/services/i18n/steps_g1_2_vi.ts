@@ -66,8 +66,8 @@ export const STEP_TITLES_VI_G1_2: Record<string, string> = {
   unit_1_2_1_step04: 'So sánh hai số trong phạm vi 100',
   unit_1_2_1_step05: 'Số chẵn, số lẻ · Đếm cách đều',
   unit_1_2_1_special: '[Chuyên đề] Đếm cách đều & bẫy hàng chục/đơn vị',
-  unit_1_2_1_step06: '[Tổng hợp] Chục, đơn vị & thứ tự đến 100',
-  unit_1_2_1_step07: '[Tổng hợp] So sánh, chẵn/lẻ & đếm cách',
+  unit_1_2_1_step06: '[Tổng hợp] Đọc và viết số đến 100 (Chữ ↔ Số)',
+  unit_1_2_1_step07: '[Tổng hợp] Số lớn/bé hơn 1·10 & đếm cách',
   unit_1_2_1_step08: '[Tổng hợp] Toàn bộ chương Các số đến 100',
 
   // 1-2 Unit 2: Cộng và trừ (1)
@@ -110,9 +110,8 @@ export const STEP_TITLES_VI_G1_2: Record<string, string> = {
   unit_1_2_5_step04: 'Trước 1 giờ và sau 1 giờ',
   unit_1_2_5_step05: 'Thời gian biểu hằng ngày',
   unit_1_2_5_special: '[Chuyên đề] Kim giờ/kim phút & bẫy giờ rưỡi',
-  unit_1_2_5_step06: '[Tổng hợp] Đọc giờ đúng và giờ rưỡi',
-  unit_1_2_5_step07: '[Tổng hợp] Kim đồng hồ & trước/sau 1 giờ',
-  unit_1_2_5_step08: '[Tổng hợp] Toàn bộ chương Xem đồng hồ',
+  unit_1_2_5_step06: '[Tổng hợp] Đọc giờ (Giờ đúng · Giờ rưỡi)',
+  unit_1_2_5_step07: '[Tổng hợp] Vẽ kim đồng hồ',
 
   // 1-2 Unit 6: Cộng và trừ (3)
   unit_1_2_6_step01: 'Cộng qua 10 bằng cách tách số',
@@ -196,8 +195,8 @@ export const STEP_TITLES_VI_G1_2: Record<string, string> = {
   unit_2_2_1_step04: 'Đếm cách số 4 chữ số (1000·100·10)',
   unit_2_2_1_step05: 'So sánh số có 4 chữ số',
   unit_2_2_1_special: '[Chuyên đề] Số 0 ở giữa & so sánh hàng',
-  unit_2_2_1_step06: '[Tổng hợp] Cấu tạo & đọc viết số 4 chữ số',
-  unit_2_2_1_step07: '[Tổng hợp] Đếm cách & so sánh số 4 chữ số',
+  unit_2_2_1_step06: '[Tổng hợp] Đọc và viết số 4 chữ số (Chữ ↔ Số)',
+  unit_2_2_1_step07: '[Tổng hợp] Giá trị hàng & đếm cách số 4 chữ số',
   unit_2_2_1_step08: '[Tổng hợp] Toàn bộ chương Số có 4 chữ số',
 
   // 2-2 Unit 2: Bảng cửu chương
@@ -245,7 +244,7 @@ export const STEP_TITLES_VI_G1_2: Record<string, string> = {
   unit_2_2_3_step05: 'Cộng độ dài (nhớ 100 cm = 1 m)',
   unit_2_2_3_step06: 'Trừ độ dài (không nhớ & có nhớ)',
   unit_2_2_3_special: '[Chuyên đề] Bẫy số 0 (1 m 5 cm) & đổi 100 cm',
-  unit_2_2_3_step07: '[Tổng hợp] Đổi và so sánh m · cm',
+  unit_2_2_3_step07: '[Tổng hợp] Đổi đơn vị m ↔ cm',
   unit_2_2_3_step08: '[Tổng hợp] Cộng và trừ độ dài',
   unit_2_2_3_step09: '[Tổng hợp] Toàn bộ chương Đo độ dài',
 
@@ -258,9 +257,9 @@ export const STEP_TITLES_VI_G1_2: Record<string, string> = {
   unit_2_2_4_step06: 'Sáng, chiều & 24 giờ trong một ngày',
   unit_2_2_4_step07: 'Xem lịch (Ngày · Tuần · Tháng · Năm)',
   unit_2_2_4_special: '[Chuyên đề] Bẫy kim giờ :50, hệ 60 & khoảng thời gian',
-  unit_2_2_4_step08: '[Tổng hợp] Đọc đồng hồ (5 phút · 1 phút · giờ kém)',
-  unit_2_2_4_step09: '[Tổng hợp] Đổi thời gian & tính khoảng thời gian',
-  unit_2_2_4_step11: '[Tổng hợp] Ngày 24 giờ & tính ngày trên lịch',
+  unit_2_2_4_step08: '[Tổng hợp] Xem đồng hồ (từng 1 phút)',
+  unit_2_2_4_step09: '[Tổng hợp] Đổi đơn vị giờ ↔ phút',
+  unit_2_2_4_step11: '[Tổng hợp] Đổi đơn vị ngày · tuần · năm',
   unit_2_2_4_step10: '[Tổng hợp] Toàn bộ chương Thời gian',
 
   // 2-2 Unit 5: Bảng và biểu đồ

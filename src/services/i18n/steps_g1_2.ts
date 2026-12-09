@@ -66,8 +66,8 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_1_2_1_step04: 'Comparing Two Numbers up to 100',
   unit_1_2_1_step05: 'Even & Odd Numbers · Skip Counting',
   unit_1_2_1_special: '[Special] Skip Counting & Tens/Ones Place Traps',
-  unit_1_2_1_step06: '[Review] Tens, Ones & Sequence to 100',
-  unit_1_2_1_step07: '[Review] Comparing, Even/Odd & Skip Counting',
+  unit_1_2_1_step06: '[Review] Reading & Writing Numbers to 100 (Words ↔ Digits)',
+  unit_1_2_1_step07: '[Review] 1 & 10 More/Less & Skip Counting',
   unit_1_2_1_step08: '[Review] Numbers to 100 Full Unit',
 
   // 1-2 Unit 2: Addition & Subtraction (1)
@@ -110,9 +110,8 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_1_2_5_step04: '1 Hour Before & 1 Hour After',
   unit_1_2_5_step05: 'Daily Schedules & Everyday Time',
   unit_1_2_5_special: '[Special] Hour vs. Minute Hand & Half-Past Traps',
-  unit_1_2_5_step06: '[Review] Reading O’clock & Half Past',
-  unit_1_2_5_step07: '[Review] Clock Hands & 1 Hour Before/After',
-  unit_1_2_5_step08: '[Review] Telling Time Full Unit',
+  unit_1_2_5_step06: '[Review] Reading Time (O’clock & :30)',
+  unit_1_2_5_step07: '[Review] Drawing Clock Hands',
 
   // 1-2 Unit 6: Addition & Subtraction (3)
   unit_1_2_6_step01: 'Making 10 to Add (Concept)',
@@ -196,8 +195,8 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_2_2_1_step04: 'Skip Counting 4-Digit Numbers (by 1000·100·10)',
   unit_2_2_1_step05: 'Comparing 4-Digit Numbers',
   unit_2_2_1_special: '[Special] Internal Zeros & Place Value Comparison',
-  unit_2_2_1_step06: '[Review] 4-Digit Place Value & Read/Write',
-  unit_2_2_1_step07: '[Review] 4-Digit Skip Counting & Comparing',
+  unit_2_2_1_step06: '[Review] Reading & Writing 4-Digit Numbers (Words ↔ Digits)',
+  unit_2_2_1_step07: '[Review] 4-Digit Place Value & Skip Counting',
   unit_2_2_1_step08: '[Review] 4-Digit Numbers Full Unit',
 
   // 2-2 Unit 2: Times Tables (Cumulative + Drill)
@@ -245,7 +244,7 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_2_2_3_step05: 'Adding Lengths (Regroup 100 cm)',
   unit_2_2_3_step06: 'Subtracting Lengths (With & Without Borrowing)',
   unit_2_2_3_special: '[Special] Zero Traps (1 m 5 cm) & 100 cm Regrouping',
-  unit_2_2_3_step07: '[Review] Converting & Comparing m · cm',
+  unit_2_2_3_step07: '[Review] Converting m ↔ cm Units',
   unit_2_2_3_step08: '[Review] Adding & Subtracting Lengths',
   unit_2_2_3_step09: '[Review] Unit 3 Measuring Length Full Unit',
 
@@ -258,9 +257,9 @@ export const STEP_TITLES_EN_G1_2: Record<string, string> = {
   unit_2_2_4_step06: 'AM, PM & 24 Hours in a Day',
   unit_2_2_4_step07: 'Reading a Calendar (Days · Weeks · Months · Year)',
   unit_2_2_4_special: '[Special] :50 Hour-Hand Trap, Base-60 & Elapsed Time',
-  unit_2_2_4_step08: '[Review] Reading Clocks (5-Min · 1-Min · Before)',
-  unit_2_2_4_step09: '[Review] Time Conversions & Elapsed Time',
-  unit_2_2_4_step11: '[Review] 24-Hour Day & Calendar Calculations',
+  unit_2_2_4_step08: '[Review] Reading Clocks (1-Minute Intervals)',
+  unit_2_2_4_step09: '[Review] Converting Hours ↔ Minutes',
+  unit_2_2_4_step11: '[Review] Day & Calendar Conversions (Day · Week · Year)',
   unit_2_2_4_step10: '[Review] Unit 4 Time Full Unit',
 
   // 2-2 Unit 5: Tables & Graphs

@@ -103,17 +103,17 @@ export const UNIT1_4_2_DATA: Unit1_4_2_Level[] = [
     targetId: 'unit1_4_2_step11',
     title: '⑪ [종합] 분수의 뺄셈',
     shortLabel: '[종합] 분수의 뺄셈',
-    description: '진분수 뺄셈, 자연수 − 분수, 받아내림 대분수 뺄셈까지 전 유형 9문항을 종합 점검합니다.',
-    example: '분수 뺄셈 5단계 종합 (9문항)',
+    description: '진분수 뺄셈, 받아내림 없는·있는 대분수 뺄셈 등 분수끼리의 뺄셈 전 유형 9문항을 종합 점검합니다.',
+    example: '분수끼리의 뺄셈 종합 (9문항)',
     isComprehensive: true,
   },
   {
     id: 13,
     targetId: 'unit1_4_2_step13',
-    title: '⑫ [종합] 자연수 − 분수 · 대분수 받아내림 집중',
-    shortLabel: '[종합] 자연수−분수·받아내림',
-    description: '자연수에서 분수 빼기와 받아내림이 있는 대분수 뺄셈만 집중적으로 훈련하는 9문항 종합입니다.',
-    example: '3 − 1과 2/5, 4와 1/6 − 1과 5/6 집중 (9문항)',
+    title: '⑫ [종합] 자연수 − 분수',
+    shortLabel: '[종합] 자연수−분수',
+    description: '자연수에서 진분수와 대분수를 빼는 계산만 집중적으로 훈련하는 9문항 종합입니다.',
+    example: '1 − 2/5, 3 − 2/5, 4 − 1과 2/5 집중 (9문항)',
     isComprehensive: true,
   },
   {
@@ -580,21 +580,114 @@ function generateUniqueStepItem(
 }
 
 /**
- * Generates 9-problem 3x3 comprehensive worksheets (Steps 10, 11, 12).
+ * Generates 9-problem 3x3 comprehensive worksheets (Steps 10, 11, 13, 12).
  */
+function buildFractionOnlySubVariant(
+  variant:
+    | 'proper-proper'
+    | 'mixed-proper-noborrow'
+    | 'mixed-mixed-noborrow'
+    | 'mixed-proper-borrow'
+    | 'mixed-mixed-borrow'
+): { item: RawQuizItem; subtitle: string } {
+  if (variant === 'proper-proper') {
+    return { item: buildStepProblem(5, false), subtitle: '진분수 뺄셈' };
+  }
+  if (variant === 'mixed-proper-noborrow') {
+    const d = pick([4, 5, 6, 7, 8, 9, 10]);
+    const w1 = randInt(1, 5);
+    const n1 = randInt(2, d - 1);
+    const n2 = randInt(1, n1 - 1);
+    const ansN = n1 - n2;
+    return {
+      item: {
+        q: `${formatMixed4_2(w1, n1, d)} − ${n2}/${d} =`,
+        a: formatMixed4_2(w1, ansN, d),
+        accepted: makeMixedAcceptedAnswers(w1, ansN, d),
+      },
+      subtitle: '대분수 − 진분수 (내림X)',
+    };
+  }
+  if (variant === 'mixed-mixed-noborrow') {
+    return { item: buildStepProblem(6, false), subtitle: '대분수 뺄셈 (내림X)' };
+  }
+  if (variant === 'mixed-proper-borrow') {
+    const d = pick(DENOMS_STD);
+    const w1 = randInt(2, 6);
+    const n1 = randInt(1, d - 2);
+    const n2 = randInt(n1 + 1, d - 1);
+    const ansW = w1 - 1;
+    const ansN = d + n1 - n2;
+    return {
+      item: {
+        q: `${formatMixed4_2(w1, n1, d)} − ${n2}/${d} =`,
+        a: formatMixed4_2(ansW, ansN, d),
+        accepted: makeMixedAcceptedAnswers(ansW, ansN, d),
+      },
+      subtitle: '대분수 − 진분수 (내림O)',
+    };
+  }
+  // mixed-mixed-borrow
+  const d = pick(DENOMS_STD);
+  const n1 = randInt(1, d - 2);
+  const n2 = randInt(n1 + 1, d - 1);
+  const w2 = randInt(1, 4);
+  const zeroRemWhole = Math.random() < 0.25;
+  const w1 = zeroRemWhole ? w2 + 1 : randInt(w2 + 2, Math.min(7, w2 + 4));
+  const ansW = w1 - 1 - w2;
+  const ansN = d + n1 - n2;
+  const ansStr = ansW === 0 ? `${ansN}/${d}` : formatMixed4_2(ansW, ansN, d);
+  return {
+    item: {
+      q: `${formatMixed4_2(w1, n1, d)} − ${formatMixed4_2(w2, n2, d)} =`,
+      a: ansStr,
+      accepted: ansW === 0 ? [ansStr] : makeMixedAcceptedAnswers(ansW, ansN, d),
+    },
+    subtitle: '대분수 뺄셈 (내림O)',
+  };
+}
+
 function generateComprehensive(levelId: number): Problem[] {
   const usedKeys = new Set<string>();
+
+  if (levelId === 11) {
+    // [종합] 분수의 뺄셈: 자연수 − 분수 제외, 분수끼리의 뺄셈 전 유형 다양하게 구성 (1번 예시=대분수−대분수 받아내림O)
+    const variants: Array<
+      | 'proper-proper'
+      | 'mixed-proper-noborrow'
+      | 'mixed-mixed-noborrow'
+      | 'mixed-proper-borrow'
+      | 'mixed-mixed-borrow'
+    > = [
+      'mixed-mixed-borrow',
+      'proper-proper',
+      'proper-proper',
+      'mixed-proper-noborrow',
+      'mixed-mixed-noborrow',
+      'mixed-mixed-noborrow',
+      'mixed-proper-borrow',
+      'mixed-mixed-borrow',
+      'mixed-mixed-borrow',
+    ];
+    return variants.map((variant, idx) => {
+      let chosen = buildFractionOnlySubVariant(variant);
+      for (let attempt = 0; attempt < 50; attempt++) {
+        if (!usedKeys.has(chosen.item.q)) break;
+        chosen = buildFractionOnlySubVariant(variant);
+      }
+      usedKeys.add(chosen.item.q);
+      return makeTextProblem(idx + 1, 5, '종합', chosen.subtitle, 'rose', chosen.item);
+    });
+  }
+
   let sequence: number[];
 
   if (levelId === 10) {
     // 분수의 덧셈 종합 (1~4단계, 1번 예시=최고난도 4단계, 8~9번 학생 재풀이)
     sequence = [4, 1, 1, 2, 2, 3, 3, 4, 4];
-  } else if (levelId === 11) {
-    // 분수의 뺄셈 종합 (5~9단계, 1번 예시=최고난도 9단계, 9번 학생 재풀이)
-    sequence = [9, 5, 6, 6, 7, 7, 8, 8, 9];
   } else if (levelId === 13) {
-    // 자연수 − 분수 · 대분수 받아내림 집중 (7~9단계, 1번 예시=최고난도 9단계, 7~9번 학생 재풀이)
-    sequence = [9, 7, 7, 8, 8, 8, 9, 9, 9];
+    // [종합] 자연수 − 분수: 오직 (자연수) − (진분수) [7] & (자연수) − (대분수) [8]로만 구성 (1번 예시=자연수−대분수)
+    sequence = [8, 7, 7, 8, 7, 8, 7, 8, 8];
   } else {
     // 1단원 총괄 (1번 예시=최고난도 9단계, 2~8번 핵심유형, 9번 학생 재풀이)
     sequence = [9, ...shuffle([2, 3, 4, 5, 6, 7, 8]), 9];

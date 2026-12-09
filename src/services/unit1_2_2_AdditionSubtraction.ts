@@ -176,35 +176,61 @@ export function generateUnit2TargetQuestion(levelId: number, _qIndex?: number): 
   }
 }
 
-// 9~11단계: 종합 9문항 생성기 (3x3 그리드 전용, 짝수 번호 세로셈 50%, 홀수 번호 가로셈 50%)
+// 9~11단계: 종합 9문항 생성기 (3x3 그리드: 1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 동일 난이도 연습)
 export function generateUnit2Comprehensive9(levelId: number): Problem[] {
   const problems: Problem[] = [];
   let subPool: number[] = [];
   let stageTitle = '';
 
   if (levelId === 9) {
-    // 덧셈 종합
+    // 덧셈 종합: 1번·7번 최고 난이도 (몇십몇)+(몇십몇), 3·6·9번 가로셈
     stageTitle = '두 자리 덧셈 종합';
-    subPool = [1, 2, 3, 4, 1, 2, 3, 4, 4];
+    subPool = [4, 2, 1, 3, 4, 2, 4, 3, 4];
   } else if (levelId === 10) {
-    // 뺄셈 종합
+    // 뺄셈 종합: 1번·7번 최고 난이도 (몇십몇)-(몇십몇), 3·6·9번 가로셈
     stageTitle = '두 자리 뺄셈 종합';
-    subPool = [5, 6, 7, 8, 5, 6, 7, 8, 8];
+    subPool = [8, 6, 5, 7, 8, 6, 8, 7, 8];
   } else {
-    // 2단원 총괄 종합
+    // 2단원 총괄 종합: 1번·7번 최고 난이도 (몇십몇)-(몇십몇), 2번·8번 (몇십몇)+(몇십몇), 3·6·9번 가로셈
     stageTitle = '2단원 덧셈·뺄셈 총괄';
-    subPool = [1, 2, 3, 4, 5, 6, 7, 8, 4];
+    subPool = [8, 4, 1, 6, 2, 5, 8, 4, 7];
   }
+
+  const makeHardLevel4 = (): Unit2RawQuestion => {
+    const t1 = getRandomInt(3, 5);
+    const t2 = getRandomInt(Math.max(2, 7 - t1), 9 - t1);
+    const o1 = getRandomInt(3, 6);
+    const o2 = getRandomInt(Math.max(2, 7 - o1), 9 - o1);
+    const n1 = t1 * 10 + o1;
+    const n2 = t2 * 10 + o2;
+    return { q: `${n1} + ${n2} =`, ans: n1 + n2, num1: n1, num2: n2, type: 'addition' };
+  };
+
+  const makeHardLevel8 = (): Unit2RawQuestion => {
+    const t1 = getRandomInt(6, 9);
+    const t2 = getRandomInt(2, t1 - 2);
+    const o1 = getRandomInt(6, 9);
+    const o2 = getRandomInt(2, o1 - 1);
+    const n1 = t1 * 10 + o1;
+    const n2 = t2 * 10 + o2;
+    return { q: `${n1} − ${n2} =`, ans: n1 - n2, num1: n1, num2: n2, type: 'subtraction' };
+  };
 
   const seen = new Set<string>();
   subPool.forEach((lvl, idx) => {
     const no = idx + 1;
-    let raw = generateUnit2TargetQuestion(lvl, no + 6);
-    for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
-      raw = generateUnit2TargetQuestion(lvl, no + 6);
+    const isCol3 = no % 3 === 0;
+    const forceHard = no === 1 || no === 7 || (levelId === 11 && (no === 2 || no === 8));
+    const gen = () => {
+      if (forceHard && lvl === 4) return makeHardLevel4();
+      if (forceHard && lvl === 8) return makeHardLevel8();
+      return generateUnit2TargetQuestion(lvl, no + 6);
+    };
+    let raw = gen();
+    for (let attempt = 0; attempt < 50 && seen.has(raw.q); attempt++) {
+      raw = gen();
     }
     seen.add(raw.q);
-    const isVertical = no % 2 === 0; // 짝수 번호(2, 4, 6, 8번) 세로셈
 
     problems.push({
       id: no,
@@ -213,7 +239,7 @@ export function generateUnit2Comprehensive9(levelId: number): Problem[] {
       stageSubtitle: Unit_1_2_2_Data.levels.find(l => l.id === lvl)?.title || '2단원 종합',
       stageColor: 'amber',
       type: raw.type,
-      format: isVertical ? 'vertical' : 'horizontal',
+      format: isCol3 ? 'horizontal' : 'vertical',
       num1: raw.num1,
       num2: raw.num2,
       answer: raw.ans,

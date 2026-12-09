@@ -140,7 +140,7 @@ export const UNIT_5_2_6_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 평균을 이용해 빠진 자료 구하기', shortLabel: '빠진 자료 구하기', example: '4회 평균이 85점일 때 4회차 점수 구하기' },
     { id: 4, title: '④ 일이 일어날 가능성 말로 표현하기', shortLabel: '가능성 말로 표현', example: '불가능하다 · 반반이다 · 확실하다' },
     { id: 5, title: '⑤ 일이 일어날 가능성 수로 나타내기', shortLabel: '가능성 수로 표현', example: '불가능 0, 반반 1/2(0.5), 확실 1' },
-    { id: 6, title: '⑥ [종합] 평균 구하기와 활용', shortLabel: '[종합] 평균 구하기·활용', example: '평균 구하기 · 전체 합계 · 빠진 자료 구하기 집중 점검' },
+    { id: 6, title: '⑥ [종합] 평균 구하기', shortLabel: '[종합] 평균 구하기', example: '평균 구하기 · 전체 합계 · 빠진 자료 구하기 집중 점검' },
     { id: 7, title: '⑦ [종합] 일이 일어날 가능성', shortLabel: '[종합] 일이 일어날 가능성', example: '가능성을 말로 표현 · 0, 1/2(0.5), 1 수로 나타내기' },
     { id: 8, title: '⑧ [종합] 6단원 평균과 가능성 전체', shortLabel: '[종합] 평균과 가능성 전체', example: '평균 계산 · 빠진 자료 · 가능성 수치화 총정리' },
   ],
@@ -148,13 +148,17 @@ export const UNIT_5_2_6_STEPS: TargetAnalysis[] = buildTargetSteps(
 );
 
 function make526Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
+  const variedSubjects = shuffle(['수학', '국어', '영어', '과학', '사회', '받아쓰기']);
+  const variedCounts = shuffle([3, 4, 5, 6, 7, 8]);
+
   return generateUniqueItems(count, idx => {
     if (stepNo === 1) {
       const avg = randInt(6, 20);
       const d1 = randInt(1, 4);
       const d2 = randInt(1, 3);
       const vals = [avg - d1, avg + d2, avg + d1 - d2, avg];
-      return makeQuiz(idx + 1, stage, stageName, '평균 구하기', `네 수 ${vals.join(', ')}의 평균은 [  ]입니다.`, `${avg}`, {
+      return makeQuiz(idx + 1, stage, stageName, '평균 구하기', '다음 자료의 평균은 [  ]입니다.', `${avg}`, {
+        displayStr: `자료(${vals.join(', ')})의 평균`,
         mathVisual: {
           kind: 'pattern-table',
           headers: ['회차', '1회', '2회', '3회', '4회'],
@@ -163,15 +167,20 @@ function make526Target(stepNo: number, count: number, stage: ProblemStage, stage
       });
     }
     if (stepNo === 2) {
-      const cnt = pick([4, 5, 6]);
+      const cnt = variedCounts[idx % variedCounts.length];
+      const subject = variedSubjects[idx % variedSubjects.length];
       const avg = randInt(72, 94);
       return makeQuiz(
         idx + 1,
         stage,
         stageName,
         '평균으로 총합 구하기',
-        `학생 ${cnt}명의 수학 점수 평균이 ${avg}점일 때, ${cnt}명의 점수 합계는 [  ]점입니다.`,
-        `${cnt * avg}`
+        `학생 ${cnt}명의 ${subject} 점수 평균이 ${avg}점일 때, ${cnt}명의 점수 합계는 몇 점일까요?`,
+        `${cnt * avg}점`,
+        {
+          displayStr: `${cnt}명 ${subject} 평균 ${avg}점 → 합계`,
+          acceptedAnswers: [`${cnt * avg}`, `${cnt * avg}점`, `${cnt * avg} 점`],
+        }
       );
     }
     if (stepNo === 3) {
@@ -185,9 +194,10 @@ function make526Target(stepNo: number, count: number, stage: ProblemStage, stage
         stage,
         stageName,
         '빠진 자료 구하기',
-        `4번의 시험 평균이 ${avg}점입니다. 1~3회 점수가 ${v1}점, ${v2}점, ${v3}점일 때 4회 점수는 [  ]점입니다.`,
+        '다음 □ 안에 알맞은 수를 쓰세요.',
         `${v4}`,
         {
+          displayStr: `표 평균 ${avg} (${v1}, ${v2}, ${v3}, □)`,
           mathVisual: {
             kind: 'pattern-table',
             headers: ['회차', '1회', '2회', '3회', '4회', '평균'],
@@ -224,12 +234,19 @@ function make526Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_5_2_6_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  const arrangeCols = (c1: Problem[], c2: Problem[], c3: Problem[]) =>
+    reindexProblems([c1[0], c2[0], c3[0], c1[1], c2[1], c3[1], c1[2], c2[2], c3[2]]);
+
+  // ⑥ [종합] 평균 구하기:
+  // - 1열(1·4·7번): 표 자료의 평균 구하기
+  // - 2열(2·5·8번): 평균으로 전체 합계 구하기 (과목·인원수 다양화)
+  // - 3열(3·6·9번): 표 □ 안의 빠진 자료 구하기 (우측 하단 정답칸)
   if (stepNo === 6) {
-    return reindexProblems([
-      ...make526Target(1, 3, 5, '종합평가'),
-      ...make526Target(2, 3, 5, '종합평가'),
-      ...make526Target(3, 3, 5, '종합평가'),
-    ]);
+    return arrangeCols(
+      make526Target(1, 3, 5, '종합평가'),
+      make526Target(2, 3, 5, '종합평가'),
+      make526Target(3, 3, 5, '종합평가')
+    );
   }
   if (stepNo === 7) {
     return reindexProblems([
@@ -638,27 +655,28 @@ function make624Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_6_2_4_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  const arrangeCols = (c1: Problem[], c2: Problem[], c3: Problem[]) =>
+    reindexProblems([c1[0], c2[0], c3[0], c1[1], c2[1], c3[1], c1[2], c2[2], c3[2]]);
+
+  // ⑥ [종합] 간단한 자연수의 비(1~2열: 1열 자연수 비, 2열 소수·분수 비) + 비례식의 성질(3열)
   if (stepNo === 6) {
-    return reindexProblems([
-      ...make624Target(1, 3, 5, '종합평가'),
-      ...make624Target(2, 3, 5, '종합평가'),
-      ...make624Target(3, 3, 5, '종합평가'),
-    ]);
+    return arrangeCols(
+      make624Target(1, 3, 5, '종합평가'),
+      make624Target(2, 3, 5, '종합평가'),
+      make624Target(3, 3, 5, '종합평가')
+    );
   }
+  // ⑦ [종합] 비례식 □ 구하기(1~2열) + 비례배분(3열)
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make624Target(4, 5, 5, '종합평가'),
-      ...make624Target(5, 4, 5, '종합평가'),
-    ]);
+    const eqItems = make624Target(4, 6, 5, '종합평가');
+    const divItems = make624Target(5, 3, 5, '종합평가');
+    return arrangeCols(eqItems.slice(0, 3), eqItems.slice(3, 6), divItems);
   }
+  // ⑧ [종합] 4단원 전체: 간단한 자연수의 비(1열) + 비례식 □ 구하기(2~3열)
   if (stepNo >= 8) {
-    return reindexProblems([
-      ...make624Target(1, 1, 5, '단원종합'),
-      ...make624Target(2, 2, 5, '단원종합'),
-      ...make624Target(3, 1, 5, '단원종합'),
-      ...make624Target(4, 2, 5, '단원종합'),
-      ...make624Target(5, 3, 5, '단원종합'),
-    ]);
+    const ratioItems = make624Target(2, 3, 5, '단원종합');
+    const eqItems = make624Target(4, 6, 5, '단원종합');
+    return arrangeCols(ratioItems, eqItems.slice(0, 3), eqItems.slice(3, 6));
   }
   const prereqMul = generateUniqueItems(2, idx => {
     const a = randInt(3, 9);

@@ -438,12 +438,158 @@ export const UNIT_1_2_1_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 100까지의 수 순서와 1 큰 수·1 작은 수', shortLabel: '수의 순서', example: '99보다 1 큰 수 → 100' },
     { id: 4, title: '④ 두 수의 크기 비교하기 (100까지)', shortLabel: '크기 비교', example: '74 ○ 69, 가장 큰 수 찾기' },
     { id: 5, title: '⑤ 짝수와 홀수 · 뛰어 세기', shortLabel: '짝수·홀수·뛰어 세기', example: '2씩·5씩·10씩 뛰어 세기' },
-    { id: 6, title: '⑥ [종합] 100까지의 수 묶음과 순서', shortLabel: '[종합] 100까지의 수·순서', example: '몇십(60~90) · 99까지의 수 · 1 큰 수·1 작은 수' },
-    { id: 7, title: '⑦ [종합] 크기 비교 · 짝수·홀수 · 뛰어 세기', shortLabel: '[종합] 비교·짝홀·뛰어 세기', example: '두 수 크기 비교 · 짝수와 홀수 · 2·5·10씩 뛰어 세기' },
-    { id: 8, title: '⑧ [종합] 100까지의 수 전체', shortLabel: '[종합] 100까지의 수 전체', example: '몇십 · 묶음과 낱개 · 비교 · 짝수·홀수 총정리' },
+    { id: 6, title: '⑥ [종합] 100까지의 수 읽고 쓰기 (고유어 ↔ 숫자)', shortLabel: '[종합] 고유어 수사 ↔ 숫자', example: '예순다섯 ↔ 65, 일흔 ↔ 70, 아흔둘 ↔ 92' },
+    { id: 7, title: '⑦ [종합] 1·10 큰 수·작은 수와 뛰어 세기', shortLabel: '[종합] 경계값 · 뛰어 세기', example: '69보다 1 큰 수, 80보다 1 작은 수, 68 → [ ] → 70' },
+    { id: 8, title: '⑧ [종합] 100까지의 수 전체', shortLabel: '[종합] 100까지의 수 전체', example: '고유어 수사 ↔ 숫자 · 경계값 · 뛰어 세기 총정리' },
   ],
   '50까지의 수, 한 자리 덧셈과 뺄셈, 직전 차시 누적 복습'
 );
+
+/**
+ * 1-2 1단원 [종합] 첫째 장(step06): 고유어 수사(쉰~아흔아홉) ↔ 숫자 변환 9문항 (중복 0, 수 모형 없음)
+ */
+function build121CompPage1(stage: ProblemStage, stageName: string): Problem[] {
+  const tensOnlyPool = [50, 60, 70, 80, 90];
+  const mixedPool: number[] = [];
+  for (let n = 51; n <= 99; n++) {
+    if (n % 10 !== 0) mixedPool.push(n);
+  }
+  const pickedTens = shuffle(tensOnlyPool).slice(0, 3);
+  const pickedMixed = shuffle(mixedPool).slice(0, 6);
+  const chosenNums = shuffle([...pickedTens, ...pickedMixed]);
+
+  // 1번 문항은 두 자리 고유어(예: 예순다섯 → 65) 대표 예시로 고정 배치
+  const firstMixedIdx = chosenNums.findIndex(n => n % 10 !== 0);
+  if (firstMixedIdx > 0) {
+    [chosenNums[0], chosenNums[firstMixedIdx]] = [chosenNums[firstMixedIdx], chosenNums[0]];
+  }
+
+  return chosenNums.map((val, idx) => {
+    const word = toNativeKorean2Digit(val);
+    const toNumber = idx % 2 === 0;
+    if (toNumber) {
+      return makeQuiz(
+        idx + 1,
+        stage,
+        stageName,
+        '고유어 → 숫자',
+        `'${word}'${eulReul(word)} 숫자로 쓰면 [  ]입니다.`,
+        `${val}`,
+        { largeInlineBlank: true }
+      );
+    }
+    return makeQuiz(
+      idx + 1,
+      stage,
+      stageName,
+      '숫자 → 고유어',
+      `${val}${eulReul(val)} 우리말로 읽으면 [  ]입니다.`,
+      word,
+      { largeInlineBlank: true }
+    );
+  });
+}
+
+/**
+ * 1-2 1단원 [종합] 둘째 장(step07): 기초학력 오답률 최상위 2유형 고정 (중복 0, 수 모형 없음)
+ * - 유형 A (5문항): 십의 자리가 바뀌는 경계값의 1 큰 수 / 1 작은 수 & 10 큰 수 / 10 작은 수
+ * - 유형 B (4문항): 중간이 빈 뛰어 세기 (예: 68 → [ ] → 70, 55 → [ ] → 45)
+ */
+function build121CompPage2(stage: ProblemStage, stageName: string): Problem[] {
+  type Spec = { subtitle: string; q: string; ans: string };
+
+  const typeAPool: Spec[] = [
+    // 1 큰 수 (일의 자리가 9 -> 십의 자리 올림 경계)
+    ...[59, 69, 79, 89, 99].map(n => ({
+      subtitle: '경계값 1 큰 수',
+      q: `${n}보다 1 큰 수는 [  ]입니다.`,
+      ans: `${n + 1}`,
+    })),
+    // 1 작은 수 (일의 자리가 0 -> 십의 자리 내림 경계)
+    ...[60, 70, 80, 90, 100].map(n => ({
+      subtitle: '경계값 1 작은 수',
+      q: `${n}보다 1 작은 수는 [  ]입니다.`,
+      ans: `${n - 1}`,
+    })),
+    // 10 큰 수 (경계값 59/69/79/89, 60/70/80/90)
+    ...[59, 69, 79, 89, 60, 70, 80, 90].map(n => ({
+      subtitle: '10 큰 수',
+      q: `${n}보다 10 큰 수는 [  ]입니다.`,
+      ans: `${n + 10}`,
+    })),
+    // 10 작은 수 (경계값 60/70/80/90/100, 69/79/89)
+    ...[60, 70, 80, 90, 100, 69, 79, 89].map(n => ({
+      subtitle: '10 작은 수',
+      q: `${n}보다 10 작은 수는 [  ]입니다.`,
+      ans: `${n - 10}`,
+    })),
+  ];
+
+  // 1 큰 수, 1 작은 수, 10 큰 수, 10 작은 수 각 1문항씩 + 1문항 추가 (총 5문항, 중복 0)
+  const a1Up = pick(typeAPool.slice(0, 5));
+  const a1Down = pick(typeAPool.slice(5, 10));
+  const a10Up = pick(typeAPool.slice(10, 18));
+  const a10Down = pick(typeAPool.slice(18, 26));
+  const aExtraPool = typeAPool.filter(
+    item =>
+      item.q !== a1Up.q &&
+      item.q !== a1Down.q &&
+      item.q !== a10Up.q &&
+      item.q !== a10Down.q
+  );
+  const typeAItems = [a1Up, a1Down, a10Up, a10Down, pick(aExtraPool)];
+
+  // 유형 B: 중간이 빈 뛰어 세기 (앞뒤 방향 및 1·2·5·10 간격 균형, 십의 자리 경계 포함)
+  const typeBPool: Spec[] = [
+    // 1씩 커지기 / 작아지기 (십의 자리 경계)
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n68 → [  ] → 70', ans: '69' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n79 → [  ] → 81', ans: '80' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n81 → [  ] → 79', ans: '80' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n91 → [  ] → 89', ans: '90' },
+    // 2씩 커지기 / 작아지기
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n68 → [  ] → 72', ans: '70' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n78 → [  ] → 82', ans: '80' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n72 → [  ] → 68', ans: '70' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n86 → [  ] → 82', ans: '84' },
+    // 5씩 커지기 / 작아지기
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n55 → [  ] → 45', ans: '50' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n65 → [  ] → 75', ans: '70' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n85 → [  ] → 75', ans: '80' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n75 → [  ] → 85', ans: '80' },
+    // 10씩 커지기 / 작아지기
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n60 → [  ] → 80', ans: '70' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n90 → [  ] → 70', ans: '80' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n57 → [  ] → 77', ans: '67' },
+    { subtitle: '중간 빈 뛰어 세기', q: '빈칸에 알맞은 수를 쓰세요.\n84 → [  ] → 64', ans: '74' },
+  ];
+
+  // 1씩, 2씩, 5씩, 10씩 각 1문항씩 추출 (총 4문항, 중복 0)
+  const typeBItems = [
+    pick(typeBPool.slice(0, 4)),
+    pick(typeBPool.slice(4, 8)),
+    pick(typeBPool.slice(8, 12)),
+    pick(typeBPool.slice(12, 16)),
+  ];
+
+  // 교차 배치 (1번은 십의 자리 경계값 1 큰/작은 수 예시)
+  const ordered: Spec[] = [
+    typeAItems[0],
+    typeBItems[0],
+    typeAItems[1],
+    typeBItems[1],
+    typeAItems[2],
+    typeBItems[2],
+    typeAItems[3],
+    typeBItems[3],
+    typeAItems[4],
+  ];
+
+  return ordered.map((item, idx) =>
+    makeQuiz(idx + 1, stage, stageName, item.subtitle, item.q, item.ans, {
+      largeInlineBlank: true,
+    })
+  );
+}
 
 function make121Target(stepNo: number, count: number, stage: ProblemStage, stageName: string): Problem[] {
   return generateUniqueItems(count, idx => {
@@ -517,26 +663,15 @@ function make121Target(stepNo: number, count: number, stage: ProblemStage, stage
 export function generateUnit_1_2_1_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
   if (stepNo === 6) {
-    return reindexProblems([
-      ...make121Target(1, 2, 5, '종합평가'),
-      ...make121Target(2, 4, 5, '종합평가'),
-      ...make121Target(3, 3, 5, '종합평가'),
-    ]);
+    return reindexProblems(build121CompPage1(5, '종합평가'));
   }
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make121Target(4, 4, 5, '종합평가'),
-      ...make121Target(5, 5, 5, '종합평가'),
-    ]);
+    return reindexProblems(build121CompPage2(5, '종합평가'));
   }
   if (stepNo >= 8) {
-    return reindexProblems([
-      ...make121Target(1, 1, 5, '단원종합'),
-      ...make121Target(2, 2, 5, '단원종합'),
-      ...make121Target(3, 2, 5, '단원종합'),
-      ...make121Target(4, 2, 5, '단원종합'),
-      ...make121Target(5, 2, 5, '단원종합'),
-    ]);
+    const p1 = build121CompPage1(5, '단원종합').slice(0, 4);
+    const p2 = build121CompPage2(5, '단원종합').slice(0, 5);
+    return reindexProblems([...p1, ...p2]);
   }
   const prereq = generateUniqueItems(4, idx => {
     if (idx < 2) {
@@ -694,8 +829,8 @@ export const UNIT_2_2_1_STEPS: TargetAnalysis[] = buildTargetSteps(
     { id: 3, title: '③ 네 자리 수 읽기와 쓰기 (0 포함)', shortLabel: '읽기와 쓰기', example: '오천육십사 → 5064' },
     { id: 4, title: '④ 네 자리 수 뛰어 세기 (1000·100·10씩)', shortLabel: '뛰어 세기', example: '2350 → 3350 → 4350' },
     { id: 5, title: '⑤ 네 자리 수 크기 비교하기', shortLabel: '크기 비교', example: '4285 ○ 4258, 가장 큰 수 만들기' },
-    { id: 6, title: '⑥ [종합] 네 자리 수 자릿값과 읽고 쓰기', shortLabel: '[종합] 자릿값·읽고 쓰기', example: '1000과 몇천 · 천·백·십·일 자릿값 · 0 포함 읽고 쓰기' },
-    { id: 7, title: '⑦ [종합] 네 자리 수 뛰어 세기와 크기 비교', shortLabel: '[종합] 뛰어 세기·크기 비교', example: '10·100·1000씩 뛰어 세기 · 크기 비교 · 수 카드 만들기' },
+    { id: 6, title: '⑥ [종합] 네 자리 수 읽고 쓰기 (한글 ↔ 숫자)', shortLabel: '[종합] 네 자리 수 읽고 쓰기', example: '사천오십사 → 4054, 7105 → 칠천백오' },
+    { id: 7, title: '⑦ [종합] 네 자리 수 자릿값과 뛰어 세기', shortLabel: '[종합] 자릿값 · 뛰어 세기', example: '4526에서 5의 값 = 500, 3980 ↓ 3990 ↓ 4000' },
     { id: 8, title: '⑧ [종합] 네 자리 수 전체', shortLabel: '[종합] 네 자리 수 전체', example: '몇천 · 자릿값 · 읽기·쓰기 · 뛰어 세기 · 비교 총정리' },
   ],
   '세 자리 수의 자릿값, 두·세 자리 덧셈과 뺄셈, 직전 차시 누적 복습'
@@ -772,18 +907,162 @@ function make221Target(stepNo: number, count: number, stage: ProblemStage, stage
 
 export function generateUnit_2_2_1_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
+  // 2-2 1단원 첫째 장: 한글 ↔ 숫자 양방향 변환 단일 유형 통일
+  // 1·2열(1,2,4,5,7,8번)=한글→숫자, 3열(3,6,9번)=숫자→한글(가로 확장 답안 칸)
   if (stepNo === 6) {
-    return reindexProblems([
-      ...make221Target(1, 2, 5, '종합평가'),
-      ...make221Target(2, 4, 5, '종합평가'),
-      ...make221Target(3, 3, 5, '종합평가'),
-    ]);
+    const usedVals = new Set<number>();
+    const pick4Digit = (zeroPattern: 'h0' | 't0' | 'ht0' | 'o0' | 'full'): number => {
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const th = randInt(1, 9);
+        const hu = zeroPattern === 'h0' || zeroPattern === 'ht0' ? 0 : randInt(1, 9);
+        const te = zeroPattern === 't0' || zeroPattern === 'ht0' ? 0 : randInt(1, 9);
+        const on = zeroPattern === 'o0' ? 0 : randInt(1, 9);
+        const val = th * 1000 + hu * 100 + te * 10 + on;
+        if (!usedVals.has(val)) {
+          usedVals.add(val);
+          return val;
+        }
+      }
+      const fallback = 4054 + usedVals.size * 111;
+      usedVals.add(fallback);
+      return fallback;
+    };
+
+    // 1번 예시=중간 0 함정(예: 사천오십사→4054), 7번 학생 재풀이=중간 0 함정
+    const patterns: ('h0' | 't0' | 'ht0' | 'o0' | 'full')[] = [
+      'h0',   // #1 (1열, 한글→숫자 예시)
+      't0',   // #2 (2열, 한글→숫자)
+      't0',   // #3 (3열, 숫자→한글 예: 7105)
+      'full', // #4 (1열, 한글→숫자)
+      'ht0',  // #5 (2열, 한글→숫자)
+      'h0',   // #6 (3열, 숫자→한글)
+      'h0',   // #7 (1열, 한글→숫자 재풀이)
+      'o0',   // #8 (2열, 한글→숫자)
+      'full', // #9 (3열, 숫자→한글)
+    ];
+
+    return patterns.map((pat, idx) => {
+      const no = idx + 1;
+      const val = pick4Digit(pat);
+      const read = toKorean4Digit(val);
+      const isCol3 = no % 3 === 0;
+      if (isCol3) {
+        return makeQuiz(
+          no,
+          5,
+          '종합평가',
+          '숫자 → 한글 쓰기',
+          `${val}${eulReul(val)} 한글로 쓰세요.`,
+          read,
+          { wideAnswerBox: true }
+        );
+      }
+      return makeQuiz(
+        no,
+        5,
+        '종합평가',
+        '한글 → 숫자 쓰기',
+        `'${read}'${eulReul(read)} 숫자로 쓰세요.\n[   ]`,
+        `${val}`
+      );
+    });
   }
+
+  // 2-2 1단원 둘째 장: 1열(1,4,7번)=자릿값, 2·3열(2,3,5,6,8,9번)=경계값 수직 3행 뛰어 세기
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make221Target(4, 4, 5, '종합평가'),
-      ...make221Target(5, 5, 5, '종합평가'),
+    const usedPvVals = new Set<number>();
+    const pvPlaces: Array<'hundred' | 'thousand' | 'ten'> = ['hundred', 'thousand', 'ten'];
+    let pvIdx = 0;
+
+    const makePlaceValueItem = (no: number): Problem => {
+      const place = pvPlaces[pvIdx++ % pvPlaces.length];
+      let val = 4526;
+      let digit = 5;
+      let ans = 500;
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const [th, hu, te, on] = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
+        const cand = th * 1000 + hu * 100 + te * 10 + on;
+        if (!usedPvVals.has(cand)) {
+          usedPvVals.add(cand);
+          val = cand;
+          if (place === 'thousand') {
+            digit = th;
+            ans = th * 1000;
+          } else if (place === 'hundred') {
+            digit = hu;
+            ans = hu * 100;
+          } else {
+            digit = te;
+            ans = te * 10;
+          }
+          break;
+        }
+      }
+      return makeQuiz(
+        no,
+        5,
+        '종합평가',
+        '네 자리 수 자릿값',
+        `${val}에서 숫자 ${digit}${iGa(digit)} 나타내는 값은?\n[   ]`,
+        `${ans}`
+      );
+    };
+
+    // 십·백·천의 자리가 한 번에 넘어가는 경계값 뛰어 세기 풀 (중복 없음)
+    const boundaryPool: Array<{ values: [number, number, number]; step: number }> = shuffle([
+      { values: [3980, 3990, 4000], step: 10 },
+      { values: [6980, 6990, 7000], step: 10 },
+      { values: [2990, 3000, 3010], step: 10 },
+      { values: [4990, 5000, 5010], step: 10 },
+      { values: [7985, 7995, 8005], step: 10 },
+      { values: [1990, 2000, 2010], step: 10 },
+      { values: [2800, 2900, 3000], step: 100 },
+      { values: [5900, 6000, 6100], step: 100 },
+      { values: [7850, 7950, 8050], step: 100 },
+      { values: [3920, 4020, 4120], step: 100 },
+      { values: [8800, 8900, 9000], step: 100 },
+      { values: [3998, 3999, 4000], step: 1 },
+      { values: [5999, 6000, 6001], step: 1 },
+      { values: [2499, 2500, 2501], step: 1 },
+      { values: [6899, 6900, 6901], step: 1 },
     ]);
+
+    const pickedBoundaries = boundaryPool.slice(0, 6);
+    // 끝 칸 빈칸 3개 + 중간 칸 빈칸 3개 혼합 배치
+    const blankIndices: Array<1 | 2> = [2, 1, 2, 1, 2, 1];
+    let skipIdx = 0;
+
+    const problems: Problem[] = [];
+    for (let i = 0; i < 9; i++) {
+      const no = i + 1;
+      if (no % 3 === 1) {
+        problems.push(makePlaceValueItem(no));
+      } else {
+        const b = pickedBoundaries[skipIdx];
+        const blankIndex = blankIndices[skipIdx];
+        skipIdx++;
+        const ans = b.values[blankIndex];
+        problems.push(
+          makeQuiz(
+            no,
+            5,
+            '종합평가',
+            `${b.step}씩 뛰어 세기`,
+            '빈칸에 알맞은 수를 쓰세요.',
+            `${ans}`,
+            {
+              displayStr: `${b.values[0]} → ${b.values[1]} → ${b.values[2]} (빈칸 ${blankIndex + 1})`,
+              mathVisual: {
+                kind: 'vertical-skip-count',
+                values: b.values,
+                blankIndex,
+              },
+            }
+          )
+        );
+      }
+    }
+    return problems;
   }
   if (stepNo >= 8) {
     return reindexProblems([

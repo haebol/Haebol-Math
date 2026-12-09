@@ -363,7 +363,7 @@ export function generateUnit126TargetQuestion(
   }
 }
 
-// 7~9단계: 종합 9문항 생성기 (3×3 그리드, 가로셈·세로셈 1:1 균형)
+// 7~9단계: 종합 9문항 생성기 (3×3 그리드: 1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 동일 난이도 연습)
 function generateUnit6Comprehensive9(levelId: number): Problem[] {
   const problems: Problem[] = [];
   let subPool: number[] = [];
@@ -371,27 +371,59 @@ function generateUnit6Comprehensive9(levelId: number): Problem[] {
 
   if (levelId === 7) {
     stageTitle = '받아올림 덧셈 집중';
-    subPool = [2, 3, 2, 3, 3, 2, 3, 3, 3];
+    subPool = [3, 2, 3, 2, 3, 2, 3, 3, 3];
   } else if (levelId === 8) {
     stageTitle = '받아내림 뺄셈 집중';
-    subPool = [5, 6, 5, 6, 6, 5, 6, 6, 6];
+    subPool = [6, 5, 6, 5, 6, 5, 6, 6, 6];
   } else {
     stageTitle = '6단원 총괄';
-    subPool = [2, 5, 3, 6, 3, 6, 3, 6, 6];
+    subPool = [6, 3, 2, 5, 3, 6, 6, 3, 5];
   }
+
+  const makeHardCarryAdd = (): Unit126RawQuestion => {
+    const a = randInt(6, 8);
+    let b = randInt(Math.max(6, 14 - a), 9);
+    if (a === b && b < 9) b++;
+    return {
+      q: `${a} + ${b} =`,
+      ans: a + b,
+      num1: a,
+      num2: b,
+      type: 'addition',
+      isVerticalCandidate: true,
+    };
+  };
+
+  const makeHardBorrowSub = (): Unit126RawQuestion => {
+    const n1 = randInt(15, 17);
+    const n2 = randInt(7, 9);
+    return {
+      q: `${n1} − ${n2} =`,
+      ans: n1 - n2,
+      num1: n1,
+      num2: n2,
+      type: 'subtraction',
+      isVerticalCandidate: true,
+    };
+  };
 
   const seen = new Set<string>();
   subPool.forEach((lvl, idx) => {
     const no = idx + 1;
+    const isCol3 = no % 3 === 0;
+    const forceHard = no === 1 || no === 7 || (levelId === 9 && (no === 2 || no === 8));
     const qIdx = ((no - 1) % 4) + 7;
-    let raw = generateUnit126TargetQuestion(lvl, qIdx);
-    for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
-      raw = generateUnit126TargetQuestion(lvl, qIdx);
+    const gen = () => {
+      if (forceHard && lvl === 3) return makeHardCarryAdd();
+      if (forceHard && lvl === 6) return makeHardBorrowSub();
+      return generateUnit126TargetQuestion(lvl, qIdx);
+    };
+    let raw = gen();
+    for (let attempt = 0; attempt < 50 && seen.has(raw.q); attempt++) {
+      raw = gen();
     }
     seen.add(raw.q);
 
-    // 종합(3×3)은 3-2 나눗셈 종합과 동일하게 9문항 전체 세로셈 적용
-    const isVertical = raw.isVerticalCandidate;
     problems.push({
       id: no,
       stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
@@ -399,13 +431,12 @@ function generateUnit6Comprehensive9(levelId: number): Problem[] {
       stageSubtitle: Unit_1_2_6_Data.levels.find(l => l.id === lvl)?.title || '6단원 종합',
       stageColor: 'amber',
       type: raw.type,
-      format: isVertical ? 'vertical' : 'horizontal',
+      format: isCol3 ? 'horizontal' : 'vertical',
       num1: raw.num1,
       num2: raw.num2,
       answer: raw.ans,
       displayStr: raw.q,
       answerStr: String(raw.ans),
-      mathVisual: isVertical ? undefined : raw.mathVisual,
     });
   });
 

@@ -74,6 +74,7 @@ export const PublicVacationView: React.FC<PublicVacationViewProps> = ({
           setShowAllAnswers={setShowAnswers}
           includeTeacherAnswerPrint={false}
           setIncludeTeacherAnswerPrint={() => {}}
+          includeAnswerQr={false}
           onRegenerate={regenerateAll}
           onPrint={onOpenPrintModal}
           onDownloadPdf={() => {}}

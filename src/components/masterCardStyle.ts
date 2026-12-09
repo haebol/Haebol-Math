@@ -15,17 +15,17 @@ export const WORKSHEET_STYLE = {
   // - 분수·소수·일반 수식: +1px / 600 (size* / font*)
   // - 문장제·텍스트: 크기 유지 / 600 (wordSize* / inlineWordSize3x3)
   font2x5:
-    'font-sans tabular-nums font-semibold tracking-normal text-[19.5px] sm:text-[20px] print:text-[17px] text-[#0B172A]',
+    'font-sans tabular-nums font-bold tracking-normal text-[20px] sm:text-[20.5px] print:text-[17.5px] text-[#0B172A]',
   font3x3:
-    'font-sans tabular-nums font-semibold tracking-normal text-[18px] sm:text-[18.5px] print:text-[15.5px] text-[#0B172A]',
-  size2x5: 'text-[19.5px] sm:text-[20px] print:text-[17px]',
-  size3x3: 'text-[18px] sm:text-[18.5px] print:text-[15.5px]',
-  pureNumSize2x5: 'text-[20.5px] sm:text-[21px] print:text-[18px]',
-  pureNumSize3x3: 'text-[19px] sm:text-[19.5px] print:text-[16.5px]',
+    'font-sans tabular-nums font-bold tracking-normal text-[18.5px] sm:text-[19px] print:text-[16px] text-[#0B172A]',
+  size2x5: 'text-[20px] sm:text-[20.5px] print:text-[17.5px]',
+  size3x3: 'text-[18.5px] sm:text-[19px] print:text-[16px]',
+  pureNumSize2x5: 'text-[21px] sm:text-[21.5px] print:text-[18.5px]',
+  pureNumSize3x3: 'text-[19.5px] sm:text-[20px] print:text-[17px]',
   wordSize2x5: 'text-[17.5px] sm:text-[18px] print:text-[15px]',
   wordSize3x3: 'text-[16px] sm:text-[16.5px] print:text-[13.5px]',
   inlineWordSize3x3: 'text-[15px] sm:text-[15.5px] print:text-[12.5px]',
-  answerText: 'worksheet-answer-value font-semibold text-[#1D4ED8]',
+  answerText: 'worksheet-answer-value font-bold text-[#1D4ED8]',
   pureNumAnswerText: 'worksheet-answer-value font-bold text-[#1D4ED8]',
 
   // 상하정렬 고정값 (유지)
@@ -41,9 +41,9 @@ export const WORKSHEET_STYLE = {
   // 좌우정렬 시작점
   indent: {
     eq2x5: 'pl-[56px] sm:pl-[64px] print:pl-[52px]',
-    eq3x3: 'pl-[48px] sm:pl-[56px] print:pl-[44px]',
-    eq3x3Medium: 'pl-[20px] pr-[4px] sm:pl-[24px] print:pl-[16px]',
-    eq3x3Wide: 'pl-[8px] pr-[4px] sm:pl-[10px] print:pl-[6px]',
+    eq3x3: 'pl-[44px] sm:pl-[50px] print:pl-[40px]',
+    eq3x3Medium: 'pl-[22px] pr-[4px] sm:pl-[24px] print:pl-[18px]',
+    eq3x3Wide: 'pl-[12px] pr-[4px] sm:pl-[14px] print:pl-[10px]',
     word: 'pl-[22px] pr-1',
     numberline: 'pl-[12px]',
   },
@@ -52,7 +52,7 @@ export const WORKSHEET_STYLE = {
   answerBoxWrap:
     'shrink-0 w-full flex items-center justify-end gap-1.5 pt-0.5 pr-[20px] pb-[14px] sm:pr-[22px] sm:pb-[16px] print:pr-[18px] print:pb-[14px] select-none',
   answerBoxWrap3x3:
-    'shrink-0 w-full flex items-center justify-end gap-1 pt-0.5 pr-[8px] pb-[8px] sm:pr-[10px] sm:pb-[10px] print:pr-[6px] print:pb-[6px] select-none',
+    'shrink-0 w-full flex items-center justify-end gap-1 pt-0.5 pr-[12px] pb-[8px] sm:pr-[14px] sm:pb-[10px] print:pr-[10px] print:pb-[6px] select-none',
   answerBoxSize: {
     fraction: 'w-[84px] h-[64px] print:w-[74px] print:h-[54px]',
     mixedFraction: 'w-[116px] h-[64px] print:w-[100px] print:h-[54px]',
@@ -72,6 +72,11 @@ export interface AnalyzedCard {
   cardKind: CardKind;
 }
 
+export interface Sheet3x3Indents {
+  horizontal: string;
+  vertical: string;
+}
+
 /**
  * 2줄 수식 안내 문구(예: "가분수로 바꾸기", "대분수로 바꾸기")를 상단 번호 옆으로 추출
  */
@@ -89,106 +94,110 @@ export function extractHeaderEquationPrompt(problem: Problem): string | null {
 }
 
 /**
- * 3x3(종합·방학) 좁은 카드에서 긴 수식·예시풀이(정답 포함)·넓은 세로셈의
- * 좌측 과도 들여쓰기로 인한 우측 글씨 잘림을 방지하기 위한 적응형 좌우 여백 판별
+ * 3x3(종합·방학) 시트 전체 기준 단일 좌우 여백 계산기
+ * - 문항별·예시풀이(정답 유무)별로 들여쓰기가 제각각 흔들리는 문제를 원천 차단
+ * - 시트 내 모든 가로식(정답 포함 기준)과 세로식의 최대 폭을 한 번에 계산해
+ *   1~9번(및 1~3열)이 동일한 X축 시작점에 정렬되도록 보장 (초장문은 AutoFitWidth가 안전 축소)
  */
-export function getAdaptive3x3IndentClass(
-  problem: Problem,
-  cardKind: CardKind,
-  effectiveShowAnswer: boolean
-): string | null {
-  if (cardKind === 'horizontal') {
-    const rawEq = (problem.horizontalExpr || problem.questionText || problem.displayStr || '')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .split('\n')
-      .map(l => l.trim())
-      .filter(Boolean)
-      .pop() || '';
-    const ansPart = effectiveShowAnswer
-      ? String(problem.answerStr || problem.answer || '').trim()
-      : '';
+export function computeSheet3x3Indents(
+  problems: Array<Problem | null | undefined>,
+  cardKinds: CardKind[]
+): Sheet3x3Indents {
+  let maxHorizRank: 0 | 1 | 2 = 0; // 0: eq3x3, 1: eq3x3Medium, 2: eq3x3Wide
+  let maxVertRank: 0 | 1 | 2 = 0;
 
-    const opCount = (rawEq.match(/[+−\-=×÷]/g) || []).length;
-    const fracCount =
-      (rawEq.match(/\d+\s*\/\s*\d+/g) || []).length +
-      (ansPart.match(/\d+\s*\/\s*\d+/g) || []).length;
-    const mixedCount =
-      (rawEq.match(/\d+\s*[과와]\s*\d+\s*\/\s*\d+/g) || []).length +
-      (ansPart.match(/\d+\s*[과와]\s*\d+\s*\/\s*\d+/g) || []).length;
-    const combinedLen = rawEq.length + (ansPart ? ansPart.length + 1 : 0);
+  let kindIdx = 0;
+  for (const prob of problems) {
+    if (!prob) continue;
+    const kind = cardKinds[kindIdx++];
 
-    if (
-      opCount >= 3 ||
-      mixedCount >= 2 ||
-      (fracCount >= 3 && effectiveShowAnswer) ||
-      (mixedCount >= 1 && effectiveShowAnswer) ||
-      combinedLen >= 16
-    ) {
-      return WORKSHEET_STYLE.indent.eq3x3Wide;
-    }
+    if (kind === 'horizontal') {
+      const rawEq = (prob.horizontalExpr || prob.questionText || prob.displayStr || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean)
+        .pop() || '';
+      const ansPart = String(prob.answerStr || prob.answer || '').trim();
 
-    if (
-      mixedCount >= 1 ||
-      (effectiveShowAnswer && (fracCount >= 2 || combinedLen >= 12)) ||
-      combinedLen >= 13
-    ) {
-      return WORKSHEET_STYLE.indent.eq3x3Medium;
-    }
-    return null;
-  }
+      const opCount = (rawEq.match(/[+−\-=×÷]/g) || []).length;
+      const fracCount =
+        (rawEq.match(/\d+\s*\/\s*\d+/g) || []).length +
+        (ansPart.match(/\d+\s*\/\s*\d+/g) || []).length;
+      const mixedCount =
+        (rawEq.match(/\d+\s*[과와]\s*\d+\s*\/\s*\d+/g) || []).length +
+        (ansPart.match(/\d+\s*[과와]\s*\d+\s*\/\s*\d+/g) || []).length;
+      const combinedLen = rawEq.length + (ansPart ? ansPart.length + 1 : 0);
 
-  if (cardKind === 'vertical') {
-    if (problem.compoundMath) {
-      return WORKSHEET_STYLE.indent.eq3x3Wide;
-    }
-    if (
-      problem.decimalMath ||
-      (effectiveShowAnswer && problem.type === 'division' && problem.hasRemainder)
-    ) {
-      return WORKSHEET_STYLE.indent.eq3x3Medium;
+      if (
+        (opCount >= 3 && (fracCount >= 2 || mixedCount >= 1)) ||
+        mixedCount >= 3 ||
+        combinedLen >= 22
+      ) {
+        maxHorizRank = 2;
+      } else if (
+        maxHorizRank < 1 &&
+        (fracCount >= 1 || mixedCount >= 1 || opCount >= 3 || combinedLen >= 13)
+      ) {
+        maxHorizRank = 1;
+      }
+    } else if (kind === 'vertical') {
+      if (prob.compoundMath) {
+        maxVertRank = 2;
+      } else if (
+        maxVertRank < 1 &&
+        (prob.decimalMath || (prob.type === 'division' && prob.hasRemainder))
+      ) {
+        maxVertRank = 1;
+      }
     }
   }
 
-  if (cardKind === 'word') {
-    const raw = (problem.questionText || problem.displayStr || '')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .trim();
-    const isUnitConv =
-      !raw.includes('\n') &&
-      !/[가-힣]/.test(raw) &&
-      raw.includes('=') &&
-      Boolean(problem.answerTemplate && problem.answerTemplate.slots.length > 0);
-    if (isUnitConv || raw.endsWith('=')) {
-      return WORKSHEET_STYLE.indent.eq3x3Wide;
-    }
-  }
+  const rankToIndent = (rank: 0 | 1 | 2): string =>
+    rank === 2
+      ? WORKSHEET_STYLE.indent.eq3x3Wide
+      : rank === 1
+      ? WORKSHEET_STYLE.indent.eq3x3Medium
+      : WORKSHEET_STYLE.indent.eq3x3;
 
-  return null;
+  return {
+    horizontal: rankToIndent(maxHorizRank),
+    vertical: rankToIndent(maxVertRank),
+  };
 }
 
 /**
  * 좌우정렬 5대 원칙 판별 함수 (시트 전체 구성 기준)
  * 1) 가로식 + 문장제 혼합 -> 문장제 시작점(pl-[22px]) 통일
- * 2) 가로식 + 세로식 혼합 -> 세로식 시작점 통일
- * 3) 가로식만 있음 -> 가로식 시작점
+ * 2) 가로식 + 세로식 혼합 -> 시트 기준 세로식/가로식 정렬 통일
+ * 3) 가로식만 있음 -> 시트 공통 가로식 시작점
  * 4) 문장제만 있음 -> 문장제 시작점
- * 5) 세로식만 있음 -> 세로식 시작점
+ * 5) 세로식만 있음 -> 시트 공통 세로식 시작점
  */
 export function getHorizontalAlignClass(
   cardKind: CardKind,
   sheetHasWord: boolean,
   is3x3: boolean,
   sheetHasVertical: boolean = false,
-  problem?: Problem,
-  effectiveShowAnswer: boolean = false
+  sheet3x3Indents?: Sheet3x3Indents
 ): string {
   if (cardKind === 'numberline') return WORKSHEET_STYLE.indent.numberline;
-  if (is3x3 && problem) {
-    const adaptive = getAdaptive3x3IndentClass(problem, cardKind, effectiveShowAnswer);
-    if (adaptive) return adaptive;
-  }
-  const eqIndent = is3x3 ? WORKSHEET_STYLE.indent.eq3x3 : WORKSHEET_STYLE.indent.eq2x5;
   const wordIndent = WORKSHEET_STYLE.indent.word;
+
+  if (is3x3 && sheet3x3Indents) {
+    if (cardKind === 'vertical') return sheet3x3Indents.vertical;
+    if (cardKind === 'word') return wordIndent;
+    if (sheetHasWord) return wordIndent;
+    // 가로식 + 세로식 혼합(예: 1~2열 세로셈, 3열 가로셈) 시 가로식이 길면 가로식 공통 여백, 짧으면 세로식과 통일
+    if (sheetHasVertical) {
+      return sheet3x3Indents.horizontal === WORKSHEET_STYLE.indent.eq3x3
+        ? sheet3x3Indents.vertical
+        : sheet3x3Indents.horizontal;
+    }
+    return sheet3x3Indents.horizontal;
+  }
+
+  const eqIndent = is3x3 ? WORKSHEET_STYLE.indent.eq3x3 : WORKSHEET_STYLE.indent.eq2x5;
   if (cardKind === 'vertical') return eqIndent;
   if (cardKind === 'word') return wordIndent;
   if (sheetHasVertical) return eqIndent;

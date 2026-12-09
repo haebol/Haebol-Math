@@ -12,6 +12,13 @@ import { BLOG_GUIDES_G1_2 } from './blog/g1_2';
 import { BLOG_GUIDES_G3_4 } from './blog/g3_4';
 import { BLOG_GUIDES_G5_6 } from './blog/g5_6';
 import {
+  VACATION_BLOG_GRADE_META,
+  buildVacationClosingParagraphs,
+  buildVacationIntroParagraphs,
+  buildVacationRoutineBlock,
+  formatVacationBlogTopicLabel,
+} from './blog/vacation';
+import {
   buildVacationCoverToc,
   getDefaultVacationStepIds,
   resolveVacationBundleItems,
@@ -435,7 +442,8 @@ export function buildUnitBlogPost(params: {
 }
 
 /**
- * 3번 챕터: 학기별 방학연산 묶음 무료 PDF 블로그 공유글 생성기 (전 12학기)
+ * 3번 챕터: 학기별 방학연산 원클릭 학습지 PDF 블로그 공유글 생성기 (전 12학기)
+ * - 초등 3학년 2학기 초안을 바이블로 삼아 전 학기(1-1~6-2) 동일 서식·어조로 자동 구성
  */
 export function buildVacationBlogPost(params: {
   gradeTerm: string;
@@ -444,28 +452,43 @@ export function buildVacationBlogPost(params: {
   const { gradeTerm, introPostUrl } = params;
   const gradeLabel = getGradeTermKorean(gradeTerm);
   const [gradeNum, termNum] = gradeTerm.split('-');
-  const seasonLabel = termNum === '1' ? '여름방학' : '겨울방학 · 봄방학';
+  const isTerm1 = termNum === '1';
   const defaultIds = getDefaultVacationStepIds(gradeTerm);
   const items = resolveVacationBundleItems(gradeTerm, defaultIds);
   const tocGroups = buildVacationCoverToc(items);
   const sheetCount = items.length;
-  const seedBase = `vacation::${gradeTerm}`;
+  const meta = VACATION_BLOG_GRADE_META[gradeTerm] || {
+    focusBridge: `${gradeNum}학년 ${termNum}학기에서 다음 학기로 이어지는`,
+    includedExtraNote: '측정·도형 영역에서도 계산이 필요한 핵심 연산 차시를 함께 담았습니다.',
+    conceptStumble: '단위 변환이나 핵심 연산 공식',
+    drillUnitExample: '1단원 핵심 연산',
+    drillUnitShort: '핵심 연산',
+    extraTags: [`#초등${gradeNum}학년연산`],
+  };
 
-  const title = `[해볼수학] ${gradeLabel} 방학연산 묶음 무료 PDF (표지 + 핵심 ${sheetCount}장 + 1장 정답지)`;
-
+  const title = `[해볼수학] ${gradeLabel} 방학연산 원클릭 학습지 PDF (표지, 정답 포함)`;
   const pdfFileName = `해볼수학_${gradeTerm}_방학연산_묶음(표지+${sheetCount}장+정답지).pdf`;
 
-  const greeting = pickVariant(`${seedBase}:greet`, [
-    '안녕하세요, 해볼입니다 :)',
-    '안녕하세요, 해볼수학입니다 :)',
-    '반갑습니다, 해볼입니다 :)',
-  ]);
+  const introBlock = [
+    ...buildVacationIntroParagraphs(gradeTerm, gradeLabel),
+    '[사진 1: 방학연산 묶음 대표 이미지]',
+  ].join('\n\n');
 
-  const introParagraph = pickVariant(`${seedBase}:intro`, [
-    `${seasonLabel}을 맞아 ${gradeLabel} 핵심 연산만 꼭 골라 묶은 [방학연산 묶음] 무료 PDF를 나누어 드립니다.\n두꺼운 문제집을 끝까지 못 풀고 지치는 대신, 꼭 챙겨야 할 단원 핵심만 ${sheetCount}장으로 압축해 방학 동안 가볍게 완주할 수 있도록 구성했습니다.`,
-    `방학 때 지난 학기 연산이 흔들리지 않도록 ${gradeLabel} 핵심 연산 종합 차시만 엄선해 총 ${sheetCount}장짜리 방학연산 문제집으로 묶어 보았습니다.\n표지부터 본문 ${sheetCount}장, 한 장 압축 정답지까지 PDF 한 파일로 바로 출력해 쓰실 수 있습니다.`,
-    `${gradeLabel}에서 기초학력 학생에게 "이것만큼은 꼭 잡고 넘어가자!" 싶은 핵심 연산만 추려 ${sheetCount}장 분량의 방학연산 묶음 PDF를 준비했습니다.\n가정에서도, 방학 특강 교실에서도 부담 없이 한 권으로 완주해 보세요.`,
-  ]);
+  const feature1Detail =
+    gradeTerm === '1-2'
+      ? '빽빽한 문제 대신 넉넉한 풀이 공간을 확보해 9문항을 배치했고, 시계 보기 단원은 큰 시계 그림이 잘 보이도록 6문항(2×3)으로 확대 구성했습니다. 순수 연산 단원은 초등 1학년 눈높이에 맞춰 숫자를 더 크고 진하게 키웠으며, 1번 문항에는 빨간색 대표 예시 풀이를 표기해 혼자서도 막힘없이 시작할 수 있도록 했습니다.'
+      : '빽빽한 문제 대신 넉넉한 풀이 공간을 확보해 9문항을 배치했습니다. 특히 1번 문항은 아이들이 가장 헷갈려 하는 대표 문제를 배치하고 교과서 방식의 빨간색 예시 풀이를 표기해, 스스로 해결할 수 있도록 했습니다.';
+
+  const featureSection = [
+    '🌙 해볼 방학연산 구성과 특징',
+    `이번 방학연산 묶음은 모든 세부 차시를 무작정 늘리지 않고, ${meta.focusBridge} 핵심 연산 차시만 엄선해 총 ${sheetCount}장으로 구성했습니다. (${meta.includedExtraNote})`,
+    `1. A4 한 장 9문항(3×3)과 1번 대표 예시풀이\n${
+      gradeTerm === '3-2'
+        ? '빽빽한 문제 대신 넉넉한 풀이 공간을 확보해 9문항을 배치했습니다. 특히 1번 문항은 아이들이 가장 헷갈려 하는 대표 문제를 배치하고 예시 풀이를 표기해, 스스로 해결할 수 있도록 했습니다.'
+        : feature1Detail
+    }`,
+    `2. 잉크 절약 수채화 표지와 한 장 압축 정답지\n가정과 학교에서 출력하실 때 잉크 부담을 줄이도록 표지는 흰색 바탕에 상단 수채화 일러스트만 살렸습니다. 정답지 역시 불필요한 여백 없이 ${sheetCount}장 전체 정답이 A4 딱 1장 안에 들어가도록 압축했습니다.`,
+  ].join('\n\n');
 
   const tocLines = tocGroups
     .map(group => {
@@ -473,55 +496,53 @@ export function buildVacationBlogPost(params: {
         group.startPage === group.endPage
           ? `${group.startPage}쪽`
           : `${group.startPage}~${group.endPage}쪽`;
-      return `• ${group.unitShortName} (${pageSpan}) : ${group.stepLabels.join(' / ')}`;
+      const labels = group.stepLabels.map(formatVacationBlogTopicLabel).join(' / ');
+      return `${group.unitShortName} (${pageSpan}) : ${labels}`;
     })
     .join('\n');
 
-  const recommendedDays = sheetCount <= 10 ? '1~2주(하루 1장)' : '2~3주(하루 1~2장)';
+  const tocSection = [
+    `🌙 ${gradeLabel} 방학연산 수록 목차 (표지 + 본문 ${sheetCount}장 + 정답지 1장)`,
+    tocLines,
+    '[사진 2: 잉크 절약 표지 · 본문 3×3 학습지 · 1장 압축 정답지 미리보기]',
+  ].join('\n\n');
 
-  const featureSection = formatSection('🌙 해볼 방학연산 묶음, 이렇게 다릅니다', [
-    `1) 꼭 필요한 핵심 연산 [종합]만 엄선 (${sheetCount}장)\n모든 세부 차시를 무작정 늘리지 않고, 현장에서 기초학력 학생에게 꼭 한 장씩 뽑아 주고 싶은 핵심 연산 종합 차시만 담았습니다. (도형·자료 등 비연산 단원은 기본 제외해 연산 집중도를 높였습니다.)`,
-    `2) A4 한 장 9문항(3×3) + 1번 대표 예시풀이\n빽빽한 문제 대신 넉넉한 풀이 여백으로 9문항을 배치했고, 1번 문항은 가장 헷갈리기 쉬운 핵심 유형의 대표 예시풀이로 두어 아이 스스로 풀이 흐름을 보며 해결할 수 있습니다.`,
-    `3) 잉크 절약 수채화 표지 & 한 장 압축 정답지\n가정·학교 프린터 잉크 부담을 줄이도록 표지는 깔끔한 흰색 바탕에 상단 수채화 일러스트만 살렸고, 정답지는 불필요한 박스 없이 전체 ${sheetCount}장 분량이 A4 딱 1장 안에 깔끔하게 인쇄되도록 압축했습니다.`,
-  ]);
+  const conceptPreviewSection = [
+    '🎁 [개념 맛보기] 연산 원리가 헷갈릴 때 함께 보세요',
+    `방학 중에 문제를 풀다 보면 ${meta.conceptStumble}처럼 개념 자체가 가물가물해 멈추는 순간이 옵니다. 아이가 풀이 방법을 떠올릴 수 있도록 핵심 개념카드 맛보기 1장을 함께 올려 둡니다.`,
+    `[사진 3: ${gradeTerm} 핵심 개념카드 맛보기 이미지]`,
+    '단원별 전체 개념포카 도감은 제이맨수학(jm.haebol.com)에서 무료로 펼쳐 보실 수 있으니, 연산 전 가볍게 개념부터 훑어보실 때 활용해 보세요.',
+  ].join('\n\n');
 
-  const tocSection = formatSection(
-    `🌙 ${gradeLabel} 방학연산 수록 목차 (표지 + 본문 ${sheetCount}장 + 1장 정답지)`,
-    [
-      tocLines,
-      '[사진 2: 잉크 절약 표지 · 본문 3×3 학습지 · 1장 압축 정답지 미리보기]',
-    ]
-  );
+  const routineSection = buildVacationRoutineBlock(gradeTerm, sheetCount, meta);
 
-  const routineSection = formatSection('🌙 방학 기간 추천 활용 루틴', [
-    `• 권장 완주 기간 : ${recommendedDays} — 하루에 딱 1장(또는 2장)씩, 정해진 시간에 가볍게 푸는 것이 핵심입니다.\n• 스스로 점검하기 : 1번 대표 예시풀이를 눈으로 한 번 따라 읽은 뒤 2~9번을 풀면 혼자서도 막힘이 크게 줄어듭니다.\n• 취약 단원 보강 : 틀린 문제가 3개 이상 나온 쪽이 있다면, 해볼수학 웹에서 해당 단원 [누적연산] 또는 [반복연산]을 1~2장 더 출력해 보강해 주세요.`,
-  ]);
+  const downloadSection = [
+    '🌙 무료 학습지 다운로드',
+    `첨부파일 : ${pdfFileName}`,
+    `※ 기본 표지 1장 + 핵심 연산 본문 ${sheetCount}장 + 한 장 압축 정답지가 하나의 PDF 파일에 포함되어 있습니다. 별도 설정 없이 바로 A4로 인쇄해 사용하실 수 있습니다.`,
+  ].join('\n\n');
 
-  const vacationDeepLink = `https://math.haebol.com/?grade=${gradeTerm}&mode=vacation`;
+  const webAppCardLines = [
+    '해볼수학',
+    '초등 겨울방학·여름방학 맞춤 연산 학습지 웹앱',
+    'math.haebol.com',
+  ];
+  if (introPostUrl.trim()) {
+    webAppCardLines.push(`해볼수학 전체 활용법 보기 : ${introPostUrl.trim()}`);
+  }
 
-  const downloadSection = formatSection('🌙 무료 방학연산 PDF 다운로드 (바로 인쇄용 통합 파일)', [
-    `[첨부파일: ${pdfFileName}]\n기본 표지 1장 + 핵심 연산 본문 ${sheetCount}장 + 한 장 압축 정답지가 하나의 PDF 파일에 모두 들어 있습니다. 별도 설정 없이 바로 A4로 인쇄해 제본·클립으로 묶어 활용해 보세요.`,
-  ]);
+  const webCustomizeSection = [
+    '🍀 표지를 직접 고르거나 우리 아이 이름을 넣은 맞춤 표지, 그리고 숫자를 새로 바꾼 다른 버전의 문제집이 필요하시다면 해볼수학 웹에서 무료로 이용하실 수 있습니다.',
+    webAppCardLines.join('\n'),
+  ].join('\n\n');
 
-  const webCustomizeSection = formatSection(
-    '🌙 표지 고르기 · 아이 이름 넣기 · 새 문제로 다시 풀기는 홈페이지에서!',
-    [
-      `블로그에 첨부한 PDF는 바로 인쇄해 쓰실 수 있는 기본 1종 고정 버전입니다.\n만약 아래 기능이 필요하시다면 해볼수학 홈페이지 [방학연산] 메뉴에서 무료로 바로 맞춤 출력하실 수 있습니다.`,
-      `• 표지 4종 직접 고르기 : 겨울·여름 / 저학년·고학년 수채화 표지 4종 중 아이 취향대로 선택\n• 우리 아이 이름 표지 & 한 번에 인쇄 : 표지에 학교·이름을 입력한 뒤 상단 [인쇄] 버튼에서 표지·정답지 포함 여부를 골라 한 번에 인쇄 (비워 두면 손글씨 빈칸 표지)\n• 숫자 새로 바꿔 무한 재도전 : 블로그 PDF를 다 풀었거나 형제·교실 아이들마다 다른 숫자 버전이 필요할 때, [바꾸기] 버튼 한 번으로 숫자가 싹 바뀐 새 방학 문제집을 다시 출력`,
-      introPostUrl.trim()
-        ? `👉 ${gradeLabel} 방학연산 홈페이지 바로가기 : ${vacationDeepLink}\n해볼수학 전체 활용법 보기 : ${introPostUrl.trim()}`
-        : `👉 ${gradeLabel} 방학연산 홈페이지 바로가기 : ${vacationDeepLink}`,
-    ]
-  );
-
-  const closingBlock = `잊어도 괜찮아, 매일 다시 만나니까.\n이번 ${seasonLabel}, 두꺼운 문제집 부담 대신 하루 한 장 성취감으로 ${gradeLabel} 연산 기초를 탄탄하게 다져 보길 응원합니다.\n도움이 되셨다면 공감과 댓글로 응원해 주세요 :)`;
+  const closingBlock = buildVacationClosingParagraphs(gradeTerm, gradeLabel).join('\n\n');
 
   const body = joinBlocks([
-    greeting,
-    introParagraph,
-    '[사진 1: 방학연산 묶음 대표 이미지]',
+    introBlock,
     featureSection,
     tocSection,
+    conceptPreviewSection,
     routineSection,
     downloadSection,
     webCustomizeSection,
@@ -533,13 +554,14 @@ export function buildVacationBlogPost(params: {
       '#해볼수학',
       '#방학연산',
       `#초등${gradeNum}학년수학`,
+      `#초등${gradeNum}학년${termNum}학기수학`,
       `#${gradeTerm}방학연산`,
-      termNum === '1' ? '#여름방학수학' : '#겨울방학수학',
+      isTerm1 ? '#여름방학수학' : '#겨울방학수학',
       '#초등방학문제집',
-      '#무료PDF학습지',
+      '#무료학습지PDF',
       '#기초학력',
-      '#초등연산총복습',
-      '#수학협력강사',
+      '#제이맨수학',
+      ...meta.extraTags,
     ])
   ).join(' ');
 

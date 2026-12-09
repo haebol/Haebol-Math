@@ -352,33 +352,80 @@ export function generateUnit1CoreQuestion(levelId: number): Unit1_3_1_RawQuestio
 }
 
 // --------------------------------------------------------------------------
-// 10~12단계: 종합 총괄 3x3 (9문항) 생성기
+// 10~12단계: 종합 총괄 3x3 (9문항: 1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 동일 난이도 연습)
 // --------------------------------------------------------------------------
+function makeHard3DigitAddAllCarries(): Unit1_3_1_RawQuestion {
+  // 일·십·백의 자리 모두 받아올림 발생 (합이 1000 이상 → 예상 자릿수 4자리)
+  const o1 = getRandomInt(5, 9), o2 = getRandomInt(10 - o1, 9);
+  const t1 = getRandomInt(5, 9), t2 = getRandomInt(10 - t1, 9);
+  const h1 = getRandomInt(5, 9), h2 = getRandomInt(10 - h1, 9);
+  const n1 = h1 * 100 + t1 * 10 + o1;
+  const n2 = h2 * 100 + t2 * 10 + o2;
+  return {
+    q: `${n1} + ${n2} =`,
+    ans: n1 + n2,
+    num1: n1,
+    num2: n2,
+    type: 'addition',
+    op: '+',
+    format: 'vertical',
+    desc: '모든 자리 받아올림 덧셈',
+  };
+}
+
+function makeHardDoubleZeroBorrow(): Unit1_3_1_RawQuestion {
+  // 몇백(십·일 모두 0)에서 받아내림 두 번 연속 발생 (예: 700 - 268)
+  const h1 = getRandomInt(4, 9);
+  const h2 = getRandomInt(1, h1 - 2);
+  const t2 = getRandomInt(2, 8);
+  const o2 = getRandomInt(2, 9);
+  const n1 = h1 * 100;
+  const n2 = h2 * 100 + t2 * 10 + o2;
+  return {
+    q: `${n1} − ${n2} =`,
+    ans: n1 - n2,
+    num1: n1,
+    num2: n2,
+    type: 'subtraction',
+    op: '-',
+    format: 'vertical',
+    desc: '0이 두 개인 연속 받아내림 뺄셈',
+  };
+}
+
 export function generateUnit1ComprehensiveQuestions(levelId: number): Unit1_3_1_RawQuestion[] {
   const list: Unit1_3_1_RawQuestion[] = [];
   const usedKeys = new Set<string>();
 
-  for (let i = 0; i < 9; i++) {
-    let subLevel = 1;
-    if (levelId === 10) {
-      // 덧셈 종합: 1~4단계 순환
-      subLevel = (i % 4) + 1;
-    } else if (levelId === 11) {
-      // 뺄셈 종합: 5~9단계 순환
-      subLevel = (i % 5) + 5;
-    } else if (levelId === 12) {
-      // 총괄 종합: 1~9단계 골고루 1문항씩
-      subLevel = i + 1;
-    }
+  type SlotSpec = number | 'hardAdd' | 'hardZeroSub';
+  let plan: SlotSpec[];
+  if (levelId === 10) {
+    // 덧셈 종합: 1·7번 모든 자리 받아올림, 3·6·9번 가로셈
+    plan = ['hardAdd', 3, 1, 2, 4, 2, 'hardAdd', 4, 3];
+  } else if (levelId === 11) {
+    // 뺄셈 종합: 1·7번 몇백 0 연속 받아내림, 3·6·9번 가로셈
+    plan = ['hardZeroSub', 8, 5, 6, 7, 6, 'hardZeroSub', 8, 9];
+  } else {
+    // 총괄 종합: 1·7번 0 연속 받아내림, 2·8번 모든 자리 받아올림, 3·6·9번 가로셈
+    plan = ['hardZeroSub', 'hardAdd', 2, 6, 4, 7, 'hardZeroSub', 'hardAdd', 8];
+  }
 
-    let q = generateUnit1CoreQuestion(subLevel);
-    let attempts = 0;
-    while (usedKeys.has(`${q.num1}_${q.num2}`) && attempts < 10) {
-      q = generateUnit1CoreQuestion(subLevel);
-      attempts++;
+  for (let i = 0; i < 9; i++) {
+    const slot = plan[i];
+    const isCol3 = (i + 1) % 3 === 0;
+    const gen = () =>
+      slot === 'hardAdd'
+        ? makeHard3DigitAddAllCarries()
+        : slot === 'hardZeroSub'
+        ? makeHardDoubleZeroBorrow()
+        : generateUnit1CoreQuestion(slot);
+
+    let q = gen();
+    for (let attempts = 0; attempts < 50 && usedKeys.has(`${q.op}_${q.num1}_${q.num2}`); attempts++) {
+      q = gen();
     }
-    usedKeys.add(`${q.num1}_${q.num2}`);
-    list.push(q);
+    usedKeys.add(`${q.op}_${q.num1}_${q.num2}`);
+    list.push({ ...q, format: isCol3 ? 'horizontal' : 'vertical' });
   }
 
   return list;
@@ -390,7 +437,7 @@ export function generateUnit1ComprehensiveQuestions(levelId: number): Unit1_3_1_
 export function generateUnit1AdditionSubtractionProblems(stepId: string): Problem[] {
   const levelId = parseInt(stepId.replace('unit1_3_1_step', ''), 10) || 1;
 
-  // 10~12단계: 종합 9문항 3x3 그리드
+  // 10~12단계: 종합 9문항 3x3 그리드 (1·2열 세로셈, 3열 가로셈)
   if (levelId >= 10 && levelId <= 12) {
     const rawList = generateUnit1ComprehensiveQuestions(levelId);
     return rawList.map((item, idx) => {
@@ -402,11 +449,11 @@ export function generateUnit1AdditionSubtractionProblems(stepId: string): Proble
         stageSubtitle: item.desc || '세 자리 수 종합',
         stageColor: 'emerald',
         type: item.type,
-        format: 'vertical',
+        format: item.format,
         num1: item.num1,
         num2: item.num2,
         answer: item.ans,
-        displayStr: `${item.num1} ${item.op} ${item.num2}`,
+        displayStr: `${item.num1} ${item.op === '-' ? '−' : item.op} ${item.num2}`,
         answerStr: `${item.ans}`,
       };
     });

@@ -252,7 +252,7 @@ export const STEP_TITLES_VI_G3_4: Record<string, string> = {
   unit1_4_2_special: '[Chuyên đề] Mượn từ số nguyên & tìm phân số □',
   unit1_4_2_step10: '[Tổng hợp] Cộng phân số cùng mẫu',
   unit1_4_2_step11: '[Tổng hợp] Trừ phân số cùng mẫu',
-  unit1_4_2_step13: '[Tổng hợp] Tự nhiên − phân số & trừ hỗn số mượn',
+  unit1_4_2_step13: '[Tổng hợp] Số tự nhiên − phân số',
   unit1_4_2_step12: '[Tổng hợp] Chương 1 Cộng trừ phân số',
 
   // 4-2 Unit 2: Tam giác

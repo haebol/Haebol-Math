@@ -576,19 +576,22 @@ function make422Target(stepNo: number, count: number, stage: ProblemStage, stage
         });
       }
       const perim = leg * 2 + base;
-      return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 둘레', `두 변의 길이가 각각 ${leg} cm이고 나머지 한 변이 ${base} cm인 이등변삼각형의 둘레는 [  ] cm입니다.`, `${perim}`);
+      return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 둘레', `두 변의 길이가 각각 ${leg} cm이고 나머지 한 변이 ${base} cm인 이등변삼각형의 둘레는 [  ] cm입니다.`, `${perim}`, {
+        mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', sideLabels: [`${leg} cm`, `${leg} cm`, `${base} cm`] },
+      });
     }
     if (stepNo === 2) {
-      const top = pick([40, 50, 60, 70, 80, 100, 110, 120]);
+      const top = pick([40, 50, 70, 80, 100, 110, 120]);
       const baseAngle = (180 - top) / 2;
       if (idx % 2 === 0) {
-        return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 밑각 구하기', '이등변삼각형에서 □의 각도는 몇 도일까요?', `${baseAngle}°`, {
+        return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 밑각 구하기', `이등변삼각형에서 꼭지각이 ${top}°일 때, 한 밑각은 [  ]°입니다.`, `${baseAngle}`, {
           acceptedAnswers: [`${baseAngle}`, `${baseAngle}°`],
-          mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', angleLabels: [`${top}°`, '□°', `${baseAngle}°`] },
+          mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', triWide: top >= 100, angleLabels: [`${top}°`, '□°', ''] },
         });
       }
-      return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 꼭지각', `이등변삼각형의 두 밑각이 각각 ${baseAngle}°일 때 나머지 한 각은 [  ]°입니다.`, `${top}`, {
-        mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', angleLabels: ['□°', `${baseAngle}°`, `${baseAngle}°`] },
+      return makeQuiz(idx + 1, stage, stageName, '이등변삼각형 꼭지각', `이등변삼각형에서 한 밑각이 ${baseAngle}°일 때, 꼭지각은 [  ]°입니다.`, `${top}`, {
+        acceptedAnswers: [`${top}`, `${top}°`],
+        mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'isosceles', triWide: top >= 100, angleLabels: ['□°', `${baseAngle}°`, ''] },
       });
     }
     if (stepNo === 3) {
@@ -599,9 +602,13 @@ function make422Target(stepNo: number, count: number, stage: ProblemStage, stage
         });
       }
       if (idx % 3 === 1) {
-        return makeQuiz(idx + 1, stage, stageName, '정삼각형 한 변', `세 변의 길이의 합이 ${s * 3} cm인 정삼각형의 한 변의 길이는 [  ] cm입니다.`, `${s}`);
+        return makeQuiz(idx + 1, stage, stageName, '정삼각형 한 변', `세 변의 길이의 합이 ${s * 3} cm인 정삼각형의 한 변의 길이는 [  ] cm입니다.`, `${s}`, {
+          mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'equilateral', sideLabels: ['□ cm', '□ cm', '□ cm'] },
+        });
       }
-      return makeQuiz(idx + 1, stage, stageName, '정삼각형 한 각', '정삼각형의 한 각의 크기는 언제나 [  ]°입니다.', '60');
+      return makeQuiz(idx + 1, stage, stageName, '정삼각형 한 각', '정삼각형의 한 각의 크기는 언제나 [  ]°입니다.', '60', {
+        mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: 'equilateral', angleLabels: ['□°', '', ''] },
+      });
     }
     if (stepNo === 4) {
       const cases = [
@@ -631,6 +638,7 @@ function make422Target(stepNo: number, count: number, stage: ProblemStage, stage
     const a2 = pick([30, 40, 45, 50, 60]);
     const a3 = 180 - a1 - a2;
     const ans = a3 > 90 ? '둔각삼각형' : a3 === 90 ? '직각삼각형' : '예각삼각형';
+    const triKind = a3 > 90 ? 'obtuse' : a3 === 90 ? 'right' : 'acute';
     return makeQuiz(
       idx + 1,
       stage,
@@ -638,7 +646,10 @@ function make422Target(stepNo: number, count: number, stage: ProblemStage, stage
       '나머지 각으로 삼각형 판별',
       `두 각이 ${a1}°, ${a2}°인 삼각형은 각의 크기에 따라 어떤 삼각형일까요?`,
       ans,
-      { choiceItems: ['예각삼각형', '직각삼각형', '둔각삼각형'] }
+      {
+        choiceItems: ['예각삼각형', '직각삼각형', '둔각삼각형'],
+        mathVisual: { kind: 'shape-2d-set', variant: 'triangle-props', triType: triKind, angleLabels: ['', `${a1}°`, `${a2}°`] },
+      }
     );
   });
 }
@@ -646,11 +657,74 @@ function make422Target(stepNo: number, count: number, stage: ProblemStage, stage
 export function generateUnit_4_2_2_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make422Target(1, 3, 5, '단원종합'),
-      ...make422Target(2, 4, 5, '단원종합'),
-      ...make422Target(3, 2, 5, '단원종합'),
-    ]);
+    // [종합] 2단원 삼각형 (방학연산 4쪽): 9문항 전체 '이등변삼각형의 각도 구하기' 1가지 유형 통일
+    // - 1번 예시풀이: 꼭지각 → 밑각 구하기 ((180° − 꼭지각) ÷ 2)
+    // - 2~9번: 꼭지각 → 밑각(4문항) + 밑각 → 꼭지각(4문항) 혼합, 9개 모두 서로 다른 각도, SVG 필수
+    const topPool = [40, 50, 70, 80, 90, 100, 110, 120, 130];
+    for (let i = topPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [topPool[i], topPool[j]] = [topPool[j], topPool[i]];
+    }
+    const chosenTops = topPool.slice(0, 9);
+    // 1번은 반드시 'find-base'(꼭지각→밑각), 2~9번은 find-base 4개 + find-top 4개 혼합
+    const restModes: Array<'find-base' | 'find-top'> = [
+      'find-top',
+      'find-base',
+      'find-top',
+      'find-base',
+      'find-top',
+      'find-base',
+      'find-top',
+      'find-base',
+    ];
+    const modes: Array<'find-base' | 'find-top'> = ['find-base', ...restModes];
+
+    return reindexProblems(
+      chosenTops.map((top, idx) => {
+        const baseAngle = (180 - top) / 2;
+        const mode = modes[idx];
+        if (mode === 'find-base') {
+          return makeQuiz(
+            idx + 1,
+            5,
+            '단원종합',
+            '이등변삼각형 밑각 구하기',
+            '이등변삼각형입니다.',
+            `${baseAngle}`,
+            {
+              acceptedAnswers: [`${baseAngle}`, `${baseAngle}°`],
+              answerTemplate: { slots: [{ answer: `${baseAngle}`, unit: '°' }] },
+              mathVisual: {
+                kind: 'shape-2d-set',
+                variant: 'triangle-props',
+                triType: 'isosceles',
+                triWide: top >= 100,
+                angleLabels: [`${top}°`, '□°', ''],
+              },
+            }
+          );
+        }
+        return makeQuiz(
+          idx + 1,
+          5,
+          '단원종합',
+          '이등변삼각형 꼭지각 구하기',
+          '이등변삼각형입니다.',
+          `${top}`,
+          {
+            acceptedAnswers: [`${top}`, `${top}°`],
+            answerTemplate: { slots: [{ answer: `${top}`, unit: '°' }] },
+            mathVisual: {
+              kind: 'shape-2d-set',
+              variant: 'triangle-props',
+              triType: 'isosceles',
+              triWide: top >= 100,
+              angleLabels: ['□°', `${baseAngle}°`, ''],
+            },
+          }
+        );
+      })
+    );
   }
   if (stepNo >= 6) {
     return reindexProblems([
@@ -803,9 +877,11 @@ function make424Target(stepNo: number, count: number, stage: ProblemStage, stage
       const ang = pick([50, 60, 70, 80]);
       return idx % 2 === 0
         ? makeQuiz(idx + 1, stage, stageName, '마름모 둘레', `한 변의 길이가 ${s} cm인 마름모의 네 변의 길이의 합은 [  ] cm입니다.`, `${s * 4}`, {
-            mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'rhombus', sideLabels: [`${s} cm`, `${s} cm`, `${s} cm`, `${s} cm`] },
+            mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'rhombus', sideLabels: [`${s} cm`, '', '', ''] },
           })
-        : makeQuiz(idx + 1, stage, stageName, '마름모 각도', `마름모에서 마주 보는 한 각이 ${ang}°일 때 이웃한 각의 크기는 [  ]°입니다.`, `${180 - ang}`);
+        : makeQuiz(idx + 1, stage, stageName, '마름모 각도', `마름모에서 한 각이 ${ang}°일 때 이웃한 각의 크기는 [  ]°입니다.`, `${180 - ang}`, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'quad-props', quadType: 'rhombus', angleLabels: [`${ang}°`, '', '□°', ''] },
+          });
     }
     // stepNo === 6: 사각형 포함 관계
     const qList = [
@@ -828,12 +904,203 @@ export function generateUnit_4_2_4_Problems(stepId: string): Problem[] {
     ]);
   }
   if (stepNo === 8) {
-    return reindexProblems([
-      ...make424Target(3, 2, 5, '종합평가'),
-      ...make424Target(4, 3, 5, '종합평가'),
-      ...make424Target(5, 2, 5, '종합평가'),
-      ...make424Target(6, 2, 5, '종합평가'),
-    ]);
+    // [종합] 4단원 사각형 (방학연산 9쪽):
+    // - 1열 (1·4·7번, 3문항): 평행사변형·마름모 변의 길이 구하기 (1번 예시: 둘레 36 cm 마름모 한 변 = 9 cm)
+    // - 2·3열 (2·3·5·6·8·9번, 6문항): 평행사변형·마름모 각도 계산 (마주 보는 각 같음 / 이웃한 두 각 합 180°)
+    // - 모든 문항에 같은 변 표시 + 각도 라벨이 명시된 도형 SVG 필수
+    const acutePool = [45, 50, 55, 60, 65, 70, 75, 80, 85];
+    for (let i = acutePool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [acutePool[i], acutePool[j]] = [acutePool[j], acutePool[i]];
+    }
+    const [a1, a2, a3, a4, a5, a6] = acutePool;
+    const obt1 = 180 - a5;
+    const obt2 = 180 - a6;
+
+    const pTop = randInt(8, 15);
+    const pSide = randInt(4, Math.min(9, pTop - 2));
+    const askTop = Math.random() < 0.5;
+    let p2Top = randInt(8, 14);
+    if (p2Top === pTop) p2Top = pTop >= 14 ? 8 : pTop + 1;
+    const p2Side = randInt(4, Math.min(8, p2Top - 2));
+    const p2Perim = (p2Top + p2Side) * 2;
+
+    const pAns = askTop ? `${pTop}` : `${pSide}`;
+
+    const q1 = makeQuiz(
+      1,
+      5,
+      '단원종합',
+      '마름모 변의 길이',
+      '둘레가 36 cm인 마름모입니다.',
+      '9',
+      {
+        acceptedAnswers: ['9', '9cm', '9 cm'],
+        answerTemplate: { slots: [{ answer: '9', unit: 'cm' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'rhombus',
+          sideLabels: ['□ cm', '', '', ''],
+        },
+      }
+    );
+
+    const q2 = makeQuiz(
+      2,
+      5,
+      '단원종합',
+      '평행사변형 이웃한 각',
+      '평행사변형입니다.',
+      `${180 - a1}`,
+      {
+        acceptedAnswers: [`${180 - a1}`, `${180 - a1}°`],
+        answerTemplate: { slots: [{ answer: `${180 - a1}`, unit: '°' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'parallelogram',
+          angleLabels: [`${a1}°`, '', '□°', ''],
+        },
+      }
+    );
+
+    const q3 = makeQuiz(
+      3,
+      5,
+      '단원종합',
+      '마름모 마주 보는 각',
+      '마름모입니다.',
+      `${a2}`,
+      {
+        acceptedAnswers: [`${a2}`, `${a2}°`],
+        answerTemplate: { slots: [{ answer: `${a2}`, unit: '°' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'rhombus',
+          angleLabels: [`${a2}°`, '□°', '', ''],
+        },
+      }
+    );
+
+    const q4 = makeQuiz(
+      4,
+      5,
+      '단원종합',
+      '평행사변형 변의 길이',
+      '평행사변형입니다.',
+      pAns,
+      {
+        acceptedAnswers: [pAns, `${pAns}cm`, `${pAns} cm`],
+        answerTemplate: { slots: [{ answer: pAns, unit: 'cm' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'parallelogram',
+          sideLabels: askTop
+            ? [`${pTop} cm`, `${pSide} cm`, '□ cm', `${pSide} cm`]
+            : [`${pTop} cm`, '□ cm', `${pTop} cm`, `${pSide} cm`],
+        },
+      }
+    );
+
+    const q5 = makeQuiz(
+      5,
+      5,
+      '단원종합',
+      '마름모 이웃한 각',
+      '마름모입니다.',
+      `${180 - a3}`,
+      {
+        acceptedAnswers: [`${180 - a3}`, `${180 - a3}°`],
+        answerTemplate: { slots: [{ answer: `${180 - a3}`, unit: '°' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'rhombus',
+          angleLabels: [`${a3}°`, '', '□°', ''],
+        },
+      }
+    );
+
+    const q6 = makeQuiz(
+      6,
+      5,
+      '단원종합',
+      '평행사변형 마주 보는 각',
+      '평행사변형입니다.',
+      `${a4}`,
+      {
+        acceptedAnswers: [`${a4}`, `${a4}°`],
+        answerTemplate: { slots: [{ answer: `${a4}`, unit: '°' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'parallelogram',
+          angleLabels: [`${a4}°`, '□°', '', ''],
+        },
+      }
+    );
+
+    const q7 = makeQuiz(
+      7,
+      5,
+      '단원종합',
+      '평행사변형 둘레와 변의 길이',
+      `둘레가 ${p2Perim} cm인 평행사변형입니다.`,
+      `${p2Side}`,
+      {
+        acceptedAnswers: [`${p2Side}`, `${p2Side}cm`, `${p2Side} cm`],
+        answerTemplate: { slots: [{ answer: `${p2Side}`, unit: 'cm' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'parallelogram',
+          sideLabels: [`${p2Top} cm`, '□ cm', '', ''],
+        },
+      }
+    );
+
+    const q8 = makeQuiz(
+      8,
+      5,
+      '단원종합',
+      '평행사변형 이웃한 각',
+      '평행사변형입니다.',
+      `${a5}`,
+      {
+        acceptedAnswers: [`${a5}`, `${a5}°`],
+        answerTemplate: { slots: [{ answer: `${a5}`, unit: '°' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'parallelogram',
+          angleLabels: ['□°', '', `${obt1}°`, ''],
+        },
+      }
+    );
+
+    const q9 = makeQuiz(
+      9,
+      5,
+      '단원종합',
+      '마름모 이웃한 각',
+      '마름모입니다.',
+      `${a6}`,
+      {
+        acceptedAnswers: [`${a6}`, `${a6}°`],
+        answerTemplate: { slots: [{ answer: `${a6}`, unit: '°' }] },
+        mathVisual: {
+          kind: 'shape-2d-set',
+          variant: 'quad-props',
+          quadType: 'rhombus',
+          angleLabels: ['□°', '', `${obt2}°`, ''],
+        },
+      }
+    );
+
+    return reindexProblems([q1, q2, q3, q4, q5, q6, q7, q8, q9]);
   }
   if (stepNo >= 9) {
     return reindexProblems([
@@ -900,9 +1167,11 @@ function make426Target(stepNo: number, count: number, stage: ProblemStage, stage
       const side = randInt(4, 12);
       return idx % 2 === 0
         ? makeQuiz(idx + 1, stage, stageName, '정다각형 둘레', `한 변의 길이가 ${side} cm인 정${p.name}의 둘레는 [  ] cm입니다.`, `${side * p.sides}`, {
-            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: p.sides, polySideLabel: `${side} cm` },
+            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: p.sides, showEqualTicks: true, polySideLabel: `${side} cm` },
           })
-        : makeQuiz(idx + 1, stage, stageName, '정다각형 한 변', `둘레가 ${side * p.sides} cm인 정${p.name}의 한 변의 길이는 [  ] cm입니다.`, `${side}`);
+        : makeQuiz(idx + 1, stage, stageName, '정다각형 한 변', `둘레가 ${side * p.sides} cm인 정${p.name}의 한 변의 길이는 [  ] cm입니다.`, `${side}`, {
+            mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: p.sides, showEqualTicks: true, polySideLabel: '□ cm' },
+          });
     }
     if (stepNo === 3) {
       const diagPolys: Array<{ sides: 4 | 5 | 6 | 8; name: string; diag: number }> = [
@@ -928,24 +1197,143 @@ function make426Target(stepNo: number, count: number, stage: ProblemStage, stage
     }
     // stepNo === 5: 다각형 내각의 합
     const p = pick([
-      { name: '오각형', tris: 3, sum: 540 },
-      { name: '육각형', tris: 4, sum: 720 },
-      { name: '칠각형', tris: 5, sum: 900 },
+      { sides: 5 as const, name: '오각형', tris: 3, sum: 540 },
+      { sides: 6 as const, name: '육각형', tris: 4, sum: 720 },
+      { sides: 7 as const, name: '칠각형', tris: 5, sum: 900 },
     ]);
     return idx % 2 === 0
-      ? makeQuiz(idx + 1, stage, stageName, '삼각형으로 나누기', `${p.name}${eulReul(p.name)} 한 꼭짓점에서 대각선을 그어 나누면 삼각형이 [  ]개 생깁니다.`, `${p.tris}`)
-      : makeQuiz(idx + 1, stage, stageName, '다각형 각의 합', `${p.name}의 모든 각의 크기의 합은 [  ]°입니다.`, `${p.sum}`);
+      ? makeQuiz(idx + 1, stage, stageName, '삼각형으로 나누기', `${p.name}${eulReul(p.name)} 한 꼭짓점에서 대각선을 그어 나누면 삼각형이 [  ]개 생깁니다.`, `${p.tris}`, {
+          mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: p.sides, showDiagonalsFromOneVertex: true },
+        })
+      : makeQuiz(idx + 1, stage, stageName, '다각형 각의 합', `${p.name}의 모든 각의 크기의 합은 [  ]°입니다.`, `${p.sum}`, {
+          mathVisual: { kind: 'shape-2d-set', variant: 'regular-polygon', polySides: p.sides, showDiagonalsFromOneVertex: true },
+        });
   });
 }
 
 export function generateUnit_4_2_6_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make426Target(2, 4, 5, '단원종합'),
-      ...make426Target(3, 3, 5, '단원종합'),
-      ...make426Target(5, 2, 5, '단원종합'),
-    ]);
+    // [종합] 6단원 다각형 (방학연산 10쪽):
+    // - 1열 (1·4·7번, 3문항): 정다각형 둘레 → 한 변의 길이 구하기 (1번 예시: 둘레 20 cm 정오각형 → 4 cm)
+    // - 2열 (2·5·8번, 3문항): 정다각형 한 변의 길이 → 둘레 구하기
+    // - 3열 (3·6·9번, 3문항): 한 꼭짓점에서 그을 수 있는 대각선의 개수 구하기 (사각형~팔각형, n − 3)
+    const sideChoices = [4, 5, 6, 7, 8, 9, 11, 12];
+    for (let i = sideChoices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [sideChoices[i], sideChoices[j]] = [sideChoices[j], sideChoices[i]];
+    }
+    const s1 = 4; // 1번 예시풀이: 둘레 20 cm 정오각형 → 한 변 4 cm
+    const remainingSides = sideChoices.filter(s => s !== s1);
+    const [s2, s3, p1, p2, p3] = remainingSides;
+
+    const col1Items: Array<{ sides: 5 | 6 | 8; name: string; sideLen: number }> = [
+      { sides: 5, name: '정오각형', sideLen: s1 },
+      { sides: 6, name: '정육각형', sideLen: s2 },
+      { sides: 8, name: '정팔각형', sideLen: s3 },
+    ];
+
+    const col2Polys: Array<{ sides: 5 | 6 | 7 | 8; name: string }> = [
+      { sides: 5, name: '정오각형' },
+      { sides: 6, name: '정육각형' },
+      { sides: 7, name: '정칠각형' },
+      { sides: 8, name: '정팔각형' },
+    ];
+    for (let i = col2Polys.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [col2Polys[i], col2Polys[j]] = [col2Polys[j], col2Polys[i]];
+    }
+    const col2Items = [
+      { ...col2Polys[0], sideLen: p1 },
+      { ...col2Polys[1], sideLen: p2 },
+      { ...col2Polys[2], sideLen: p3 },
+    ];
+
+    const diagPool: Array<{ sides: 4 | 5 | 6 | 7 | 8; label: string }> = [
+      { sides: 4, label: '사각형' },
+      { sides: 5, label: '오각형' },
+      { sides: 6, label: '육각형' },
+      { sides: 7, label: '칠각형' },
+      { sides: 8, label: '팔각형' },
+    ];
+    for (let i = diagPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [diagPool[i], diagPool[j]] = [diagPool[j], diagPool[i]];
+    }
+    const col3Items = diagPool.slice(0, 3);
+
+    let c1Idx = 0;
+    let c2Idx = 0;
+    let c3Idx = 0;
+
+    return reindexProblems(
+      Array.from({ length: 9 }, (_, idx) => {
+        const no = idx + 1;
+        const col = ((no - 1) % 3) + 1; // 1열(1·4·7), 2열(2·5·8), 3열(3·6·9)
+        if (col === 1) {
+          const item = col1Items[c1Idx++];
+          const perim = item.sideLen * item.sides;
+          return makeQuiz(
+            no,
+            5,
+            '단원종합',
+            '정다각형 한 변의 길이',
+            `둘레가 ${perim} cm인 ${item.name}의 한 변의 길이는 [  ] cm입니다.`,
+            `${item.sideLen}`,
+            {
+              acceptedAnswers: [`${item.sideLen}`, `${item.sideLen}cm`, `${item.sideLen} cm`],
+              mathVisual: {
+                kind: 'shape-2d-set',
+                variant: 'regular-polygon',
+                polySides: item.sides,
+                showEqualTicks: true,
+                polySideLabel: '□ cm',
+              },
+            }
+          );
+        }
+        if (col === 2) {
+          const item = col2Items[c2Idx++];
+          const perim = item.sideLen * item.sides;
+          return makeQuiz(
+            no,
+            5,
+            '단원종합',
+            '정다각형 둘레 구하기',
+            `한 변의 길이가 ${item.sideLen} cm인 ${item.name}의 둘레는 [  ] cm입니다.`,
+            `${perim}`,
+            {
+              acceptedAnswers: [`${perim}`, `${perim}cm`, `${perim} cm`],
+              mathVisual: {
+                kind: 'shape-2d-set',
+                variant: 'regular-polygon',
+                polySides: item.sides,
+                showEqualTicks: true,
+                polySideLabel: `${item.sideLen} cm`,
+              },
+            }
+          );
+        }
+        const dp = col3Items[c3Idx++];
+        const ans = dp.sides - 3;
+        return makeQuiz(
+          no,
+          5,
+          '단원종합',
+          '한 꼭짓점 대각선 개수',
+          `${dp.label}의 한 꼭짓점에서 그을 수 있는 대각선은 [  ]개입니다.`,
+          `${ans}`,
+          {
+            mathVisual: {
+              kind: 'shape-2d-set',
+              variant: 'regular-polygon',
+              polySides: dp.sides,
+              showDiagonalsFromOneVertex: true,
+            },
+          }
+        );
+      })
+    );
   }
   if (stepNo >= 6) {
     return reindexProblems([

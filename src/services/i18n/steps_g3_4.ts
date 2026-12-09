@@ -252,7 +252,7 @@ export const STEP_TITLES_EN_G3_4: Record<string, string> = {
   unit1_4_2_special: '[Special] Borrowing from Wholes & Missing Fractions (□)',
   unit1_4_2_step10: '[Review] Adding Like Fractions',
   unit1_4_2_step11: '[Review] Subtracting Like Fractions',
-  unit1_4_2_step13: '[Review] Whole − Fraction & Mixed-Number Borrowing',
+  unit1_4_2_step13: '[Review] Whole Number − Fraction',
   unit1_4_2_step12: '[Review] Unit 1 Fraction Add & Subtract',
 
   // 4-2 Unit 2: Triangles

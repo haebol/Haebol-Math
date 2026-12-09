@@ -479,8 +479,8 @@ strong {
   text-align: center;
   padding: 0 4px;
   font-size: 1em;
-  font-weight: 600;
-  line-height: 1.06;
+  font-weight: 700;
+  line-height: 1.08;
 }
 .frac .num {
   display: block;
@@ -489,7 +489,7 @@ strong {
 .frac .den,
 .unified-worksheet-sheet .frac .den {
   display: block;
-  border-top: 1.6px solid currentColor;
+  border-top: 1.85px solid currentColor;
   padding-top: 1px;
 }
 .mixed-frac,
@@ -503,8 +503,8 @@ strong {
 }
 .mixed-frac .whole,
 .unified-worksheet-sheet .mixed-frac .whole {
-  font-size: 1em;
-  font-weight: 600;
+  font-size: 1.03em;
+  font-weight: 700;
   line-height: 1;
 }
 

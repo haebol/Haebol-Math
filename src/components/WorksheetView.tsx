@@ -15,10 +15,11 @@ import {
   formatTodayCompactDate,
   WorksheetHeaderConfig,
 } from '../services/teacherPrefs';
-import { MasterQuestionCard, analyzeWorksheetCard } from './MasterQuestionCard';
+import { MasterQuestionCard, analyzeWorksheetCard, computeSheet3x3Indents } from './MasterQuestionCard';
 import { Grade2WorksheetView } from './Grade2WorksheetView';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
 import { renderTextWithFractions } from '../utils/fraction';
+import { getCircledNumber, stripStepNumberPrefix } from '../utils/stepLabel';
 import {
   buildRedSolvingGuide,
   getExampleProblemIds,
@@ -73,11 +74,6 @@ interface ResolvedWorksheetRow {
   minHeightPx: number;
   problems: (Problem | undefined)[];
 }
-
-const CIRCLED_NUMBERS = [
-  '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩',
-  '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳',
-];
 
 function hasRowVisual(pair: (Problem | undefined)[]): boolean {
   return pair.some(p => Boolean(p?.fractionVisual || p?.mathVisual || p?.customSvg));
@@ -267,6 +263,47 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   const isPinsetArithmeticUnit =
     matchedMeta?.gradeTerm === '3-2' &&
     (matchedUnit?.id === 1 || matchedUnit?.id === 2);
+  // 1-2 순수 연산 단원(덧셈과 뺄셈 1·2·3): 초등 1학년 가독성을 위해 숫자 크기·굵기 강화
+  const isGrade1_2PureArithmetic =
+    matchedMeta?.gradeTerm === '1-2' &&
+    (matchedUnit?.id === 2 || matchedUnit?.id === 4 || matchedUnit?.id === 6);
+  // 자연수 및 소수의 덧셈·뺄셈·곱셈 순수 연산 [종합]/[방학연산] 차시 (세로셈 자릿값 보조 점선 일괄 적용)
+  const PURE_ADD_SUB_MUL_COMP_IDS = new Set([
+    'unit_1_1_3_step07',
+    'unit_1_1_3_step08',
+    'unit_1_2_2_step09',
+    'unit_1_2_2_step10',
+    'unit_1_2_2_step11',
+    'unit_1_2_4_step06',
+    'unit_1_2_4_step07',
+    'unit_1_2_4_step08',
+    'unit_1_2_6_step07',
+    'unit_1_2_6_step08',
+    'unit_1_2_6_step09',
+    'unit_2_1_3_step09',
+    'unit_2_1_3_step10',
+    'unit_2_1_3_step11',
+    'unit_2_1_3_step12',
+    'unit1_3_1_step10',
+    'unit1_3_1_step11',
+    'unit1_3_1_step12',
+    'unit4_3_1_step06',
+    'unit4_3_1_step07',
+    'unit4_3_1_step08',
+    'unit1_step10',
+    'unit1_step11',
+    'unit1_step12',
+    'unit_4_1_3_step15',
+    'unit3_4_2_step11',
+    'unit3_4_2_step12',
+    'unit3_4_2_step14',
+    'unit_5_2_4_step10',
+    'unit_5_2_4_step11',
+    'unit_5_2_4_step12',
+  ]);
+  const isPureAddSubMulCompSheet = PURE_ADD_SUB_MUL_COMP_IDS.has(target.id);
+  const isEnlargedClock2x3 =
+    target.id === 'unit_1_2_5_step06' || target.id === 'unit_1_2_5_step07';
   // 자연수 순수 사칙연산 단원(소수·분수 제외): 풀이팁 박스 없이 세로셈 전체 풀이 + 받아올림/받아내림으로 직관 안내
   const isPureNaturalArithmeticUnit = [
     '1-1::3',
@@ -297,12 +334,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
       : matchedUnit
       ? matchedUnit.steps.findIndex(p => p.id === target.id)
       : -1;
-  const targetNumberPrefix = targetPresetIdx >= 0 ? CIRCLED_NUMBERS[targetPresetIdx] : '';
+  const targetNumberPrefix = targetPresetIdx >= 0 ? getCircledNumber(targetPresetIdx) : '';
 
-  const cleanTargetTitleKo = target.title
-    .replace(/^[①-⑳]\s*(\d+\.\s*)?/, '')
-    .replace(/^\d+\.\s*/, '')
-    .trim();
+  const cleanTargetTitleKo = stripStepNumberPrefix(target.title);
   const cleanTargetTitle = getLocalizedStepTitle(target.id, cleanTargetTitleKo, lang);
 
   const handleAnswerChange = (problemId: number, val: string) => {
@@ -339,6 +373,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
     .map(p => analyzeWorksheetCard(p).cardKind);
   const sheetHasWord = sheetCardKinds.includes('word');
   const sheetHasVertical = sheetCardKinds.includes('vertical');
+  const sheet3x3Indents = is3x3Layout
+    ? computeSheet3x3Indents(problems, sheetCardKinds)
+    : undefined;
 
   // 전 단원 공통: 예시풀이 문항 결정 (다중 예시풀이 지원: 예) unit4_step10 → 1·2번, unit4_step13 → 4번)
   const exampleProblemIdSet = new Set(
@@ -373,7 +410,9 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
             <div
               className={`${
                 lang === 'ko'
-                  ? 'text-[15px] print:text-[13.5px]'
+                  ? customHeaderTitle && customHeaderTitle.length >= 34
+                    ? 'text-[14px] sm:text-[14.5px] print:text-[12.5px]'
+                    : 'text-[15px] print:text-[13.5px]'
                   : 'text-[13.5px] print:text-[12.5px]'
               } font-bold tracking-tight font-sans leading-snug whitespace-nowrap truncate`}
             >
@@ -501,8 +540,36 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
         </div>
       </header>
 
-      {/* Grid Layout: 3x3 (9 problems) or 2x5 / 2x4 */}
-      {is3x3Layout ? (
+      {/* Grid Layout: 2x3 (enlarged 1-2 Clock comprehensive), 3x3 (9 problems) or 2x5 / 2x4 */}
+      {isEnlargedClock2x3 ? (
+        <div
+          id="worksheet-container"
+          className="problems-grid flex-1 min-h-0 grid grid-cols-2 grid-rows-3 gap-3 print:gap-2.5 w-full min-h-[860px] print:min-h-0"
+        >
+          {problems.map(prob => {
+            if (!prob) return null;
+            const isExampleCard = exampleProblemIdSet.has(prob.id);
+            const exampleGuideText = isExampleCard
+              ? buildRedSolvingGuide(prob, target)
+              : undefined;
+            return (
+              <MasterQuestionCard
+                key={prob.id}
+                problem={prob}
+                layout="3x3"
+                sheetHasWord={sheetHasWord}
+                sheetHasVertical={sheetHasVertical}
+                showAllAnswers={showAllAnswers}
+                isExampleCard={isExampleCard}
+                exampleGuideText={exampleGuideText}
+                pinsetArithmetic={false}
+                studentAnswer={studentAnswers[prob.id]}
+                onAnswerChange={val => handleAnswerChange(prob.id, val)}
+              />
+            );
+          })}
+        </div>
+      ) : is3x3Layout ? (
         <div id="worksheet-container" className="problems-grid grid-3x3 w-full">
           {problems.map(prob => {
             if (!prob) return null;
@@ -518,10 +585,12 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                 layout="3x3"
                 sheetHasWord={sheetHasWord}
                 sheetHasVertical={sheetHasVertical}
+                sheet3x3Indents={sheet3x3Indents}
                 showAllAnswers={showAllAnswers}
                 isExampleCard={isExampleCard}
                 exampleGuideText={exampleGuideText}
-                pinsetArithmetic={isPinsetArithmeticUnit}
+                pinsetArithmetic={isPinsetArithmeticUnit || isPureAddSubMulCompSheet}
+                largeBoldArithmetic={isGrade1_2PureArithmetic}
                 studentAnswer={studentAnswers[prob.id]}
                 onAnswerChange={val => handleAnswerChange(prob.id, val)}
               />
@@ -642,6 +711,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                       isExampleCard={isExampleCard}
                       exampleGuideText={exampleGuideText}
                       pinsetArithmetic={isPinsetArithmeticUnit}
+                      largeBoldArithmetic={isGrade1_2PureArithmetic}
                       minHeightPx={effectiveMinHeightPx}
                       studentAnswer={studentAnswers[prob.id]}
                       onAnswerChange={val => handleAnswerChange(prob.id, val)}

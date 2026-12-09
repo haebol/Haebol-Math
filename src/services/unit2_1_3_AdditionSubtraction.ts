@@ -361,47 +361,62 @@ export function generateUnit213TargetQuestion(levelId: number, qIndex: number = 
   }
 }
 
-// 9~13단계: 종합 9문항 생성기 (3x3 그리드 전용, 홀수 가로셈 50%, 짝수 세로셈 50% 1:1)
+// 9~13단계: 종합 9문항 생성기 (9~12단계: 1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 동일 난이도 연습)
 export function generateUnit213Comprehensive9(levelId: number): Problem[] {
   const problems: Problem[] = [];
   const seen = new Set<string>();
 
+  const makeZeroBorrow = (isVertical: boolean): Unit213RawQuestion => {
+    const t1 = getRandomInt(5, 9);
+    const t2 = getRandomInt(1, t1 - 2);
+    const o2 = getRandomInt(3, 9);
+    const n1 = t1 * 10;
+    const n2 = t2 * 10 + o2;
+    return {
+      q: `${n1} − ${n2} =`,
+      ans: n1 - n2,
+      num1: n1,
+      num2: n2,
+      type: 'subtraction',
+      isVerticalCandidate: isVertical,
+    };
+  };
+
+  const makeHardDoubleCarry = (isVertical: boolean): Unit213RawQuestion => {
+    const o1 = getRandomInt(6, 9);
+    const o2 = getRandomInt(Math.max(5, 11 - o1), 9);
+    const t1 = getRandomInt(5, 9);
+    const t2 = getRandomInt(Math.max(4, 10 - t1), 9);
+    const n1 = t1 * 10 + o1;
+    const n2 = t2 * 10 + o2;
+    return {
+      q: `${n1} + ${n2} =`,
+      ans: n1 + n2,
+      num1: n1,
+      num2: n2,
+      type: 'addition',
+      isVerticalCandidate: isVertical,
+    };
+  };
+
   if (levelId === 12) {
-    // [종합] 받아올림 두 번 · 0 받아내림 집중 (5문항 올림 2회 덧셈 + 4문항 몇십 - 두 자리 0 받아내림)
+    // [종합] 받아올림 두 번 · 0 받아내림 집중 (1·2열 세로셈, 3열 가로셈 / 1·7번 0 받아내림, 2·8번 받아올림 두 번)
     const slots: Array<'doubleCarry' | 'zeroBorrow'> = [
-      'doubleCarry', 'zeroBorrow', 'doubleCarry',
-      'zeroBorrow', 'doubleCarry', 'zeroBorrow',
-      'doubleCarry', 'zeroBorrow', 'doubleCarry',
+      'zeroBorrow', 'doubleCarry', 'doubleCarry',
+      'doubleCarry', 'zeroBorrow', 'zeroBorrow',
+      'zeroBorrow', 'doubleCarry', 'doubleCarry',
     ];
     slots.forEach((mode, idx) => {
       const no = idx + 1;
-      const isVertical = no % 2 === 0;
-      let raw: Unit213RawQuestion;
-      if (mode === 'doubleCarry') {
-        raw = generateUnit213TargetQuestion(4, isVertical ? 9 : 7);
-        for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
-          raw = generateUnit213TargetQuestion(4, isVertical ? 9 : 7);
-        }
-      } else {
-        const makeZeroBorrow = (): Unit213RawQuestion => {
-          const t1 = getRandomInt(4, 9);
-          const t2 = getRandomInt(1, t1 - 2);
-          const o2 = getRandomInt(2, 9);
-          const n1 = t1 * 10;
-          const n2 = t2 * 10 + o2;
-          return {
-            q: `${n1} − ${n2} =`,
-            ans: n1 - n2,
-            num1: n1,
-            num2: n2,
-            type: 'subtraction',
-            isVerticalCandidate: isVertical,
-          };
-        };
-        raw = makeZeroBorrow();
-        for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
-          raw = makeZeroBorrow();
-        }
+      const isCol3 = no % 3 === 0;
+      const isVertical = !isCol3;
+      const gen = () =>
+        mode === 'doubleCarry'
+          ? (no === 2 || no === 8 ? makeHardDoubleCarry(isVertical) : generateUnit213TargetQuestion(4, isVertical ? 9 : 7))
+          : makeZeroBorrow(isVertical);
+      let raw = gen();
+      for (let attempt = 0; attempt < 50 && seen.has(raw.q); attempt++) {
+        raw = gen();
       }
       seen.add(raw.q);
 
@@ -423,51 +438,82 @@ export function generateUnit213Comprehensive9(levelId: number): Problem[] {
     return problems;
   }
 
-  let subPool: number[] = [];
+  if (levelId === 13) {
+    // [종합] 덧뺄셈 관계 · □ 구하기 · 세 수 혼합 집중 (7, 8단계 - 비순수 연산, 기존 유지)
+    const subPool = [7, 7, 7, 7, 7, 8, 8, 8, 8];
+    subPool.forEach((lvl, idx) => {
+      const no = idx + 1;
+      const qIdx = 7 + (idx % 4);
+      let raw = generateUnit213TargetQuestion(lvl, qIdx);
+      for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
+        raw = generateUnit213TargetQuestion(lvl, qIdx);
+      }
+      seen.add(raw.q);
+      problems.push({
+        id: no,
+        stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
+        stageName: `[${no}번] □ 구하기·세 수 혼합`,
+        stageSubtitle: Unit_2_1_3_Data.levels.find((l) => l.id === lvl)?.title || '3단원 종합',
+        stageColor: 'amber',
+        type: raw.type,
+        format: 'horizontal',
+        num1: raw.num1,
+        num2: raw.num2,
+        answer: raw.ans,
+        displayStr: raw.q,
+        answerStr: String(raw.ans),
+      });
+    });
+    return problems;
+  }
+
+  let subPool: Array<number | 'zeroBorrow'> = [];
   let stageTitle = '';
 
   if (levelId === 9) {
-    // [종합 1] 받아올림 있는 두 자리 덧셈 종합 (1, 2, 3, 4단계)
+    // [종합 1] 받아올림 있는 두 자리 덧셈 종합 (1·7번 올림 2회 최고 난이도)
     stageTitle = '받아올림 덧셈 종합';
-    subPool = [1, 2, 3, 4, 1, 2, 3, 4, 4];
+    subPool = [4, 2, 1, 3, 4, 2, 4, 3, 4];
   } else if (levelId === 10) {
-    // [종합 2] 받아내림 있는 두 자리 뺄셈 종합 (5, 6, 7단계)
+    // [종합 2] 받아내림 있는 두 자리 뺄셈 종합 (1·7번 0 받아내림 최고 난이도, 순수 뺄셈)
     stageTitle = '받아내림 뺄셈 종합';
-    subPool = [5, 6, 7, 5, 6, 7, 5, 6, 6];
-  } else if (levelId === 13) {
-    // [종합] 덧뺄셈 관계 · □ 구하기 · 세 수 혼합 집중 (7, 8단계)
-    stageTitle = '□ 구하기·세 수 혼합';
-    subPool = [7, 7, 7, 7, 7, 8, 8, 8, 8];
+    subPool = ['zeroBorrow', 6, 5, 6, 5, 6, 'zeroBorrow', 6, 5];
   } else {
-    // [종합 3] 3단원 총괄 종합 (1~8단계 전 범위)
+    // [종합 3] 3단원 총괄 종합 (1·7번 0 받아내림, 2·8번 올림 두 번, 3·6·9번 가로셈)
     stageTitle = '3단원 덧셈·뺄셈 총괄';
-    subPool = [1, 2, 3, 4, 5, 6, 7, 8, 4];
+    subPool = ['zeroBorrow', 4, 2, 5, 3, 6, 'zeroBorrow', 4, 8];
   }
 
-  subPool.forEach((lvl, idx) => {
+  subPool.forEach((slot, idx) => {
     const no = idx + 1;
-    const preferVertical = no % 2 === 0; // 짝수 번호(2, 4, 6, 8번) 세로셈 가능 시 세로셈
-    const qIdx =
-      levelId === 13
-        ? 7 + (idx % 4)
-        : preferVertical
-          ? (no % 4 === 0 ? 10 : 9)
-          : (no % 4 === 3 ? 8 : 7);
-    let raw = generateUnit213TargetQuestion(lvl, qIdx);
-    for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
-      raw = generateUnit213TargetQuestion(lvl, qIdx);
+    const isCol3 = no % 3 === 0;
+    const isVertical = !isCol3;
+    const qIdx = isVertical ? (no % 4 === 0 ? 10 : 9) : (no % 4 === 3 ? 8 : 7);
+    const gen = (): Unit213RawQuestion => {
+      if (slot === 'zeroBorrow') return makeZeroBorrow(isVertical);
+      if (slot === 4 && (no === 1 || no === 7 || (levelId === 11 && (no === 2 || no === 8)))) {
+        return makeHardDoubleCarry(isVertical);
+      }
+      return generateUnit213TargetQuestion(slot, qIdx);
+    };
+    let raw = gen();
+    for (let attempt = 0; attempt < 50 && seen.has(raw.q); attempt++) {
+      raw = gen();
     }
     seen.add(raw.q);
-    const isVertical = preferVertical && (raw.isVerticalCandidate ?? false);
 
     problems.push({
       id: no,
       stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
       stageName: `[${no}번] ${stageTitle}`,
-      stageSubtitle: Unit_2_1_3_Data.levels.find((l) => l.id === lvl)?.title || '3단원 종합',
+      stageSubtitle:
+        slot === 'zeroBorrow'
+          ? '일의 자리가 0인 (몇십)−(두)'
+          : Unit_2_1_3_Data.levels.find((l) => l.id === slot)?.title || '3단원 종합',
       stageColor: 'amber',
       type: raw.type,
       format: isVertical ? 'vertical' : 'horizontal',
+      horizontalExpr: isCol3 && slot === 8 ? raw.q : undefined,
       num1: raw.num1,
       num2: raw.num2,
       answer: raw.ans,

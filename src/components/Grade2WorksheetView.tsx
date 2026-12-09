@@ -105,7 +105,7 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
         ? `${t.worksheetG2ExamplePrefix}: ${item.num1 ?? item.answer}×${item.num2 ?? item.answer}=${item.product ?? ''}`
         : item.num1 !== undefined && item.num2 !== undefined && (item.op || '×') === '×'
         ? t.worksheetG2ExampleSkip(item.num1, item.num2)
-        : t.worksheetBadgeExample
+        : ''
       : '';
 
     // Adaptive line-spacing and box sizing to evenly fill A4 portrait page
@@ -293,7 +293,15 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
             <div className="flex items-center justify-between gap-3 text-[#102340] w-full overflow-visible">
               <div className="flex items-center gap-1.5 min-w-0 overflow-visible">
                 <ManduMascot variant="worksheet" isStatic={isPrintStaging} />
-                <div className="text-[15px] print:text-[13.5px] font-bold tracking-tight font-sans whitespace-nowrap truncate">
+                <div
+                  className={`${
+                    lang === 'ko'
+                      ? customHeaderTitle && customHeaderTitle.length >= 34
+                        ? 'text-[14px] sm:text-[14.5px] print:text-[12.5px]'
+                        : 'text-[15px] print:text-[13.5px]'
+                      : 'text-[13.5px] print:text-[12.5px]'
+                  } font-bold tracking-tight font-sans leading-snug whitespace-nowrap truncate`}
+                >
                   <span>
                     {customHeaderTitle ||
                       `${brandLabel} | ${localizedUnit2} ${localizedStepTitle}`}
@@ -311,20 +319,43 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
                 </div>
               </div>
 
-              {/* Grade-term + Name blank on one crisp line */}
-              <div className="flex items-center gap-3 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
-                <span className="font-bold text-[#102340]">
-                  {customHeaderRight || t.gradeLabelFull('2-2')}
-                </span>
-                <span className="inline-flex items-center">
-                  <span>{t.worksheetNameLabel} (</span>
-                  <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
-                  <span>)</span>
-                </span>
-                {autoDateStr && (
-                  <span className="text-[11px] font-medium text-[#5A708D]">
-                    {autoDateStr}
-                  </span>
+              {/* Vacation mode: DAY XX + Date blank; Regular mode: Grade-term + Name blank */}
+              <div className="flex items-center gap-2.5 text-xs print:text-[11.5px] font-semibold text-[#102340] tracking-tight whitespace-nowrap shrink-0">
+                {customHeaderRight ? (
+                  <>
+                    <span className="font-extrabold text-[#132B4F] tabular-nums">
+                      {customHeaderRight}
+                    </span>
+                    <span className="inline-flex items-center text-[#3E5573]">
+                      {lang === 'ko' ? (
+                        <>
+                          <span>날짜 (</span>
+                          <span className="inline-block w-[30px]">&nbsp;</span>
+                          <span>월</span>
+                          <span className="inline-block w-[30px]">&nbsp;</span>
+                          <span>일)</span>
+                        </>
+                      ) : (
+                        <span>{t.vacationDateLine}</span>
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-bold text-[#102340]">
+                      {t.gradeLabelFull('2-2')}
+                    </span>
+                    <span className="inline-flex items-center">
+                      <span>{t.worksheetNameLabel} (</span>
+                      <span className="inline-block w-[84px] print:w-[80px]">&nbsp;</span>
+                      <span>)</span>
+                    </span>
+                    {autoDateStr && (
+                      <span className="text-[11px] font-medium text-[#5A708D]">
+                        {autoDateStr}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -387,8 +418,14 @@ export const Grade2WorksheetView: React.FC<Grade2WorksheetViewProps> = ({
           )}
 
           {/* Worksheet Footer Note */}
-          <footer className="font-body mt-2 pt-1 flex items-center justify-between text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] print:mt-1 print:pt-0.5">
-            <span>{pageNumberLabel || ''}</span>
+          <footer className="font-body mt-2 pt-1 flex items-center justify-between gap-2 text-[10.5px] font-medium text-[#64748B] print:text-[8.5px] print:text-[#475569] print:mt-1 print:pt-0.5">
+            {pageNumberLabel ? (
+              <span className="font-sans font-bold text-[#132B4F] tabular-nums">
+                {pageNumberLabel}
+              </span>
+            ) : (
+              <span />
+            )}
             <span>{t.worksheetFooterBrand}</span>
           </footer>
         </div>

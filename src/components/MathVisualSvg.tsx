@@ -986,29 +986,58 @@ export const MathVisualSvg: React.FC<MathVisualSvgProps> = ({
   }
 
   // ---------------------------------------------------------------------------
-  // 7. 3-1 아날로그 시계 (Clock with optional second hand)
+  // 7. 아날로그 시계 (전 학년 공통: 시침 빨간색·굵게, 분침 파란색 통일)
   // ---------------------------------------------------------------------------
   if (spec.kind === 'clock') {
     const cx = 48;
     const cy = 48;
-    const r = 40;
+    const r = 41;
     const sec = spec.second ?? 0;
     const minAngle = ((spec.minute + sec / 60) * 6 - 90) * (Math.PI / 180);
     const hourAngle = (((spec.hour % 12) + spec.minute / 60) * 30 - 90) * (Math.PI / 180);
     const secAngle = (sec * 6 - 90) * (Math.PI / 180);
+    const hideHands = Boolean(spec.blankHands && !showAnswer);
+    const isAnswerDrawnHands = Boolean(spec.blankHands && showAnswer);
+    const isEnlargedCell = Boolean(spec.enlargedInCell);
+    const hourHandColor = '#DC2626';
+    const minuteHandColor = '#2563EB';
 
     return (
       <svg
         viewBox="0 0 96 96"
-        style={{ height: compact ? '76px' : '88px', width: 'auto' }}
-        className="block max-w-full overflow-visible select-none"
-        aria-label={`시계 ${spec.hour}시 ${spec.minute}분`}
+        style={
+          spec.enlarged || isEnlargedCell
+            ? undefined
+            : { height: compact ? '76px' : '88px', width: 'auto' }
+        }
+        className={`block max-w-full overflow-visible select-none ${
+          spec.enlarged
+            ? 'h-[158px] print:h-[144px] w-auto mx-auto'
+            : isEnlargedCell
+            ? 'h-[118px] sm:h-[126px] print:h-[108px] w-auto mx-auto'
+            : ''
+        }`}
+        aria-label={
+          hideHands
+            ? `빈 시계판 (${spec.hour}시${spec.minute > 0 ? ` ${spec.minute}분` : ''} 그리기)`
+            : `시계 ${spec.hour}시 ${spec.minute}분`
+        }
       >
-        <circle cx={cx} cy={cy} r={r} fill="#FFFFFF" stroke={strokeMain} strokeWidth={2} />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="#FFFFFF"
+          stroke={strokeMain}
+          strokeWidth={spec.enlarged ? 2.1 : isEnlargedCell ? 2.0 : 2}
+        />
         {Array.from({ length: 60 }).map((_, i) => {
           const ang = (i * 6 - 90) * (Math.PI / 180);
           const isHour = i % 5 === 0;
-          const r1 = r - (isHour ? 6 : 3);
+          if (spec.enlarged && !isHour) {
+            return null;
+          }
+          const r1 = r - (isHour ? (spec.enlarged || isEnlargedCell ? 6.2 : 6) : isEnlargedCell ? 3.4 : 3);
           return (
             <line
               key={i}
@@ -1017,66 +1046,81 @@ export const MathVisualSvg: React.FC<MathVisualSvgProps> = ({
               x2={cx + r * Math.cos(ang)}
               y2={cy + r * Math.sin(ang)}
               stroke={strokeMain}
-              strokeWidth={isHour ? 1.5 : 0.7}
+              strokeWidth={
+                isHour
+                  ? spec.enlarged || isEnlargedCell
+                    ? 1.75
+                    : 1.5
+                  : isEnlargedCell
+                  ? 0.85
+                  : 0.7
+              }
             />
           );
         })}
         {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((num, idx) => {
           const ang = (idx * 30 - 90) * (Math.PI / 180);
+          const numRadius = spec.enlarged ? 27.5 : isEnlargedCell ? 27.5 : 28;
           return (
             <text
               key={num}
-              x={cx + 28 * Math.cos(ang)}
-              y={cy + 28 * Math.sin(ang) + 3.5}
+              x={cx + numRadius * Math.cos(ang)}
+              y={cy + numRadius * Math.sin(ang) + (spec.enlarged || isEnlargedCell ? 3.6 : 3.5)}
               textAnchor="middle"
-              fontSize={9.5}
-              fontWeight={600}
+              fontSize={spec.enlarged ? 10.5 : isEnlargedCell ? 9.8 : 9.5}
+              fontWeight={spec.enlarged || isEnlargedCell ? 700 : 600}
               fill={strokeMain}
             >
               {num}
             </text>
           );
         })}
-        {/* Hour hand */}
-        <line
-          x1={cx}
-          y1={cy}
-          x2={cx + 19 * Math.cos(hourAngle)}
-          y2={cy + 19 * Math.sin(hourAngle)}
-          stroke={strokeMain}
-          strokeWidth={2.8}
-          strokeLinecap="round"
-        />
-        {/* Minute hand */}
-        <line
-          x1={cx}
-          y1={cy}
-          x2={cx + 28 * Math.cos(minAngle)}
-          y2={cy + 28 * Math.sin(minAngle)}
-          stroke={strokeMain}
-          strokeWidth={1.9}
-          strokeLinecap="round"
-        />
-        {/* Second hand (dashed or thin red/gray) */}
-        {spec.second !== undefined && (
+        {!hideHands && (
+          <>
+            {/* Minute hand (파란색 분침 — 시침 아래 그려 빨간 시침이 항상 선명하게 보이도록) */}
+            <line
+              x1={cx}
+              y1={cy}
+              x2={cx + (isEnlargedCell ? 32.5 : 29) * Math.cos(minAngle)}
+              y2={cy + (isEnlargedCell ? 32.5 : 29) * Math.sin(minAngle)}
+              stroke={minuteHandColor}
+              strokeWidth={spec.enlarged ? 2.2 : isEnlargedCell ? 2.1 : 2.0}
+              strokeLinecap="round"
+              className={isAnswerDrawnHands ? 'worksheet-answer-value' : undefined}
+            />
+            {/* Hour hand (빨간색·굵은 시침) */}
+            <line
+              x1={cx}
+              y1={cy}
+              x2={cx + 18.5 * Math.cos(hourAngle)}
+              y2={cy + 18.5 * Math.sin(hourAngle)}
+              stroke={hourHandColor}
+              strokeWidth={spec.enlarged ? 3.8 : isEnlargedCell ? 3.6 : 3.4}
+              strokeLinecap="round"
+              className={isAnswerDrawnHands ? 'worksheet-answer-value' : undefined}
+            />
+          </>
+        )}
+        {/* Second hand (thin dark slate dashed so it never collides with red hour hand) */}
+        {!hideHands && spec.second !== undefined && (
           <line
             x1={cx}
             y1={cy}
             x2={cx + 31 * Math.cos(secAngle)}
             y2={cy + 31 * Math.sin(secAngle)}
-            stroke="#DC2626"
+            stroke="#334155"
             strokeWidth={1.1}
             strokeDasharray="3 1.5"
             className="print:stroke-stone-700"
           />
         )}
-        <circle cx={cx} cy={cy} r={2.6} fill={strokeMain} />
+        <circle cx={cx} cy={cy} r={spec.enlarged || isEnlargedCell ? 2.8 : 2.6} fill={strokeMain} />
       </svg>
     );
   }
 
   // ---------------------------------------------------------------------------
-  // 7-B. 2-2 두 시계 비교 (Clock Pair for elapsed time)
+  // 7-B. 두 시계 비교 (Clock Pair — 시침 빨간색·굵게, 분침 파란색 통일)
   // ---------------------------------------------------------------------------
   if (spec.kind === 'clock-pair') {
     const renderMiniClock = (ox: number, hour: number, minute: number, label?: string) => {
@@ -1120,22 +1164,24 @@ export const MathVisualSvg: React.FC<MathVisualSvgProps> = ({
               </text>
             );
           })}
-          <line
-            x1={cx}
-            y1={cy}
-            x2={cx + 15.5 * Math.cos(hourAngle)}
-            y2={cy + 15.5 * Math.sin(hourAngle)}
-            stroke={strokeMain}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-          />
+          {/* Minute hand (blue) */}
           <line
             x1={cx}
             y1={cy}
             x2={cx + 23.5 * Math.cos(minAngle)}
             y2={cy + 23.5 * Math.sin(minAngle)}
-            stroke={strokeMain}
-            strokeWidth={1.7}
+            stroke="#2563EB"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+          />
+          {/* Hour hand (bold red) */}
+          <line
+            x1={cx}
+            y1={cy}
+            x2={cx + 15.5 * Math.cos(hourAngle)}
+            y2={cy + 15.5 * Math.sin(hourAngle)}
+            stroke="#DC2626"
+            strokeWidth={3.0}
             strokeLinecap="round"
           />
           <circle cx={cx} cy={cy} r={2.2} fill={strokeMain} />
@@ -1177,6 +1223,46 @@ export const MathVisualSvg: React.FC<MathVisualSvgProps> = ({
         />
         {renderMiniClock(112, spec.endHour, spec.endMinute, spec.endLabel)}
       </svg>
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7-C. 수직 3행 뛰어 세기 (2-2 1단원 네 자리 수 경계값 자릿수 정렬)
+  // ---------------------------------------------------------------------------
+  if (spec.kind === 'vertical-skip-count') {
+    return (
+      <div
+        className="flex flex-col items-center justify-center gap-1 py-1 select-none w-full"
+        aria-label={`수직 뛰어 세기 ${spec.values.join(' → ')}`}
+      >
+        {spec.values.map((val, idx) => {
+          const isBlank = idx === spec.blankIndex;
+          return (
+            <React.Fragment key={idx}>
+              {idx > 0 && (
+                <div className="text-slate-400 print:text-stone-500 text-[13px] print:text-[11px] font-bold leading-none">
+                  ↓
+                </div>
+              )}
+              {isBlank ? (
+                <div className="inline-flex items-center justify-center w-[112px] sm:w-[122px] print:w-[100px] h-[36px] sm:h-[38px] print:h-[32px] rounded-[5px] border-[1.7px] border-[#64748B] print:border-stone-500 bg-[#FAFCFF] print:bg-white font-sans font-bold tabular-nums tracking-[0.16em] text-[19px] sm:text-[21px] print:text-[17px] leading-none">
+                  {showAnswer ? (
+                    <span className="worksheet-answer-value text-[#1D4ED8] print:text-black">
+                      {val}
+                    </span>
+                  ) : (
+                    <span className="text-transparent">&nbsp;</span>
+                  )}
+                </div>
+              ) : (
+                <div className="inline-flex items-center justify-center w-[112px] sm:w-[122px] print:w-[100px] h-[32px] sm:h-[34px] print:h-[28px] font-sans font-bold tabular-nums tracking-[0.16em] text-[19px] sm:text-[21px] print:text-[17px] text-[#0B172A] leading-none">
+                  {val}
+                </div>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
     );
   }
 
@@ -2078,55 +2164,102 @@ export const MathVisualSvg: React.FC<MathVisualSvgProps> = ({
 
     if (spec.variant === 'triangle-angles') {
       const angs = spec.angles ?? [60, 70, null];
-      const isLeftRightAngle = angs[0] === 90;
-      const p0 = isLeftRightAngle ? { x: 34, y: 78 } : { x: 24, y: 78 };
-      const p1 = { x: 158, y: 78 };
-      const p2 = isLeftRightAngle ? { x: 34, y: 16 } : { x: 96, y: 16 };
-      const labelPos = isLeftRightAngle
-        ? [
-            { x: 52, y: 66 },
-            { x: 126, y: 68 },
-            { x: 52, y: 36 },
-          ]
-        : [
-            { x: 50, y: 68 },
-            { x: 132, y: 68 },
-            { x: 94, y: 35 },
-          ];
       const knownSum = angs.reduce<number>((s, v) => s + (v ?? 0), 0);
       const missingVal = 180 - knownSum;
+      const fullAngs = angs.map(v => (v === null ? missingVal : v));
+      const [a0, a1] = fullAngs;
+      const r0 = toRad(a0);
+      const r1 = toRad(a1);
+      const r2 = Math.PI - r0 - r1;
+      const side02 = Math.sin(r1) / Math.max(0.05, Math.sin(r2));
+      const rawPts = [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: side02 * Math.cos(r0), y: -side02 * Math.sin(r0) },
+      ];
+      const minX = Math.min(...rawPts.map(p => p.x));
+      const maxX = Math.max(...rawPts.map(p => p.x));
+      const minY = Math.min(...rawPts.map(p => p.y));
+      const maxY = Math.max(...rawPts.map(p => p.y));
+      const sc = Math.min(156 / Math.max(1e-4, maxX - minX), 76 / Math.max(1e-4, maxY - minY));
+      const rcx = (minX + maxX) / 2;
+      const rcy = (minY + maxY) / 2;
+      const pts = rawPts.map(p => ({
+        x: 92 + (p.x - rcx) * sc,
+        y: 50 + (p.y - rcy) * sc,
+      }));
+
+      const getCornerInfo = (idx: number) => {
+        const v = pts[idx];
+        const prev = pts[(idx + 2) % 3];
+        const next = pts[(idx + 1) % 3];
+        const v1x = prev.x - v.x;
+        const v1y = prev.y - v.y;
+        const v2x = next.x - v.x;
+        const v2y = next.y - v.y;
+        const l1 = Math.hypot(v1x, v1y) || 1;
+        const l2 = Math.hypot(v2x, v2y) || 1;
+        const u1x = v1x / l1;
+        const u1y = v1y / l1;
+        const u2x = v2x / l2;
+        const u2y = v2y / l2;
+        const bx = u1x + u2x;
+        const by = u1y + u2y;
+        const bl = Math.hypot(bx, by) || 1;
+        const halfSin = Math.max(0.22, Math.sin(toRad(fullAngs[idx]) / 2));
+        const dist = Math.min(Math.min(l1, l2) * 0.48, Math.max(21, 10.5 / halfSin));
+        return {
+          v,
+          u1x,
+          u1y,
+          u2x,
+          u2y,
+          lx: v.x + (bx / bl) * dist,
+          ly: v.y + (by / bl) * dist,
+        };
+      };
 
       return (
         <svg
-          viewBox="0 0 184 94"
-          style={{ height: compact ? '66px' : '78px', width: 'auto' }}
+          viewBox="0 0 184 100"
+          style={{ height: compact ? '76px' : '88px', width: 'auto' }}
           className="block max-w-full overflow-visible select-none"
           aria-label="삼각형 세 각"
         >
           <polygon
-            points={`${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`}
+            points={pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
             fill={fillSoft}
             stroke={strokeMain}
             strokeWidth={1.8}
             strokeLinejoin="round"
           />
-          {isLeftRightAngle && (
-            <path
-              d={`M ${p0.x + 12} ${p0.y} L ${p0.x + 12} ${p0.y - 12} L ${p0.x} ${p0.y - 12}`}
-              fill="none"
-              stroke={strokeMain}
-              strokeWidth={1.4}
-            />
-          )}
           {angs.map((v, i) => {
-            if (isLeftRightAngle && i === 0) return null;
-            const pos = labelPos[i];
+            const ci = getCornerInfo(i);
+            const isGivenRight = v === 90;
             const isMissing = v === null;
+            if (isGivenRight) {
+              const sq = 11;
+              const q1x = ci.v.x + ci.u1x * sq;
+              const q1y = ci.v.y + ci.u1y * sq;
+              const q2x = ci.v.x + ci.u2x * sq;
+              const q2y = ci.v.y + ci.u2y * sq;
+              const qcx = ci.v.x + (ci.u1x + ci.u2x) * sq;
+              const qcy = ci.v.y + (ci.u1y + ci.u2y) * sq;
+              return (
+                <polyline
+                  key={`tr-${i}`}
+                  points={`${q1x.toFixed(1)},${q1y.toFixed(1)} ${qcx.toFixed(1)},${qcy.toFixed(1)} ${q2x.toFixed(1)},${q2y.toFixed(1)}`}
+                  fill="none"
+                  stroke={strokeMain}
+                  strokeWidth={1.4}
+                />
+              );
+            }
             return (
               <text
                 key={`ta-${i}`}
-                x={pos.x}
-                y={pos.y}
+                x={ci.lx.toFixed(1)}
+                y={ci.ly.toFixed(1)}
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={11.5}
@@ -2141,70 +2274,126 @@ export const MathVisualSvg: React.FC<MathVisualSvgProps> = ({
       );
     }
 
-    // quad-angles (사각형 네 각의 합 360°)
+    // quad-angles (사각형 네 각의 합 360°) — mathematically exact interior angles
     const qAngs = spec.angles ?? [90, 90, 110, null];
-    const hasLeftRightAngles = qAngs[0] === 90 && qAngs[3] === 90;
-    const qp = hasLeftRightAngles
-      ? [
-          { x: 32, y: 78 },
-          { x: 152, y: 78 },
-          { x: 132, y: 18 },
-          { x: 32, y: 18 },
-        ]
-      : [
-          { x: 28, y: 78 },
-          { x: 154, y: 78 },
-          { x: 138, y: 18 },
-          { x: 46, y: 22 },
-        ];
-    const qLabelPos = [
-      { x: qp[0].x + 22, y: qp[0].y - 12 },
-      { x: qp[1].x - 24, y: qp[1].y - 12 },
-      { x: qp[2].x - 18, y: qp[2].y + 15 },
-      { x: qp[3].x + 20, y: qp[3].y + 15 },
-    ];
     const qKnownSum = qAngs.reduce<number>((s, v) => s + (v ?? 0), 0);
     const qMissingVal = 360 - qKnownSum;
+    const fullQ = qAngs.map(v => (v === null ? qMissingVal : v));
+    const [q0, q1, , q3] = fullQ;
+    const phiDeg = q0 + q3 - 180; // angle of top edge p3 -> p2 in math y-UP coords
+    const phiRad = toRad(phiDeg);
+    const rQ0 = toRad(q0);
+    const rQ1 = toRad(q1);
+    const uTopX = Math.cos(phiRad);
+    const uTopY = Math.sin(phiRad);
+    const uRightX = -Math.cos(rQ1);
+    const uRightY = Math.sin(rQ1);
+    const det = uTopX * uRightY - uTopY * uRightX;
+
+    // Choose left-edge length L0 so both vertical sides stay well-proportioned and convex
+    const L0 = phiDeg < -8 ? 0.72 : phiDeg > 8 ? 0.5 : 0.6;
+    const p3x = L0 * Math.cos(rQ0);
+    const p3y = L0 * Math.sin(rQ0);
+    let p2x = 1 + 0.6 * uRightX;
+    let p2y = 0.6 * uRightY;
+    if (Math.abs(det) > 1e-4) {
+      const rhsX = 1 - p3x;
+      const rhsY = -p3y;
+      const tTop = (rhsX * uRightY - rhsY * uRightX) / det;
+      if (tTop > 0.25) {
+        p2x = p3x + tTop * uTopX;
+        p2y = p3y + tTop * uTopY;
+      }
+    }
+    const rawQuad = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: p2x, y: -p2y },
+      { x: p3x, y: -p3y },
+    ];
+    const qMinX = Math.min(...rawQuad.map(p => p.x));
+    const qMaxX = Math.max(...rawQuad.map(p => p.x));
+    const qMinY = Math.min(...rawQuad.map(p => p.y));
+    const qMaxY = Math.max(...rawQuad.map(p => p.y));
+    const qSc = Math.min(154 / Math.max(1e-4, qMaxX - qMinX), 74 / Math.max(1e-4, qMaxY - qMinY));
+    const qRcx = (qMinX + qMaxX) / 2;
+    const qRcy = (qMinY + qMaxY) / 2;
+    const qp = rawQuad.map(p => ({
+      x: 92 + (p.x - qRcx) * qSc,
+      y: 50 + (p.y - qRcy) * qSc,
+    }));
+
+    const getQuadCornerInfo = (idx: number) => {
+      const v = qp[idx];
+      const prev = qp[(idx + 3) % 4];
+      const next = qp[(idx + 1) % 4];
+      const v1x = prev.x - v.x;
+      const v1y = prev.y - v.y;
+      const v2x = next.x - v.x;
+      const v2y = next.y - v.y;
+      const l1 = Math.hypot(v1x, v1y) || 1;
+      const l2 = Math.hypot(v2x, v2y) || 1;
+      const u1x = v1x / l1;
+      const u1y = v1y / l1;
+      const u2x = v2x / l2;
+      const u2y = v2y / l2;
+      const bx = u1x + u2x;
+      const by = u1y + u2y;
+      const bl = Math.hypot(bx, by) || 1;
+      const halfSin = Math.max(0.3, Math.sin(toRad(fullQ[idx]) / 2));
+      const dist = Math.min(Math.min(l1, l2) * 0.44, Math.max(20, 11 / halfSin));
+      return {
+        v,
+        u1x,
+        u1y,
+        u2x,
+        u2y,
+        lx: v.x + (bx / bl) * dist,
+        ly: v.y + (by / bl) * dist,
+      };
+    };
 
     return (
       <svg
-        viewBox="0 0 184 94"
-        style={{ height: compact ? '66px' : '78px', width: 'auto' }}
+        viewBox="0 0 184 100"
+        style={{ height: compact ? '76px' : '88px', width: 'auto' }}
         className="block max-w-full overflow-visible select-none"
         aria-label="사각형 네 각"
       >
         <polygon
-          points={qp.map(p => `${p.x},${p.y}`).join(' ')}
+          points={qp.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
           fill={fillSoft}
           stroke={strokeMain}
           strokeWidth={1.8}
           strokeLinejoin="round"
         />
-        {hasLeftRightAngles && (
-          <>
-            <path
-              d={`M ${qp[0].x + 11} ${qp[0].y} L ${qp[0].x + 11} ${qp[0].y - 11} L ${qp[0].x} ${qp[0].y - 11}`}
-              fill="none"
-              stroke={strokeMain}
-              strokeWidth={1.4}
-            />
-            <path
-              d={`M ${qp[3].x + 11} ${qp[3].y} L ${qp[3].x + 11} ${qp[3].y + 11} L ${qp[3].x} ${qp[3].y + 11}`}
-              fill="none"
-              stroke={strokeMain}
-              strokeWidth={1.4}
-            />
-          </>
-        )}
         {qAngs.map((v, i) => {
-          if (hasLeftRightAngles && (i === 0 || i === 3)) return null;
-          const pos = qLabelPos[i];
+          const ci = getQuadCornerInfo(i);
+          const isGivenRight = v === 90;
           const isMissing = v === null;
+          if (isGivenRight) {
+            const sq = 10;
+            const q1x = ci.v.x + ci.u1x * sq;
+            const q1y = ci.v.y + ci.u1y * sq;
+            const q2x = ci.v.x + ci.u2x * sq;
+            const q2y = ci.v.y + ci.u2y * sq;
+            const qcx = ci.v.x + (ci.u1x + ci.u2x) * sq;
+            const qcy = ci.v.y + (ci.u1y + ci.u2y) * sq;
+            return (
+              <polyline
+                key={`qr-${i}`}
+                points={`${q1x.toFixed(1)},${q1y.toFixed(1)} ${qcx.toFixed(1)},${qcy.toFixed(1)} ${q2x.toFixed(1)},${q2y.toFixed(1)}`}
+                fill="none"
+                stroke={strokeMain}
+                strokeWidth={1.4}
+              />
+            );
+          }
           return (
             <text
               key={`qa-${i}`}
-              x={pos.x}
-              y={pos.y}
+              x={ci.lx.toFixed(1)}
+              y={ci.ly.toFixed(1)}
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={11.5}

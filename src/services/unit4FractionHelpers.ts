@@ -22,6 +22,7 @@ export function isGrade3Term2Unit4(
  */
 export function getMandatoryExampleProblemId(target: TargetAnalysis): number | null {
   if (target.id === 'unit4_step13') return 4;
+  if (target.id === 'unit_6_2_6_step09' || target.id === 'unit_6_2_6_step08') return 1;
   return null;
 }
 
@@ -242,14 +243,37 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
   }
 
   // 4-C. 길이·시간 단위 변환 (1-2, 2-2, 3-1)
+  const mCmToCmMatch = rawQ.match(/(\d+)\s*m\s+(\d+)\s*cm\s*=/);
+  if (mCmToCmMatch) {
+    const cmVal = parseInt(mCmToCmMatch[2], 10);
+    if (cmVal < 10) {
+      return `1 m = 100 cm예요.\ncm 자리가 한 자리면 십의 자리에 0을 꼭 써요!`;
+    }
+    return `1 m = 100 cm! m는 백의 자리, cm는 십·일의 자리에 써요.`;
+  }
+  if (/\d+\s*cm\s*=/.test(rawQ) && rawQ.includes('m') && !rawQ.includes('mm')) {
+    return `100 cm = 1 m! 백의 자리가 m, 나머지 두 자리가 cm예요.`;
+  }
   if (/\d+\s*m\s*=/.test(rawQ) && rawQ.includes('cm')) {
     return `1 m = 100 cm! m 자리 숫자 뒤에 0을 2개 붙여 cm로 바꿔요.`;
   }
   if (/\d+\s*cm\s*\d*\s*mm\s*=/.test(rawQ) || (rawQ.includes('cm') && rawQ.includes('mm') && rawQ.includes('='))) {
     return `1 cm = 10 mm! cm에 10을 곱한 뒤 mm를 더해요.`;
   }
-  if ((rawQ.includes('시간') && rawQ.includes('분') && rawQ.includes('=')) || (rawQ.includes('분') && rawQ.includes('초') && rawQ.includes('='))) {
-    return `1시간 = 60분, 1분 = 60초! 큰 단위에 60을 곱해 작은 단위로 바꿔요.`;
+  if (rawQ.includes('일') && rawQ.includes('시간') && rawQ.includes('=')) {
+    return `1일 = 24시간이에요! 24를 더하거나 빼서 단위를 바꿔요.`;
+  }
+  if (rawQ.includes('주일') && rawQ.includes('일') && rawQ.includes('=')) {
+    return `1주일 = 7일이에요! 7씩 묶거나 7을 빼서 단위를 바꿔요.`;
+  }
+  if (rawQ.includes('년') && rawQ.includes('개월') && rawQ.includes('=')) {
+    return `1년 = 12개월이에요! 12를 더하거나 빼서 단위를 바꿔요.`;
+  }
+  if (rawQ.includes('시간') && rawQ.includes('분') && rawQ.includes('=') && !rawQ.includes('초')) {
+    return `1시간 = 60분이에요! 시간→분은 60을 더하고, 분→시간·분은 60을 빼서 구해요.`;
+  }
+  if (rawQ.includes('분') && rawQ.includes('초') && rawQ.includes('=')) {
+    return `1분 = 60초! 큰 단위에 60을 곱해 작은 단위로 바꿔요.`;
   }
 
   // 4-D. 시계 읽기 (1-2, 2-2, 3-1) — '시각' 안의 '각'이 각도 규칙에 걸리지 않도록 먼저 판별
@@ -260,15 +284,94 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
     rawQ.includes('긴바늘') ||
     (rawQ.includes('시') && rawQ.includes('분') && rawQ.includes('['))
   ) {
-    if (rawQ.includes('초')) {
-      return `짧은바늘은 시, 긴바늘은 분, 가장 가는 바늘은 초를 차례로 읽어요.`;
+    if (targetId.startsWith('unit_1_2_5') || (problem.mathVisual?.kind === 'clock' && problem.mathVisual.enlarged)) {
+      if (problem.mathVisual?.kind === 'clock' && problem.mathVisual.blankHands) {
+        return `빨간 짧은바늘은 시를, 파란 긴바늘은 정각이면 12, 30분이면 6에 그려요.\n(30분일 때는 짧은바늘을 두 숫자 사이에 그려요!)`;
+      }
+      return `파란 긴바늘이 12에 있으면 정각(몇 시), 6에 있으면 몇 시 30분이에요.\n빨간 짧은바늘이 가리키거나 지난 숫자를 시로 읽어요.`;
     }
-    return `짧은바늘은 시, 긴바늘은 분(큰 눈금 1칸=5분, 작은 눈금=1분)을 읽어요.`;
+    if (targetId.startsWith('unit_2_2_4') || (problem.mathVisual?.kind === 'clock' && problem.mathVisual.enlargedInCell)) {
+      return `빨간 짧은바늘은 시, 파란 긴바늘은 분이에요.\n큰 눈금 한 칸은 5분, 작은 눈금 한 칸은 1분씩 세어요.`;
+    }
+    if (rawQ.includes('초')) {
+      return `빨간 짧은바늘은 시, 파란 긴바늘은 분, 점선 바늘은 초를 차례로 읽어요.`;
+    }
+    return `빨간 짧은바늘은 시, 파란 긴바늘은 분(큰 눈금 1칸=5분, 작은 눈금=1분)을 읽어요.`;
   }
 
-  // 4-E. 자로 길이 재기 (2-1)
-  if (rawQ.includes('길이') && (rawQ.includes('cm') || rawQ.includes('자'))) {
+  // 4-E. 자로 길이 재기 (2-1, 2-2, 3-1 — 실제 자 그림이나 눈금 문항에만 적용)
+  if (
+    problem.mathVisual?.kind === 'ruler' ||
+    (rawQ.includes('자') && rawQ.includes('눈금')) ||
+    (rawQ.includes('자로') && rawQ.includes('길이'))
+  ) {
     return `물건의 끝 눈금에서 시작 눈금을 빼면 길이를 정확히 구할 수 있어요.`;
+  }
+
+  // 4-F. 4-2 도형·소수 자릿값 및 5-2 소수 곱셈·직육면체 모서리 합 핵심 풀이팁 (분수/둘레/각도/각기둥 범용 규칙보다 먼저 정확히 판별)
+  if (targetId === 'unit_5_2_4_step11') {
+    return `자연수처럼 곱한 뒤 소수점 아래 자릿수 합만큼 왼쪽으로 옮기고, 자리가 모자라면 앞자리에 0을 채워요!`;
+  }
+  if (
+    targetId === 'unit_5_2_5_step07' ||
+    (rawQ.includes('모서리') && (rawQ.includes('직육면체') || rawQ.includes('정육면체')))
+  ) {
+    return `직육면체는 (가로 + 세로 + 높이) × 4, 정육면체는 (한 모서리) × 12로 구해요.`;
+  }
+  if (
+    targetId === 'unit3_4_2_step10' ||
+    (/\d+\/100\b/.test(rawQ) && (rawQ.includes('소수') || rawQ.includes('=')))
+  ) {
+    return `분모가 100이면 소수 두 자리 수로 나타내요.`;
+  }
+  if (rawQ.includes('이등변삼각형')) {
+    const topM = rawQ.match(/꼭지각이\s*(\d+)°/);
+    if (topM) {
+      const top = parseInt(topM[1], 10);
+      const rem = 180 - top;
+      return `이등변삼각형은 두 밑각의 크기가 같아요!\n(180° − ${top}°) ÷ 2 = ${rem}° ÷ 2 = ${rem / 2}°`;
+    }
+    const baseM = rawQ.match(/밑각이\s*(\d+)°/);
+    if (baseM) {
+      const base = parseInt(baseM[1], 10);
+      return `두 밑각의 크기가 모두 ${base}°이므로\n180° − (${base}° × 2) = ${180 - base * 2}°`;
+    }
+    if (problem.mathVisual?.kind === 'shape-2d-set' && problem.mathVisual.variant === 'triangle-props') {
+      const labels = problem.mathVisual.angleLabels || [];
+      const topNumM = (labels[0] || '').match(/^(\d+)°$/);
+      if (topNumM) {
+        const top = parseInt(topNumM[1], 10);
+        const rem = 180 - top;
+        return `이등변삼각형은 두 밑각의 크기가 같아요!\n(180° − ${top}°) ÷ 2 = ${rem}° ÷ 2 = ${rem / 2}°`;
+      }
+      const baseNumM = (labels[1] || labels[2] || '').match(/^(\d+)°$/);
+      if (baseNumM) {
+        const base = parseInt(baseNumM[1], 10);
+        return `두 밑각의 크기가 모두 ${base}°이므로\n180° − (${base}° × 2) = ${180 - base * 2}°`;
+      }
+    }
+  }
+  if (rawQ.includes('마름모') && rawQ.includes('둘레')) {
+    const perimM = rawQ.match(/둘레가\s*(\d+)\s*cm/);
+    if (perimM) {
+      const p = parseInt(perimM[1], 10);
+      return `마름모는 네 변의 길이가 모두 같아요!\n(둘레) ÷ 4 = ${p} ÷ 4 = ${p / 4} cm`;
+    }
+    return `마름모는 네 변의 길이가 모두 같으므로 (둘레) ÷ 4로 한 변의 길이를 구해요.`;
+  }
+  if ((rawQ.includes('정다각형') || /정[삼사오육칠팔]각형/.test(rawQ)) && rawQ.includes('한 변')) {
+    return `정다각형은 모든 변의 길이가 같으므로 (둘레) ÷ (변의 수)로 한 변의 길이를 구해요.`;
+  }
+  if (rawQ.includes('한 꼭짓점에서') && rawQ.includes('대각선')) {
+    return `한 꼭짓점에서 그을 수 있는 대각선의 개수는 (꼭짓점의 수) − 3이에요.`;
+  }
+  if (rawQ.includes('평행사변형') || rawQ.includes('마름모')) {
+    if (rawQ.includes('각')) {
+      return `마주 보는 각의 크기는 같고, 이웃한 두 각의 크기의 합은 180°예요.`;
+    }
+    if (rawQ.includes('변') || rawQ.includes('길이')) {
+      return `평행사변형은 마주 보는 두 변의 길이가 서로 같아요.`;
+    }
   }
 
   // 5. 소수 세로셈 (덧셈·뺄셈·곱셈·나눗셈)
@@ -390,8 +493,8 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
     return `소수 한 자리는 분모 10, 두 자리는 분모 100인 분수로 바꿔 나타내요.`;
   }
 
-  // 9-B. (자연수) ÷ (자연수) 몫을 분수로 나타내기 (6-1 1단원)
-  const natDivFracMatch = rawQ.match(/(\d+)\s*÷\s*(\d+)/);
+  // 9-B. (자연수) ÷ (자연수) 몫을 분수로 나타내기 (6-1 1단원 — 분수÷분수 식 오매칭 방지)
+  const natDivFracMatch = !/\d+\/\d+/.test(rawQ) ? rawQ.match(/(\d+)\s*÷\s*(\d+)/) : null;
   if (natDivFracMatch && (rawQ.includes('몫을 분수로') || ans.includes('/'))) {
     const a = natDivFracMatch[1];
     const b = natDivFracMatch[2];
@@ -401,12 +504,24 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
   // 10. 분수 사칙연산·약분·통분 (4-2, 5-1, 5-2, 6-1, 6-2)
   if (/\d+\/\d+/.test(rawQ)) {
     if (rawQ.includes('÷')) {
+      if (/\d+[과와]\s*\d+\/\d+/.test(rawQ)) {
+        return `대분수를 가분수로 고친 뒤, 나누는 분수를 뒤집어 곱해요. (÷ → × 역수)`;
+      }
       return `나누는 수를 뒤집어 곱셈으로 바꾼 뒤 약분해 계산해요. (÷ → × 역수)`;
     }
     if (rawQ.includes('×')) {
       return `분모는 분모끼리, 분자는 분자끼리 곱해요.\n(중간에 약분하면 더 쉬워요!)`;
     }
     if (rawQ.includes('+') || rawQ.includes('-') || rawQ.includes('−')) {
+      if (targetId === 'unit1_4_2_step13') {
+        return `자연수에서 1을 분모와 같은 가분수로 받아내림한 뒤 분자끼리 빼요.`;
+      }
+      if (targetId === 'unit1_4_2_step11') {
+        return `분자끼리 뺄 수 없으면 자연수에서 1을 받아내림해 가분수로 바꾸어 빼요.`;
+      }
+      if (targetId.startsWith('unit1_4_2_')) {
+        return `분모는 그대로 두고, 자연수는 자연수끼리 분자는 분자끼리 계산해요.`;
+      }
       return `분모가 다르면 통분하고, 분모는 그대로 두고 분자끼리 계산해요.`;
     }
     if (rawQ.includes('기약분수') || rawQ.includes('약분')) {
@@ -479,9 +594,21 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
     }
   }
 
-  // 11-B. 원주율·원주·원의 넓이 (6-2 5단원 — 괄호 혼합계산보다 먼저 판별)
-  if (rawQ.includes('원주율') || rawQ.includes('원주')) {
-    return `원주율 = 원주 ÷ 지름, 원주 = 지름 × 원주율 공식을 적용해요.`;
+  // 11-B. 원기둥 전개도 / 원주·원의 넓이 (6-2 5·6단원 — 괄호 혼합계산보다 먼저 판별)
+  if (
+    targetId === 'unit_6_2_6_step09' ||
+    targetId === 'unit_6_2_6_step08' ||
+    targetId === 'unit_6_2_6_step06' ||
+    rawQ.includes('전개도 옆면') ||
+    (rawQ.includes('원기둥') && rawQ.includes('전개도'))
+  ) {
+    return `(옆면의 가로) = (지름) × (원주율), (옆면의 넓이) = (가로) × (높이)`;
+  }
+  if (targetId === 'unit_6_2_5_step08' || rawQ.includes('원의 넓이')) {
+    return `원의 넓이 = 반지름 × 반지름 × 원주율 (지름이 주어지면 ÷ 2로 반지름을 먼저 구해요!)`;
+  }
+  if (targetId === 'unit_6_2_5_step07' || rawQ.includes('원주율') || rawQ.includes('원주')) {
+    return `원주 = 지름 × 원주율 = 반지름 × 2 × 원주율 (지름 = 원주 ÷ 원주율)`;
   }
 
   // 12. 혼합계산 (괄호 / 곱셈·나눗셈 우선 / 덧·뺄 차례대로)
@@ -521,6 +648,9 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
   }
 
   // 15. 비와 비율 / 비례식 / 비례배분
+  if (rawQ.includes('간단한 자연수의 비')) {
+    return `전항과 후항을 두 수의 공약수(최대공약수)로 나누어 가장 간단한 자연수의 비로 나타내요.`;
+  }
   if (rawQ.includes(':') && rawQ.includes('=')) {
     return `비례식의 성질 '내항의 곱 = 외항의 곱'을 이용해 구해요.`;
   }

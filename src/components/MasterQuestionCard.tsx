@@ -16,7 +16,9 @@ import {
   WORKSHEET_STYLE,
   CardKind,
   AnalyzedCard,
+  Sheet3x3Indents,
   extractHeaderEquationPrompt,
+  computeSheet3x3Indents,
   getHorizontalAlignClass,
   analyzeWorksheetCard,
   startsWithTextPrompt,
@@ -25,21 +27,24 @@ import {
 export {
   WORKSHEET_STYLE,
   extractHeaderEquationPrompt,
+  computeSheet3x3Indents,
   getHorizontalAlignClass,
   analyzeWorksheetCard,
   startsWithTextPrompt,
 };
-export type { CardKind, AnalyzedCard };
+export type { CardKind, AnalyzedCard, Sheet3x3Indents };
 
 interface MasterQuestionCardProps {
   problem: Problem;
   layout: '2x5' | '3x3';
   sheetHasWord: boolean;
   sheetHasVertical?: boolean;
+  sheet3x3Indents?: Sheet3x3Indents;
   showAllAnswers: boolean;
   isExampleCard?: boolean;
   exampleGuideText?: string;
   pinsetArithmetic?: boolean;
+  largeBoldArithmetic?: boolean;
   roleLabel?: string;
   minHeightPx?: number;
   studentAnswer?: string;
@@ -58,10 +63,12 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
   layout,
   sheetHasWord,
   sheetHasVertical = false,
+  sheet3x3Indents,
   showAllAnswers,
   isExampleCard = false,
   exampleGuideText,
   pinsetArithmetic = false,
+  largeBoldArithmetic = false,
   roleLabel,
   minHeightPx,
   studentAnswer,
@@ -81,13 +88,16 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
     cardKind,
   } = analyzed;
   const inlineNumberWithText = is3x3 && startsWithTextPrompt(problem, analyzed);
+  const isVerticalRounding =
+    isVerticalProblem &&
+    problem.decimalMath?.op === '÷' &&
+    (problem.questionText || problem.displayStr || '').includes('반올림');
   const horizontalAlignClass = getHorizontalAlignClass(
     cardKind,
     sheetHasWord,
     is3x3,
     sheetHasVertical,
-    problem,
-    effectiveShowAnswer
+    sheet3x3Indents
   );
 
   const renderMiniTableProblem = () => {
@@ -183,13 +193,13 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
 
     if (isVerticalProblem) {
       const showDivSteps =
-        effectiveShowAnswer && problem.type === 'division' && !problem.decimalMath;
+        effectiveShowAnswer && (problem.type === 'division' || problem.decimalMath?.op === '÷');
       const showMulSteps =
-        effectiveShowAnswer && problem.type === 'multiplication' && !problem.decimalMath;
+        effectiveShowAnswer && (problem.type === 'multiplication' || problem.decimalMath?.op === '×');
       const showArithmeticCarries =
         isExample && !problem.compoundMath;
       const isPureArithmeticVertical = pinsetArithmetic && !problem.compoundMath;
-      const hasDecimalGuides = Boolean(problem.decimalMath && problem.decimalMath.op !== '×');
+      const hasDecimalGuides = Boolean(problem.decimalMath);
       return (
         <>
           <AutoFitWidth
@@ -203,6 +213,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
               showCarries={showArithmeticCarries}
               isRedExample={isExample}
               pinsetArithmetic={isPureArithmeticVertical}
+              largeBoldArithmetic={largeBoldArithmetic}
               size={is3x3 ? 'compact' : 'normal'}
               isPrint={true}
               studentAnswer={studentAnswer}
@@ -237,6 +248,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
             problem={problem}
             showAnswer={effectiveShowAnswer}
             pinsetArithmetic={pinsetArithmetic}
+            largeBoldArithmetic={largeBoldArithmetic}
             size={is3x3 ? 'compact' : 'normal'}
             isPrint={true}
             studentAnswer={studentAnswer}
@@ -247,18 +259,11 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
     }
 
     const inlineBadges =
-      inlineNumberWithText && (problem.isChallenge || isExample) ? (
+      inlineNumberWithText && problem.isChallenge ? (
         <span className="inline-flex items-center align-middle mr-1.5 gap-1">
-          {problem.isChallenge && (
-            <span className="font-semibold text-rose-600 text-[10.5px] leading-tight shrink-0">
-              {t.worksheetBadgeChallenge}
-            </span>
-          )}
-          {isExample && (
-            <span className="px-1.5 py-[1px] rounded bg-[#FEE2E2] text-[#DC2626] text-[10px] font-extrabold leading-tight shrink-0">
-              {t.worksheetBadgeExample}
-            </span>
-          )}
+          <span className="font-semibold text-rose-600 text-[10.5px] leading-tight shrink-0">
+            {t.worksheetBadgeChallenge}
+          </span>
         </span>
       ) : undefined;
 
@@ -273,6 +278,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
         isCompact3x3={is3x3}
         inlineWithNumber={inlineNumberWithText}
         inlinePrefix={inlineBadges}
+        largeBoldArithmetic={largeBoldArithmetic}
       />
     );
   };
@@ -296,10 +302,42 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
         <div className="min-w-0 flex-1 space-y-0.5 [overflow-wrap:break-word]">
           {lines.map((line, idx) => (
             <div key={idx} className="leading-[1.35] min-w-0 [overflow-wrap:break-word]">
-              {renderTextWithFractions(line)}
+              {renderTextWithFractions(line, undefined, { plainCircle: true })}
             </div>
           ))}
         </div>
+      </div>
+    );
+  };
+
+  const renderVerticalRoundingAnswerBox = () => {
+    if (!isVerticalRounding) return null;
+    const ansText = String(problem.answerStr || problem.decimalMath?.ansStr || '').trim();
+    const ansColorClass = isExample ? 'text-[#DC2626]' : WORKSHEET_STYLE.answerText;
+    return (
+      <div
+        className={`shrink-0 w-full flex items-center justify-end gap-1.5 mt-auto pt-1 ${
+          is3x3
+            ? 'pr-[10px] pb-[6px] sm:pr-[12px] sm:pb-[8px] print:pr-[8px] print:pb-[5px]'
+            : 'pr-[16px] pb-[10px] sm:pr-[20px] sm:pb-[12px] print:pr-[14px] print:pb-[8px]'
+        } select-none`}
+      >
+        <span className="text-[12.5px] print:text-[11px] font-medium text-[#475569] shrink-0">
+          {t.worksheetAnswerWord}
+        </span>
+        <span className="inline-flex items-center justify-center min-w-[74px] sm:min-w-[82px] print:min-w-[66px] h-[34px] sm:h-[36px] print:h-[29px] px-2.5 rounded-[4px] border-[1.5px] border-[#94A3B8] bg-[#FAFCFF]">
+          {effectiveShowAnswer ? (
+            <span
+              className={`${ansColorClass} font-bold tabular-nums leading-none ${
+                is3x3 ? WORKSHEET_STYLE.size3x3 : WORKSHEET_STYLE.size2x5
+              }`}
+            >
+              {ansText}
+            </span>
+          ) : (
+            <span className="text-transparent">&nbsp;</span>
+          )}
+        </span>
       </div>
     );
   };
@@ -312,11 +350,11 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
         <div
           className={`group problem-card ${isRedExampleCard ? 'example-red-card' : ''} border-2 border-dashed border-[#B6C7DE] rounded-[4px] ${WORKSHEET_STYLE.vertical.card} h-full relative bg-white min-h-[250px] print:min-h-0 min-w-0 overflow-hidden`}
         >
-          <div className="flex-1 flex items-start gap-1.5 w-full min-w-0 pr-0.5">
-            <span className="shrink-0 tabular-nums font-semibold text-[#132B4F] text-[12.5px] sm:text-[13px] print:text-[11px] leading-[1.45] pt-[2px] print:pt-[1.5px] select-none">
+          <div className="flex-1 flex items-stretch gap-1.5 w-full min-w-0 min-h-0 pr-0.5">
+            <span className="self-start shrink-0 tabular-nums font-semibold text-[#132B4F] text-[12.5px] sm:text-[13px] print:text-[11px] leading-[1.45] pt-[2px] print:pt-[1.5px] select-none">
               {problem.id}.
             </span>
-            <div className="flex-1 flex flex-col justify-start min-w-0">
+            <div className="flex-1 flex flex-col justify-start min-w-0 min-h-0">
               {renderBody()}
             </div>
           </div>
@@ -340,11 +378,6 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
                   {t.worksheetBadgeChallenge}
                 </span>
               )}
-              {isExample && (
-                <span className="ml-1.5 px-1.5 py-0.2 rounded bg-[#FEE2E2] text-[#DC2626] text-[10px] font-extrabold shrink-0">
-                  {t.worksheetBadgeExample}
-                </span>
-              )}
               {headerEquationPrompt && (
                 <span className="font-semibold text-[#132B4F] truncate ml-1">
                   {headerEquationPrompt}
@@ -355,10 +388,11 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
         </div>
 
         <div
-          className={`flex-1 flex flex-col justify-start ${WORKSHEET_STYLE.vertical.area3x3} w-full items-start ${horizontalAlignClass}`}
+          className={`flex-1 flex flex-col justify-start ${WORKSHEET_STYLE.vertical.area3x3} w-full min-h-0 items-start ${horizontalAlignClass}`}
         >
           {renderBody()}
         </div>
+        {renderVerticalRoundingAnswerBox()}
         {renderRedExampleBox()}
       </div>
     );
@@ -379,11 +413,6 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
             {problem.id}.
           </span>
           {roleLabel && <span className="shrink-0">{roleLabel}</span>}
-          {isExample && (
-            <span className="ml-1.5 px-1.5 py-0.2 rounded bg-[#FEE2E2] text-[#DC2626] text-[10px] font-extrabold shrink-0">
-              {t.worksheetBadgeExample}
-            </span>
-          )}
           {headerEquationPrompt && (
             <span className="ml-1.5 text-[11.5px] print:text-[10.5px] font-semibold text-[#1E3F70] truncate">
               · {headerEquationPrompt}
@@ -399,8 +428,6 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
       >
         {renderBody()}
       </div>
-
-      {renderRedExampleBox()}
 
       {!isDirectTextQuiz && !exampleGuideText && (
         <div
@@ -420,6 +447,9 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
           }`}
         />
       )}
+
+      {renderVerticalRoundingAnswerBox()}
+      {renderRedExampleBox()}
     </div>
   );
 };

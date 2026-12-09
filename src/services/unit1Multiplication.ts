@@ -508,24 +508,53 @@ function genTargetProblemByStep(stepIndex: number): { num1: number; num2: number
 
 /**
  * 3-2 1단원 「곱셈」 종합 9문항 전용 생성기 (⑩~⑫단계)
- * 3×3 레이아웃 전용, 1~9번 전체 순수 목표 곱셈 세로셈
+ * 3×3 레이아웃: 1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 동일 난이도 연습
  */
+function genHardStep03Problem(): { num1: number; num2: number; ans: number } {
+  // 세×한 모든 자리(일·십·백) 받아올림 + 4자리 결과
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const num2 = randInt(5, 9);
+    const o = randInt(4, 9);
+    const t = randInt(4, 9);
+    const h = randInt(4, 9);
+    const c1 = Math.floor((o * num2) / 10);
+    const c2 = Math.floor((t * num2 + c1) / 10);
+    const c3 = Math.floor((h * num2 + c2) / 10);
+    if (c1 >= 2 && c2 >= 2 && c3 >= 2) {
+      const num1 = h * 100 + t * 10 + o;
+      return { num1, num2, ans: num1 * num2 };
+    }
+  }
+  return { num1: 678, num2: 7, ans: 4746 };
+}
+
+function genHardStep09Problem(): { num1: number; num2: number; ans: number } {
+  // 두×두 부분곱과 부분곱 덧셈에서 받아올림이 겹치는 최고 난이도 (올림 4회 이상)
+  for (let attempt = 0; attempt < 250; attempt++) {
+    const num1 = randInt(46, 89);
+    const num2 = randInt(46, 89);
+    if (num1 % 10 < 4 || num2 % 10 < 4) continue;
+    if (countTwodigitMulCarries(num1, num2) >= 4) {
+      return { num1, num2, ans: num1 * num2 };
+    }
+  }
+  return { num1: 68, num2: 79, ans: 5372 };
+}
+
 export function generateUnit1ComprehensiveProblems(stepNumber: 10 | 11 | 12): Problem[] {
   const problems: Problem[] = [];
   const usedKeys = new Set<string>();
 
   let stepTypes: number[] = [];
   if (stepNumber === 10) {
-    // ⑩ 세×한 곱셈 종합: 기존 ①, ②, ③단계 유형이 골고루 1문항 이상 섞인 9문항
-    stepTypes = [1, 2, 3, 1, 2, 3, 1, 2, 3].sort(() => Math.random() - 0.5);
+    // ⑩ 세×한 곱셈 종합: 1·7번 모든 자리 올림(③), 3·6·9번 가로셈
+    stepTypes = [3, 2, 1, 2, 3, 1, 3, 2, 3];
   } else if (stepNumber === 11) {
-    // ⑪ 두×두 곱셈 종합: 기존 ④, ⑤, ⑥, ⑦, ⑧, ⑨단계 유형이 골고루 1문항 이상 섞인 9문항
-    const base = [4, 5, 6, 7, 8, 9];
-    const extras = [4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, 3);
-    stepTypes = [...base, ...extras].sort(() => Math.random() - 0.5);
+    // ⑪ 두×두 곱셈 종합: 1·7번 올림 겹치는 두×두(⑨), 3·6·9번 가로셈
+    stepTypes = [9, 8, 4, 7, 9, 5, 9, 8, 6];
   } else {
-    // ⑫ 1단원 곱셈 종합: 1단원 전체(①~⑨단계 전 유형)가 골고루 1문항씩 섞인 9문항
-    stepTypes = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+    // ⑫ 1단원 곱셈 종합: 1·7번 올림 겹치는 두×두(⑨), 2·8번 올림 여러 번 세×한(③), 3·6·9번 가로셈
+    stepTypes = [9, 3, 4, 7, 8, 5, 9, 3, 6];
   }
 
   const stepSubtitles: Record<number, string> = {
@@ -541,9 +570,19 @@ export function generateUnit1ComprehensiveProblems(stepNumber: 10 | 11 | 12): Pr
   };
 
   stepTypes.forEach((st, idx) => {
+    const probNo = idx + 1;
+    const isCol3 = probNo % 3 === 0;
+    const forceHard =
+      probNo === 1 || probNo === 7 || (stepNumber === 12 && (probNo === 2 || probNo === 8));
+    const gen = () => {
+      if (forceHard && st === 9) return genHardStep09Problem();
+      if (forceHard && st === 3) return genHardStep03Problem();
+      return genTargetProblemByStep(st);
+    };
+
     let pData: { num1: number; num2: number; ans: number; displayStr?: string } | null = null;
-    for (let retry = 0; retry < 50; retry++) {
-      const candidate = genTargetProblemByStep(st);
+    for (let retry = 0; retry < 60; retry++) {
+      const candidate = gen();
       const key = `${candidate.num1}_${candidate.num2}`;
       if (!usedKeys.has(key)) {
         usedKeys.add(key);
@@ -552,20 +591,20 @@ export function generateUnit1ComprehensiveProblems(stepNumber: 10 | 11 | 12): Pr
       }
     }
     if (!pData) {
-      pData = genTargetProblemByStep(st);
+      pData = gen();
     }
 
     const subtitle = stepSubtitles[st] || '곱셈 종합';
     const display = pData.displayStr || `${pData.num1} × ${pData.num2}`;
 
     problems.push({
-      id: idx + 1,
+      id: probNo,
       stage: 5,
       stageName: '곱셈 종합',
       stageSubtitle: subtitle,
       stageColor: 'rose',
       type: 'multiplication',
-      format: 'vertical',
+      format: isCol3 ? 'horizontal' : 'vertical',
       num1: pData.num1,
       num2: pData.num2,
       answer: pData.ans,

@@ -32,6 +32,7 @@ import {
 } from '../services/textbookCurriculum';
 import { exportElementToPdf } from '../services/pdfService';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
+import { formatCircledStepTitle } from '../utils/stepLabel';
 
 interface CurriculumMasterPaperProps {
   onJumpToUnit?: (gradeTerm: string, unitId: number) => void;
@@ -1093,10 +1094,7 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                           <ol className="space-y-0.5 text-[11px] text-[#3E5573] pl-1">
                             {u.stepTitles.map((title, idx) => (
                               <li key={idx} className="truncate">
-                                <span className="text-[#94A3B8] tabular-nums mr-1">
-                                  {idx + 1}.
-                                </span>
-                                {title}
+                                {formatCircledStepTitle(title, idx)}
                               </li>
                             ))}
                           </ol>

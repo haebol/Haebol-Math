@@ -58,27 +58,19 @@ const LEVEL_METAS: Unit1_2_5_LevelMeta[] = [
   },
   {
     id: 6,
-    title: '[종합] 몇 시 · 몇 시 30분 읽기',
-    shortLabel: '[종합] 정각·30분 읽기',
-    description: '정각과 30분 아날로그 시계 9문항을 3×3 레이아웃으로 집중 연습합니다.',
+    title: '[종합] 시각 읽기 (정각 · 30분)',
+    shortLabel: '[종합] 시각 읽기',
+    description: '정각과 30분 시계 읽기를 확대된 2×3 6문항으로 집중 연습합니다.',
     example: '2시, 5시 30분, 12시 30분',
-    prereqDesc: '정각·30분 읽기 종합 점검',
+    prereqDesc: '정각·30분 시계 읽기 종합 점검',
   },
   {
     id: 7,
-    title: '[종합] 바늘 위치와 1시간 전·후',
-    shortLabel: '[종합] 바늘·시간 변화',
-    description: '바늘 위치 설명, 1시간 전·후, 30분 후 시각을 3×3 9문항으로 종합 연습합니다.',
-    example: '짧은바늘 9와 10 사이, 1시간 뒤 시각',
-    prereqDesc: '시계 바늘 이해와 시간 변화 종합',
-  },
-  {
-    id: 8,
-    title: '[종합] 1-2 시계 보기 총괄',
-    shortLabel: '[종합] 시계 보기 총괄',
-    description: '1학년 2학기 5단원 시계 보기 전 유형을 3×3 9문항으로 총정리합니다.',
-    example: '시계 읽기·바늘 설명·1시간 전후·일과 총괄',
-    prereqDesc: '5단원 시계 보기 전 과정 총괄 평가',
+    title: '[종합] 시계 바늘 그리기',
+    shortLabel: '[종합] 시계 바늘 그리기',
+    description: '제시된 시각에 맞춰 빈 시계판에 짧은바늘과 긴바늘을 직접 그려 봅니다.',
+    example: '3시 30분, 8시, 11시 30분 바늘 그리기',
+    prereqDesc: '정각·30분 시계 바늘 그리기 종합 점검',
   },
 ];
 
@@ -237,64 +229,51 @@ export function generateUnit_1_2_5_Problems(targetId: string): Problem[] {
   const stepNum = parseInt(targetId.replace('unit_1_2_5_step', ''), 10) || 1;
   const allHours = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
-  // 3×3 종합 (step06, step07, step08)
+  // 2×3 확대 종합 2장 통일 구성 (step06: 시각 읽기, step07: 시계 바늘 그리기)
+  // 2학년 교육과정(1시간 전/뒤, 30분 뒤) 완전 삭제, 한 페이지당 중복 없음
   if (stepNum === 6) {
-    const hrs = pickUnique(allHours, 9);
-    return hrs.map((h, idx) =>
-      buildClockRead(idx + 1, 5, '정각·30분 읽기', h, idx % 2 === 0 ? 0 : 30)
-    );
+    const hrs = pickUnique(allHours, 6);
+    // 1번 문항은 가장 헷갈리는 '몇 시 30분' 예시풀이로 고정, 나머지는 정각 3개 + 30분 2개 무작위 배열
+    const minutes: (0 | 30)[] = [30, ...shuffle<0 | 30>([0, 0, 0, 30, 30])];
+    return hrs.map((h, idx) => {
+      const m = minutes[idx];
+      const ans = m === 0 ? `${h}시` : `${h}시 30분`;
+      return makeProblem(idx + 1, 5, m === 0 ? '몇 시 읽기' : '몇 시 30분 읽기', {
+        questionText: '시계가 가리키는 시각을 쓰세요.',
+        displayStr: `${ans} 시계 읽기`,
+        answerStr: ans,
+        mathVisual: { kind: 'clock', hour: h, minute: m, enlarged: true },
+        answerTemplate:
+          m === 0
+            ? {
+                prefix: '답',
+                slots: [{ unit: '시', answer: String(h) }],
+              }
+            : {
+                prefix: '답',
+                slots: [
+                  { unit: '시', answer: String(h) },
+                  { unit: '분', answer: '30' },
+                ],
+              },
+      });
+    });
   }
 
-  if (stepNum === 7) {
-    const hrs = pickUnique(allHours, 9);
-    const items: Problem[] = [
-      buildHandDescProblem(1, 5, '시계 바늘 설명', hrs[0], 0),
-      buildHandDescProblem(2, 5, '시계 바늘 설명', hrs[1], 30),
-      buildHandDescProblem(3, 5, '시계 바늘 설명', hrs[2], 30),
-      buildOneHourShiftProblem(4, 5, '1시간 뒤 시각', hrs[3], 0, 'after', true),
-      buildOneHourShiftProblem(5, 5, '1시간 전 시각', hrs[4], 0, 'before', true),
-      buildOneHourShiftProblem(6, 5, '1시간 뒤 시각', hrs[5], 30, 'after', true),
-      buildOneHourShiftProblem(7, 5, '1시간 전 시각', hrs[6], 30, 'before', false),
-      makeProblem(8, 5, '30분 뒤 시각', {
-        questionText: `시계의 시각에서 30분 뒤는 몇 시 몇 분인가요?`,
-        displayStr: `${hrs[7]}시의 30분 뒤`,
-        answerStr: `${hrs[7]}시 30분`,
-        mathVisual: { kind: 'clock', hour: hrs[7], minute: 0 },
-      }),
-      makeProblem(9, 5, '30분 뒤 시각', {
-        questionText: `시계의 시각에서 30분 뒤는 몇 시인가요?`,
-        displayStr: `${hrs[8]}시 30분의 30분 뒤`,
-        answerStr: `${nextClockHour(hrs[8])}시`,
-        mathVisual: { kind: 'clock', hour: hrs[8], minute: 30 },
-      }),
-    ];
-    return items;
-  }
-
-  if (stepNum === 8) {
-    const hrs = pickUnique(allHours, 7);
-    const daily = pickUnique(DAILY_SCENARIOS, 2);
-    return [
-      buildClockRead(1, 5, '몇 시 읽기', hrs[0], 0),
-      buildClockRead(2, 5, '몇 시 30분 읽기', hrs[1], 30),
-      buildClockRead(3, 5, '몇 시 30분 읽기', 12, 30),
-      buildHandDescProblem(4, 5, '시계 바늘 설명', hrs[2], 0),
-      buildHandDescProblem(5, 5, '시계 바늘 설명', hrs[3], 30),
-      buildOneHourShiftProblem(6, 5, '1시간 뒤 시각', hrs[4], 0, 'after', true),
-      buildOneHourShiftProblem(7, 5, '1시간 전 시각', hrs[5], 30, 'before', true),
-      makeProblem(8, 5, '하루 일과 시각', {
-        questionText: daily[0].text,
-        displayStr: daily[0].text,
-        answerStr: daily[0].m === 0 ? `${daily[0].h}시` : `${daily[0].h}시 30분`,
-        mathVisual: { kind: 'clock', hour: daily[0].h, minute: daily[0].m },
-      }),
-      makeProblem(9, 5, '하루 일과 시각', {
-        questionText: daily[1].text,
-        displayStr: daily[1].text,
-        answerStr: daily[1].m === 0 ? `${daily[1].h}시` : `${daily[1].h}시 30분`,
-        mathVisual: { kind: 'clock', hour: daily[1].h, minute: daily[1].m },
-      }),
-    ];
+  if (stepNum >= 7) {
+    const hrs = pickUnique(allHours, 6);
+    // 1번 문항은 '몇 시 30분' 바늘 그리기 예시풀이로 고정, 나머지는 정각 3개 + 30분 2개 무작위 배열
+    const minutes: (0 | 30)[] = [30, ...shuffle<0 | 30>([0, 0, 0, 30, 30])];
+    return hrs.map((h, idx) => {
+      const m = minutes[idx];
+      const ans = m === 0 ? `${h}시` : `${h}시 30분`;
+      return makeProblem(idx + 1, 5, '시계 바늘 그리기', {
+        questionText: `시계에 알맞은 바늘을 그려 보세요.\n${ans}`,
+        displayStr: `${ans} 시계 바늘 그리기`,
+        answerStr: ans,
+        mathVisual: { kind: 'clock', hour: h, minute: m, blankHands: true, enlarged: true },
+      });
+    });
   }
 
   // Standard 2×5 (10문항: 1~4 선수학습, 5~6 누적복습, 7~10 오늘목표)

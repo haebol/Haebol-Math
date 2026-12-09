@@ -946,19 +946,58 @@ export function generateUnit_4_1_3_Problems(stepId: string): Problem[] {
   const stepNo = match ? parseInt(match[1], 10) : 1;
   const used = new Set<string>();
 
-  // [종합] 15~17차시: 3×3 (9문항, 전체 세로셈)
+  // [종합] 15~17차시: 3×3 (9문항)
   if (stepNo >= 15) {
     const problems: Problem[] = [];
-    const mulCompOrder = [1, 2, 2, 3, 3, 4, 4, 5, 5];
+
+    // 15차시([종합] 세 자리 수 × 두 자리 수): 자연수 순수 곱셈 종합 -> 1·2열 세로셈, 3열 가로셈, 1번 최고난도 예시 + 7번 재풀이
+    if (stepNo === 15) {
+      const genHardestMul3x2 = (format: 'horizontal' | 'vertical'): Raw413Item => {
+        for (let tries = 0; tries < 150; tries++) {
+          const h = randInt(4, 8);
+          const t = randInt(5, 9);
+          const o = randInt(5, 9);
+          const a = h * 100 + t * 10 + o;
+          const bT = randInt(4, 8);
+          const bO = randInt(5, 9);
+          const b = bT * 10 + bO;
+          if (countMul3x2Carries(a, b) >= 5 && a * b >= 10000) {
+            return {
+              type: 'multiplication',
+              num1: a,
+              num2: b,
+              answer: a * b,
+              format,
+              subtitle: '세×두 · 연속 올림',
+            };
+          }
+        }
+        return {
+          type: 'multiplication',
+          num1: 678,
+          num2: 57,
+          answer: 678 * 57,
+          format,
+          subtitle: '세×두 · 연속 올림',
+        };
+      };
+
+      // 1·2열(1,2,4,5,7,8번)=세로셈, 3열(3,6,9번)=가로셈 (0=최고난도 3×2 연속올림)
+      const mul15Plan = [0, 5, 1, 3, 4, 2, 0, 5, 3];
+      for (let i = 0; i < 9; i++) {
+        const format: 'horizontal' | 'vertical' = (i + 1) % 3 === 0 ? 'horizontal' : 'vertical';
+        const pickStep = mul15Plan[i];
+        const raw = uniqueRaw(used, () =>
+          pickStep === 0 ? genHardestMul3x2(format) : genTargetForStep(pickStep, i, format)
+        );
+        problems.push(toProblem(i + 1, 4, '단원 종합', 'rose', raw));
+      }
+      return problems;
+    }
+
     const divCompOrder = [6, 7, 8, 9, 10, 11, 12, 13, 14];
     const fullCompOrder = [2, 3, 4, 5, 7, 9, 11, 13, 14];
-
-    const order =
-      stepNo === 15
-        ? mulCompOrder
-        : stepNo === 16
-        ? divCompOrder
-        : fullCompOrder;
+    const order = stepNo === 16 ? divCompOrder : fullCompOrder;
 
     for (let i = 0; i < 9; i++) {
       const pickStep = order[i];

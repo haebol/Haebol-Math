@@ -59,9 +59,9 @@ export const UNIT_2_2_3_LEVELS = [
   },
   {
     id: 7,
-    title: '⑦ [종합] m·cm 단위 변환과 크기 비교',
-    shortLabel: '[종합] m·cm 변환과 비교',
-    example: '1 m 8 cm = 108 cm, 2 m 30 cm ○ 203 cm',
+    title: '⑦ [종합] m ↔ cm 단위 변환',
+    shortLabel: '[종합] m ↔ cm 단위 변환',
+    example: '3 m 5 cm = 305 cm, 460 cm = 4 m 60 cm',
   },
   {
     id: 8,
@@ -572,16 +572,87 @@ export function generateUnit_2_2_3_Problems(stepId: string): Problem[] {
   const match = stepId.match(/step(\d+)$/);
   const stepNum = match ? parseInt(match[1], 10) : 1;
 
-  // 7차시 [종합] m·cm 단위 변환과 크기 비교 (3x3, 9문항)
+  // 7차시 [종합] m ↔ cm 양방향 단위 변환 단일 유형 통일 (3x3, 9문항)
+  // - 크기 비교 삭제, answerTemplate으로 '='를 2행에 깔끔하게 정렬
+  // - 1번 예시풀이: 십의 자리가 0인 최다 오답 유형 (예: 3 m 5 cm = 305 cm)
   if (stepNum === 7) {
-    const p1to2 = makeStep1Items(2, 1, 5, '종합');
-    const p3to4 = makeStep2Items(2, 3, 5, '종합');
-    const p5to6 = makeStep3Items(2, 5, 5, '종합');
-    const p7to9 = makeCompareItems(3, 7, 5, '종합');
-    return [...p1to2, ...p3to4, ...p5to6, ...p7to9].map((p, idx) => ({
-      ...p,
-      id: idx + 1,
-    }));
+    const used = new Set<string>();
+    const pickPair = (zeroTen: boolean): { m: number; cm: number } => {
+      for (let t = 0; t < 50; t++) {
+        const m = randInt(1, 8);
+        const cm = zeroTen
+          ? randInt(1, 9)
+          : randInt(1, 9) * 10 + (Math.random() < 0.4 ? 0 : randInt(1, 9));
+        const key = `${m}_${cm}`;
+        if (!used.has(key)) {
+          used.add(key);
+          return { m, cm };
+        }
+      }
+      const fallbackM = (used.size % 8) + 1;
+      const fallbackCm = zeroTen ? (used.size % 9) + 1 : 25 + used.size;
+      used.add(`${fallbackM}_${fallbackCm}`);
+      return { m: fallbackM, cm: fallbackCm };
+    };
+
+    const makeToCm = (id: number, m: number, cm: number, zeroTen: boolean): Problem => {
+      const total = m * 100 + cm;
+      return makeTextProblem(
+        id,
+        5,
+        '종합',
+        zeroTen ? '중간 0 함정 (m·cm → cm)' : 'm·cm → cm 바꾸기',
+        `${m} m ${cm} cm = [   ] cm`,
+        `${total} cm`,
+        {
+          answerTemplate: {
+            slots: [{ unit: 'cm', answer: `${total}` }],
+          },
+        }
+      );
+    };
+
+    const makeToMCm = (id: number, m: number, cm: number, zeroTen: boolean): Problem => {
+      const total = m * 100 + cm;
+      return makeTextProblem(
+        id,
+        5,
+        '종합',
+        zeroTen ? '중간 0 함정 (cm → m·cm)' : 'cm → m·cm 바꾸기',
+        `${total} cm = [   ] m [   ] cm`,
+        `${m} m ${cm} cm`,
+        {
+          answerTemplate: {
+            slots: [
+              { unit: 'm', answer: `${m}` },
+              { unit: 'cm', answer: `${cm}` },
+            ],
+          },
+        }
+      );
+    };
+
+    // 1번 예시풀이 고정: 십의 자리 0 최다 오답 유형 (3 m 5 cm = 305 cm)
+    used.add('3_5');
+    const plan: Array<{ dir: 'toCm' | 'toMCm'; zeroTen: boolean }> = [
+      { dir: 'toCm', zeroTen: true },   // #1 예시풀이 (3 m 5 cm = 305 cm)
+      { dir: 'toMCm', zeroTen: false }, // #2
+      { dir: 'toCm', zeroTen: false },  // #3
+      { dir: 'toMCm', zeroTen: true },  // #4
+      { dir: 'toCm', zeroTen: false },  // #5
+      { dir: 'toMCm', zeroTen: false }, // #6
+      { dir: 'toCm', zeroTen: true },   // #7 학생 재풀이 (중간 0 함정)
+      { dir: 'toMCm', zeroTen: true },  // #8 학생 재풀이 (중간 0 함정)
+      { dir: 'toCm', zeroTen: false },  // #9
+    ];
+
+    return plan.map((slot, idx) => {
+      const no = idx + 1;
+      const pair = no === 1 ? { m: 3, cm: 5 } : pickPair(slot.zeroTen);
+      return slot.dir === 'toCm'
+        ? makeToCm(no, pair.m, pair.cm, slot.zeroTen)
+        : makeToMCm(no, pair.m, pair.cm, slot.zeroTen);
+    });
   }
 
   // 8차시 [종합] 길이의 합과 차 (3x3, 9문항 — 합 올림X 2 + 합 100cm 올림 3 + 차 내림X/O 4, 세로셈)

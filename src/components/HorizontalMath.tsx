@@ -17,6 +17,7 @@ interface HorizontalMathProps {
   isPrint?: boolean;
   documentMode?: boolean;
   pinsetArithmetic?: boolean;
+  largeBoldArithmetic?: boolean;
 }
 
 /**
@@ -31,9 +32,16 @@ export const HorizontalMath: React.FC<HorizontalMathProps> = ({
   size = 'normal',
   documentMode = false,
   pinsetArithmetic = false,
+  largeBoldArithmetic = false,
 }) => {
   const textSizeClass = documentMode
     ? 'text-[20px] sm:text-[21px] print:text-[17.5px] leading-[24px] print:leading-[20px]'
+    : largeBoldArithmetic
+    ? size === 'large'
+      ? 'text-[26px] sm:text-[27px] print:text-[22.5px]'
+      : size === 'compact'
+      ? 'text-[22.5px] sm:text-[23.5px] print:text-[19.5px]'
+      : 'text-[24.5px] sm:text-[25.5px] print:text-[21.5px]'
     : pinsetArithmetic
     ? size === 'large'
       ? 'text-[23px] sm:text-[24px] print:text-[20px]'
@@ -47,8 +55,12 @@ export const HorizontalMath: React.FC<HorizontalMathProps> = ({
     : WORKSHEET_STYLE.pureNumSize2x5;
 
   const padClass = documentMode ? 'py-0' : 'py-1';
-  const weightClass = documentMode ? 'font-semibold' : 'font-bold';
-  const inkColorClass = 'text-[#0B172A]';
+  const weightClass = documentMode
+    ? 'font-semibold'
+    : largeBoldArithmetic
+    ? 'font-extrabold'
+    : 'font-bold';
+  const inkColorClass = largeBoldArithmetic ? 'text-[#050C18]' : 'text-[#0B172A]';
   const trackingClass = pinsetArithmetic ? 'tracking-[0.06em]' : 'tracking-normal';
   const opMarginClass = pinsetArithmetic
     ? size === 'compact'
@@ -59,6 +71,8 @@ export const HorizontalMath: React.FC<HorizontalMathProps> = ({
     : 'mx-2';
   const opColorClass = documentMode
     ? 'text-stone-700 font-medium'
+    : largeBoldArithmetic
+    ? 'text-[#050C18] font-extrabold'
     : 'text-[#0B172A] font-bold';
 
   const opSymbol =
@@ -73,16 +87,11 @@ export const HorizontalMath: React.FC<HorizontalMathProps> = ({
   if (problem.horizontalExpr) {
     const expr = problem.horizontalExpr.replace(/\s*=\s*$/, '').replace(/\s-\s/g, ' − ');
     const ansText = String(problem.answerStr ?? problem.answer ?? '').trim();
-    const effectiveLen = expr.length + (showAnswer ? ansText.length + 2 : 0);
-    const isLongExpr = effectiveLen >= 14;
-    const exprSizeClass =
-      size === 'compact' && isLongExpr
-        ? 'text-[15.5px] sm:text-[16px] print:text-[13.5px] leading-snug'
-        : textSizeClass;
+    const isLongExpr = expr.length >= 22;
     return (
       <AutoFitWidth contentKey={`hm-expr-${problem.id}-${expr}-${showAnswer ? ansText : ''}-${size}`}>
         <div
-          className={`inline-flex items-baseline font-sans tabular-nums ${weightClass} ${trackingClass} select-none ${exprSizeClass} ${inkColorClass} ${padClass} flex-nowrap whitespace-nowrap justify-start`}
+          className={`inline-flex items-baseline font-sans tabular-nums ${weightClass} ${trackingClass} select-none ${textSizeClass} ${inkColorClass} ${padClass} flex-nowrap whitespace-nowrap justify-start`}
         >
           <span>{expr}</span>
           <span className={`${size === 'compact' && isLongExpr ? 'mx-1' : opMarginClass} ${opColorClass}`}>=</span>

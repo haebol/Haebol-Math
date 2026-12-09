@@ -73,6 +73,8 @@ import { VacationBundleExportPayload } from './components/VacationBundleTab';
 import { PublicVacationView } from './components/PublicVacationView';
 import { usePublicVacationBundle } from './hooks/usePublicVacationBundle';
 import {
+  cleanStepTitleForVacation,
+  getVacationAtomicLessonTitle,
   VacationCoverStyleId,
   VacationCoverUnitSummary,
 } from './services/vacationBundle';
@@ -866,6 +868,7 @@ export default function App() {
       showFirstTargetExample: true,
       forcedExampleProblemId: 1,
       includeTeacherAnswerPrint: false,
+      includeAnswerQr: false,
       isAnswerPrintPage: false,
       customHeaderTitle: s.customHeaderTitle,
       customHeaderRight: s.customHeaderRight,
@@ -875,18 +878,13 @@ export default function App() {
     const consolidatedSections: AnswerSheetSection[] =
       payload.includeAnswers && payload.sheets.length > 0
         ? payload.sheets.map((s, idx) => {
-            const rawStepLabel = s.target.shortLabel
-              .replace(/^\d-\d\s+[^·]+·\s*/g, '')
-              .replace(/^[①-⑳]\s*(\d+\.\s*)?/, '')
-              .replace(/^\[종합\]\s*/, '')
-              .trim();
-            const localizedStepLabel = getLocalizedStepTitle(
-              s.stepId,
-              rawStepLabel,
-              lang
-            )
-              .replace(/^[①-⑳]\s*/, '')
-              .trim();
+            const koCleanTitle = getVacationAtomicLessonTitle(s.target);
+            const localizedStepLabel =
+              lang === 'ko'
+                ? koCleanTitle
+                : cleanStepTitleForVacation(
+                    getLocalizedStepTitle(s.stepId, koCleanTitle, lang)
+                  );
             const pageStr = t.vacationPageNumLabel(idx + 1);
             return {
               label: `DAY ${String(idx + 1).padStart(2, '0')} · ${localizedStepLabel}`,
@@ -944,10 +942,11 @@ export default function App() {
 
     setIsExportingUnitPdf(true);
 
-    const coverTag = vacationCover ? '표지포함_' : '';
-    const answerTag = consolidatedSections.length > 0 ? '+정답지' : '';
-    const cleanTitle = payload.coverTitle.replace(/[\s/]+/g, '_');
-    const fileName = `해볼수학_${payload.gradeTerm}_${cleanTitle}(${coverTag}${sheets.length}장${answerTag}).pdf`;
+    const bundleParts: string[] = [];
+    if (vacationCover) bundleParts.push('표지');
+    bundleParts.push(`${sheets.length}장`);
+    if (consolidatedSections.length > 0) bundleParts.push('정답지');
+    const fileName = `해볼수학_${payload.gradeTerm}_방학연산_묶음(${bundleParts.join('+')}).pdf`;
 
     setUnitPdfProgress({
       current: 0,
@@ -961,7 +960,7 @@ export default function App() {
     setUnitPdfJob({
       fileName,
       mode: 'cumulative',
-      brandLabel: '해볼수학 방학 총복습',
+      brandLabel: t.worksheetBrandVacation,
       sheets,
       consolidatedTitle: payload.coverTitle,
       consolidatedSections,
@@ -1307,6 +1306,7 @@ export default function App() {
               setShowAllAnswers={() => {}}
               includeTeacherAnswerPrint={false}
               setIncludeTeacherAnswerPrint={() => {}}
+              includeAnswerQr={sheet.includeAnswerQr}
               onRegenerate={handleRegenerate}
               onPrint={handleOpenPrintModal}
               onDownloadPdf={() => {}}

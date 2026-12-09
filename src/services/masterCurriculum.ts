@@ -8,6 +8,7 @@ import { getUnitConceptSheet } from './conceptSheets';
 import { isPublicUnitOpen } from './adminConfig';
 import { hasEnglishUnitTranslation } from './i18n';
 import { getDefaultVacationStepIds } from './vacationBundle';
+import { formatCircledStepTitle } from '../utils/stepLabel';
 
 export type CurriculumStrand = '연산' | '도형' | '측정' | '기타';
 
@@ -270,7 +271,7 @@ export function buildMasterCurriculumCopyText(includeStepDetails: boolean): stri
       lines.push(`  ${mark} ${u.unitId}. ${u.title} [${u.strand}/${stepInfo}] (${unitFlags})`);
       if (includeStepDetails && u.isBuilt && u.stepTitles.length > 0) {
         u.stepTitles.forEach((st, idx) => {
-          lines.push(`      - ${idx + 1}차시: ${st}`);
+          lines.push(`      - ${formatCircledStepTitle(st, idx)}`);
         });
       }
     }

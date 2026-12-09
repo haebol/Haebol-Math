@@ -163,36 +163,49 @@ export function generateUnit4TargetQuestion(levelId: number): { q: string; ans: 
 }
 
 // --------------------------------------------------------------------------
-// 6~8단계: 종합 9문항 생성기 (3x3 그리드 전용)
+// 6~8단계: 종합 9문항 생성기 (3x3 그리드: 1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 7번 동일 난이도 연습)
 // --------------------------------------------------------------------------
 export function generateUnit4Comprehensive9(levelId: number): Array<{ no: number; q: string; ans: number; num: number; mult: number; type: string; desc?: string }> {
   const items: Array<{ no: number; q: string; ans: number; num: number; mult: number; type: string; desc?: string }> = [];
   const seen = new Set<string>();
-  const pickUnique = (lvl: number) => {
-    let raw = generateUnit4TargetQuestion(lvl);
-    for (let att = 0; att < 30 && seen.has(`${raw.num}x${raw.mult}`); att++) {
-      raw = generateUnit4TargetQuestion(lvl);
+
+  const makeHardLevel5 = () => {
+    const mult = getRandomInt(6, 9);
+    const o = getRandomInt(4, 9);
+    const carry = Math.floor((o * mult) / 10);
+    const minTens = Math.max(4, Math.ceil((10 - carry) / mult));
+    const t = getRandomInt(minTens, 9);
+    const num = t * 10 + o;
+    return { q: `${num} × ${mult} =`, ans: num * mult, num, mult, desc: '두×한 · 올림 여러 번' };
+  };
+
+  const pickUnique = (lvl: number, forceHard = false) => {
+    const gen = () => (forceHard && lvl === 5 ? makeHardLevel5() : generateUnit4TargetQuestion(lvl));
+    let raw = gen();
+    for (let att = 0; att < 50 && seen.has(`${raw.num}x${raw.mult}`); att++) {
+      raw = gen();
     }
     seen.add(`${raw.num}x${raw.mult}`);
     return raw;
   };
 
   if (levelId === 6) {
-    // ⑥ 두×한 · 올림 없거나 한 번 종합 (1~4단계 고른 안배)
-    const levelPool = [1, 2, 3, 4, 1, 2, 3, 4, 2];
+    // ⑥ 두×한 · 올림 없거나 한 번 종합 (1·7번 세 자리 곱 나오는 십의 자리 올림)
+    const levelPool = [3, 4, 1, 2, 4, 2, 3, 4, 1];
     levelPool.forEach((lvl, idx) => {
       items.push({ no: idx + 1, ...pickUnique(lvl), type: 'comp_easy' });
     });
   } else if (levelId === 7) {
-    // ⑦ 두×한 · 올림 여러 번 종합 (5단계 집중 연산)
+    // ⑦ 두×한 · 올림 여러 번 종합 (1·7번 큰 수 6~9단 올림 여러 번)
     for (let i = 1; i <= 9; i++) {
-      items.push({ no: i, ...pickUnique(5), type: 'comp_hard' });
+      items.push({ no: i, ...pickUnique(5, i === 1 || i === 7), type: 'comp_hard' });
     }
   } else {
-    // ⑧ 4단원 곱셈 종합 (1~5단계 전 범위 회전)
-    const levelPool = [1, 2, 3, 4, 5, 2, 3, 4, 5];
+    // ⑧ 4단원 곱셈 종합 (1·7번 올림 여러 번 최고 난이도)
+    const levelPool = [5, 4, 1, 3, 5, 2, 5, 4, 3];
     levelPool.forEach((lvl, idx) => {
-      items.push({ no: idx + 1, ...pickUnique(lvl), type: 'comp_all' });
+      const no = idx + 1;
+      items.push({ no, ...pickUnique(lvl, no === 1 || no === 7), type: 'comp_all' });
     });
   }
 
@@ -205,7 +218,7 @@ export function generateUnit4Comprehensive9(levelId: number): Array<{ no: number
 export function generateUnit4MultiplicationProblems(targetId: string): Problem[] {
   const levelNumber = parseInt(targetId.replace('unit4_3_1_step', ''), 10) || 1;
 
-  // 6~8단계: 3x3 그리드 9문항 전용 세로셈
+  // 6~8단계: 3x3 그리드 9문항 (1·2열 세로셈, 3열 가로셈)
   if (levelNumber >= 6) {
     const rawItems = generateUnit4Comprehensive9(levelNumber);
     const subtitle =
@@ -222,7 +235,7 @@ export function generateUnit4MultiplicationProblems(targetId: string): Problem[]
       stageSubtitle: item.desc || subtitle,
       stageColor: 'rose',
       type: 'multiplication',
-      format: 'vertical',
+      format: item.no % 3 === 0 ? 'horizontal' : 'vertical',
       num1: item.num,
       num2: item.mult,
       answer: item.ans,

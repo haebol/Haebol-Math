@@ -31,14 +31,16 @@ import {
 import { WorksheetHeaderConfig } from '../services/teacherPrefs';
 import { ALL_GRADE_TERM_TABS } from '../services/unitCatalog';
 import { CustomSelectDropdown } from './CustomSelectDropdown';
+import { formatCircledStepTitle } from '../utils/stepLabel';
 import {
   buildVacationCoverToc,
   buildVacationSheetHeader,
-  cleanStepTitleForVacation,
+  formatVacationDropdownTitle,
   getAllVacationGradeSummaries,
   getDefaultVacationBundleConfig,
   getGradeTermLabelKorean,
   getUnitGroupsForVacationPicker,
+  getVacationAtomicLessonTitle,
   loadSelectedVacationGradeTerm,
   loadVacationBundleConfig,
   resolveVacationBundleItems,
@@ -224,17 +226,16 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
       pages.push({
         id: 'cover',
         target: { kind: 'cover' },
-        label: '표지 · 방학 총복습',
+        label: '표지 · 해볼 방학 연산',
         shortLabel: '표지',
       });
     }
 
     selectedItems.forEach((item, idx) => {
-      const cleanTitle = cleanStepTitleForVacation(item.step.shortLabel || item.step.title);
       pages.push({
         id: `sheet:${item.step.id}`,
         target: { kind: 'sheet', stepId: item.step.id },
-        label: `${idx + 1}쪽 · ${item.unitShortName} · ${cleanTitle}`,
+        label: formatVacationDropdownTitle(item.atomicTitle),
         shortLabel: `${idx + 1}쪽`,
       });
     });
@@ -358,7 +359,8 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
         item.unitShortName,
         item.step,
         idx,
-        total
+        total,
+        item.atomicTitle
       );
       const isG2 = item.step.id.startsWith('g2_');
       const g2Data = isG2
@@ -383,8 +385,8 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
 
   const consolidatedAnswerSections = useMemo<AnswerSheetSection[]>(() => {
     return resolvedBundleSheets.map((sheet, idx) => ({
-      label: `DAY ${String(idx + 1).padStart(2, '0')} · ${cleanStepTitleForVacation(
-        sheet.target.shortLabel || sheet.target.title
+      label: `DAY ${String(idx + 1).padStart(2, '0')} · ${getVacationAtomicLessonTitle(
+        sheet.target
       )}`,
       subLabel: `${sheet.unitShortName} (${idx + 1}쪽)`,
       pageLabel: `${idx + 1}쪽`,
@@ -421,20 +423,8 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
     ? resolvedBundleSheets.find(s => s.stepId === activeStepId) || null
     : null;
 
-  const excludedLabelStr =
-    excludedUnits.length > 0
-      ? `${excludedUnits
-          .map(u => u.shortName.replace(/^\d+\.\s*/, ''))
-          .join('·')} 제외, `
-      : '전 연산·측정 단원 ';
-
-  const exampleRuleNote =
-    gradeTerm === '3-2'
-      ? '모든 장 1번(가분수↔대분수 1·2번, 분수만큼 4번) 빨간 예시풀이·풀이팁 자동 포함'
-      : '모든 장 1번 빨간 예시풀이·풀이팁 자동 포함';
-
   return (
-    <div className="space-y-3.5 text-[#102340]">
+    <div className="space-y-3 text-[#102340]">
       {/* 12-Semester Selector Strip (1-1 through 6-2) */}
       <section className="bg-white border border-[#D0DCEB] rounded-[6px] p-3">
         <div className="flex items-center justify-between gap-2 mb-2">
@@ -475,82 +465,35 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
         </div>
       </section>
 
-      {/* Top Action Summary Bar */}
-      <section className="bg-white border border-[#D0DCEB] rounded-[6px] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h2 className="text-[15px] sm:text-base font-extrabold text-[#102340]">
-              {gradeTermLabel} 방학 연산 총복습 묶음
-            </h2>
-            <span className="text-xs font-semibold text-[#5A708D] tabular-nums">
-              학습지 {resolvedBundleSheets.length}장
-              {config.includeCover ? ' · 표지 포함' : ''}
-              {config.includeAnswers && resolvedBundleSheets.length > 0 ? ' · 정답지 포함' : ''}
-              {' '}· 총 {totalOutputPages}쪽
-            </span>
-          </div>
-          <p className="text-xs text-[#5A708D]">
-            기본값: {excludedLabelStr}중종합 {defaultConfig.selectedStepIds.length}장 자동 묶음 ·{' '}
-            {exampleRuleNote}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {isCustomized && (
-            <button
-              type="button"
-              onClick={handleResetDefaults}
-              className="h-10 px-3 rounded-[5px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-xs font-semibold text-[#3E5573] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>기본 구성 복원 ({defaultConfig.selectedStepIds.length}장)</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            disabled={!canExport}
-            onClick={() => onPrintVacationBundle(buildPayload())}
-            className="h-10 px-4 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
-          >
-            <Printer className="w-4 h-4 shrink-0" />
-            <span>묶음 바로 인쇄</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={!canExport || isExportingPdf}
-            onClick={() => onExportVacationBundlePdf(buildPayload())}
-            className="h-10 px-4 rounded-[5px] border border-[#132B4F] bg-white hover:bg-[#EDF3FB] text-[#132B4F] text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
-          >
-            <FileDown className="w-4 h-4 shrink-0" />
-            <span>
-              {isExportingPdf && pdfProgress
-                ? `PDF 생성 중 (${pdfProgress.current}/${pdfProgress.total})`
-                : isExportingPdf
-                ? 'PDF 준비 중...'
-                : 'PDF로 저장'}
-            </span>
-          </button>
-        </div>
-      </section>
-
       {/* Main 2-Column Studio: Left Builder/Picker + Right Live A4 Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-[390px_1fr] xl:grid-cols-[410px_1fr] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[390px_1fr] xl:grid-cols-[410px_1fr] gap-4 items-stretch">
         {/* LEFT RAIL: Order List + Add/Remove Checklist + Cover Settings */}
         <div className="space-y-3.5">
           {/* 1. Current Bundle Page Order (Click any item to preview immediately) */}
           <section className="bg-white border border-[#D0DCEB] rounded-[6px] overflow-hidden">
             <div className="px-4 py-3 border-b border-[#E2EAF4] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4 text-[#132B4F]" />
-                <h3 className="text-xs sm:text-[13px] font-extrabold text-[#102340]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <BookOpen className="w-4 h-4 text-[#132B4F] shrink-0" />
+                <h3 className="text-xs sm:text-[13px] font-extrabold text-[#102340] truncate">
                   현재 묶음 구성 (클릭해 미리보기)
                 </h3>
               </div>
-              <span className="text-[11px] font-bold text-[#1D4ED8] tabular-nums">
-                {totalOutputPages}쪽
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                {isCustomized && (
+                  <button
+                    type="button"
+                    onClick={handleResetDefaults}
+                    title={`기본 구성 복원 (${defaultConfig.selectedStepIds.length}장)`}
+                    className="h-6.5 px-2 rounded-[4px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[11px] font-semibold text-[#3E5573] inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>기본 복원</span>
+                  </button>
+                )}
+                <span className="text-[11px] font-bold text-[#1D4ED8] tabular-nums">
+                  {totalOutputPages}쪽
+                </span>
+              </div>
             </div>
 
             {/* Cover & Answer toggles */}
@@ -611,9 +554,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                   const isActive =
                     activePage?.target.kind === 'sheet' &&
                     activePage.target.stepId === item.step.id;
-                  const cleanTitle = cleanStepTitleForVacation(
-                    item.step.shortLabel || item.step.title
-                  );
+                  const cleanTitle = item.atomicTitle.lessonTitle;
                   return (
                     <div
                       key={item.step.id}
@@ -759,6 +700,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                         {featuredSteps.map(step => {
                           const checked = selectedIdSet.has(step.id);
                           const isFinalUnitComp = Boolean(lastCompId) && step.id === lastCompId;
+                          const unitStepIdx = unit.steps.findIndex(s => s.id === step.id);
                           return (
                             <label
                               key={step.id}
@@ -774,7 +716,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                               />
                               <span className="text-xs text-[#102340] leading-snug flex-1 min-w-0">
                                 <span className={checked ? 'font-bold' : 'font-medium'}>
-                                  {step.shortLabel || step.title}
+                                  {formatCircledStepTitle(step.shortLabel || step.title, unitStepIdx)}
                                 </span>
                                 {isFinalUnitComp && (
                                   <span className="ml-1.5 text-[11px] text-[#64748B]">
@@ -814,8 +756,9 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
 
                           {showRegular && (
                             <div className="mt-1.5 space-y-1 pl-1 border-t border-dashed border-[#E2EAF4] pt-1.5">
-                              {regularSteps.map((step, rIdx) => {
+                              {regularSteps.map(step => {
                                 const checked = selectedIdSet.has(step.id);
+                                const unitStepIdx = unit.steps.findIndex(s => s.id === step.id);
                                 return (
                                   <label
                                     key={step.id}
@@ -830,7 +773,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                                       className="mt-0.5 w-4 h-4 rounded border-[#9EB5D4] text-[#132B4F] shrink-0 cursor-pointer"
                                     />
                                     <span className="text-xs text-[#3E5573] leading-snug">
-                                      {rIdx + 1}차시 · {step.shortLabel || step.title}
+                                      {formatCircledStepTitle(step.shortLabel || step.title, unitStepIdx)}
                                     </span>
                                   </label>
                                 );
@@ -868,7 +811,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                             <div className="text-[11.5px] font-bold text-[#475569]">
                               {unit.shortName}
                             </div>
-                            {unit.steps.map(step => {
+                            {unit.steps.map((step, eIdx) => {
                               const checked = selectedIdSet.has(step.id);
                               return (
                                 <label
@@ -882,7 +825,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                                     className="mt-0.5 w-4 h-4 rounded border-[#9EB5D4] text-[#132B4F] shrink-0 cursor-pointer"
                                   />
                                   <span className="text-xs text-[#475569] leading-snug">
-                                    {step.shortLabel || step.title}
+                                    {formatCircledStepTitle(step.shortLabel || step.title, eIdx)}
                                   </span>
                                 </label>
                               );
@@ -1057,7 +1000,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                       onClick={() =>
                         setConfig(prev => ({
                           ...prev,
-                          coverTitle: '해볼, 방학 연산',
+                          coverTitle: '해볼 방학 연산',
                         }))
                       }
                       className="text-[10.5px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
@@ -1073,7 +1016,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
                       setConfig(prev => ({ ...prev, coverTitle: e.target.value }));
                       setPreviewTarget({ kind: 'cover' });
                     }}
-                    placeholder="해볼, 방학 연산"
+                    placeholder="해볼 방학 연산"
                     className="w-full h-9 px-2.5 rounded-[5px] border border-[#B8C9DF] bg-white text-xs font-bold text-[#102340] focus:border-[#132B4F] focus:outline-none"
                   />
                 </div>
@@ -1121,9 +1064,29 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
 
         {/* RIGHT STAGE: Interactive Live A4 Page Preview */}
         <div className="space-y-3 min-w-0">
-          {/* Preview Navigation & Regeneration Toolbar */}
-          <section className="bg-white border border-[#D0DCEB] rounded-[6px] p-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 flex-1 min-w-[220px]">
+          {/* Sticky Preview Navigation & Compact Action Toolbar */}
+          <section className="sticky top-[93px] md:top-[49px] z-20 bg-white/95 backdrop-blur-xs border border-[#D0DCEB] rounded-[6px] p-2.5 sm:p-3 shadow-[0_2px_8px_rgba(19,43,79,0.08)] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
+              {activeSheetData && (
+                <button
+                  type="button"
+                  onClick={() => setShowAnswersInPreview(prev => !prev)}
+                  title={showAnswersInPreview ? '정답 숨기기' : '정답 보기'}
+                  className={`h-9 px-2.5 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                    showAnswersInPreview
+                      ? 'bg-[#E11D48] border-[#BE123C] text-white'
+                      : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF]'
+                  }`}
+                >
+                  {showAnswersInPreview ? (
+                    <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5 shrink-0 text-[#2563EB]" />
+                  )}
+                  <span>정답</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={activePageIndex <= 0}
@@ -1166,47 +1129,46 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {activeSheetData && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setShowAnswersInPreview(prev => !prev)}
-                    className={`h-9 px-3 rounded-[5px] border text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
-                      showAnswersInPreview
-                        ? 'bg-[#E11D48] border-[#BE123C] text-white'
-                        : 'bg-white border-[#CBD8EA] text-[#1E3F70] hover:bg-[#EFF6FF]'
-                    }`}
-                  >
-                    {showAnswersInPreview ? (
-                      <EyeOff className="w-3.5 h-3.5" />
-                    ) : (
-                      <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
-                    )}
-                    <span>{showAnswersInPreview ? '정답 숨김' : '정답 보기'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRegenerateSingle(activeSheetData.target)}
-                    className="h-9 px-3 rounded-[5px] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>이 쪽 새 문제</span>
-                  </button>
-                </>
-              )}
-
+            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
               {resolvedBundleSheets.length > 0 && (
                 <button
                   type="button"
                   onClick={handleRegenerateAll}
-                  className="h-9 px-3 rounded-[5px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[#3E5573] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  aria-label="전체 새 문제"
+                  title="전체 새 문제"
+                  className="w-9 h-9 rounded-[5px] border border-[#CBD8EA] bg-white hover:bg-[#F4F7FC] text-[#3E5573] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>전체 새 문제</span>
+                  <RefreshCw className="w-4 h-4" />
                 </button>
               )}
+
+              <button
+                type="button"
+                disabled={!canExport}
+                onClick={() => onPrintVacationBundle(buildPayload())}
+                title="묶음 바로 인쇄"
+                className="h-9 px-2.5 rounded-[5px] bg-[#132B4F] hover:bg-[#0E213D] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+                <span>인쇄</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!canExport || isExportingPdf}
+                onClick={() => onExportVacationBundlePdf(buildPayload())}
+                title="PDF로 저장"
+                className="h-9 px-2.5 rounded-[5px] border border-[#132B4F] bg-white hover:bg-[#EDF3FB] text-[#132B4F] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                <FileDown className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {isExportingPdf && pdfProgress
+                    ? `${pdfProgress.current}/${pdfProgress.total}`
+                    : isExportingPdf
+                    ? '준비'
+                    : '저장'}
+                </span>
+              </button>
             </div>
           </section>
 
@@ -1233,7 +1195,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
               title={config.coverTitle.trim() || defaultConfig.coverTitle}
               sections={consolidatedAnswerSections}
               headerConfig={headerConfig}
-              defaultBrandLabel="해볼수학 방학 총복습"
+              defaultBrandLabel="해볼 방학 연산"
               variant="vacation_compact"
               isScreenPreview={true}
             />
@@ -1247,6 +1209,7 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
               setShowAllAnswers={setShowAnswersInPreview}
               includeTeacherAnswerPrint={false}
               setIncludeTeacherAnswerPrint={() => {}}
+              includeAnswerQr={false}
               onRegenerate={() => handleRegenerateSingle(activeSheetData.target)}
               onPrint={() => onPrintVacationBundle(buildPayload())}
               onDownloadPdf={() => onExportVacationBundlePdf(buildPayload())}

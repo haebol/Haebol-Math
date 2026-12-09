@@ -321,22 +321,30 @@ export function generateUnit3Comprehensive9(levelId: number): Problem[] {
   const problems: Problem[] = [];
   const seen = new Set<string>();
 
-  // ⑦ [종합 1] 9 이하 덧셈 종합
+  // ⑦ [종합 1] 9 이하 덧셈 종합 (1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 7번 동일 난이도 연습)
   if (levelId === 7) {
+    const isHardAdd = (a: number, b: number) => a + b === 9 && a >= 3 && b >= 3;
     for (let i = 1; i <= 9; i++) {
-      let a = 1;
-      let b = 1;
-      const isBlank = i === 5 || i === 8;
+      let a = 4;
+      let b = 5;
+      const isCol3 = i % 3 === 0;
+      const forceHard = i === 1 || i === 7;
       let key = '';
-      for (let att = 0; att < 30; att++) {
-        a = getRandomInt(1, 7);
-        b = getRandomInt(1, 9 - a);
-        key = `${isBlank ? 'b' : 'a'}_${a}_${b}`;
+      for (let att = 0; att < 60; att++) {
+        if (forceHard) {
+          a = getRandomInt(3, 6);
+          b = 9 - a;
+        } else {
+          a = getRandomInt(1, 7);
+          b = getRandomInt(1, 9 - a);
+          if (i > 1 && isHardAdd(a, b) && att < 15) continue;
+        }
+        key = `a_${a}_${b}`;
         if (!seen.has(key)) break;
       }
       seen.add(key);
-      const qText = isBlank ? `${a} + [      ] = ${a + b}` : `${a} + ${b} =`;
-      const ansVal = isBlank ? b : a + b;
+      const qText = `${a} + ${b} =`;
+      const ansVal = a + b;
 
       problems.push({
         id: i,
@@ -345,7 +353,7 @@ export function generateUnit3Comprehensive9(levelId: number): Problem[] {
         stageSubtitle: '한 자리 수 덧셈 종합',
         stageColor: 'amber',
         type: 'addition',
-        format: 'horizontal',
+        format: isCol3 ? 'horizontal' : 'vertical',
         num1: a,
         num2: b,
         answer: ansVal,
@@ -354,22 +362,28 @@ export function generateUnit3Comprehensive9(levelId: number): Problem[] {
       });
     }
   }
-  // ⑧ [종합 2] 9 이하 뺄셈 종합
+  // ⑧ [종합 2] 9 이하 뺄셈 종합 (1·2열 세로셈, 3열 가로셈 / 1번 최고 난이도 예시 + 하단 7번 동일 난이도 연습)
   else if (levelId === 8) {
     for (let i = 1; i <= 9; i++) {
-      let a = 3;
-      let b = 1;
-      const isBlank = i === 5 || i === 8;
+      let a = 9;
+      let b = 4;
+      const isCol3 = i % 3 === 0;
+      const forceHard = i === 1 || i === 7;
       let key = '';
-      for (let att = 0; att < 30; att++) {
-        a = getRandomInt(3, 9);
-        b = getRandomInt(1, a - 1);
-        key = `${isBlank ? 'b' : 's'}_${a}_${b}`;
+      for (let att = 0; att < 60; att++) {
+        if (forceHard) {
+          a = 9;
+          b = getRandomInt(4, 7);
+        } else {
+          a = getRandomInt(3, 9);
+          b = getRandomInt(1, a - 1);
+        }
+        key = `s_${a}_${b}`;
         if (!seen.has(key)) break;
       }
       seen.add(key);
-      const qText = isBlank ? `${a} − [      ] = ${a - b}` : `${a} − ${b} =`;
-      const ansVal = isBlank ? b : a - b;
+      const qText = `${a} − ${b} =`;
+      const ansVal = a - b;
 
       problems.push({
         id: i,
@@ -378,7 +392,7 @@ export function generateUnit3Comprehensive9(levelId: number): Problem[] {
         stageSubtitle: '한 자리 수 뺄셈 종합',
         stageColor: 'amber',
         type: 'subtraction',
-        format: 'horizontal',
+        format: isCol3 ? 'horizontal' : 'vertical',
         num1: a,
         num2: b,
         answer: ansVal,

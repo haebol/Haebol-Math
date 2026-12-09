@@ -38,6 +38,7 @@ import {
 } from '../services/i18n';
 import { PublicVacationBundleState } from '../hooks/usePublicVacationBundle';
 import { VACATION_COVER_STYLES } from './VacationCoverSheet';
+import { formatCircledStepTitle } from '../utils/stepLabel';
 
 interface GoalSelectorProps {
   currentTarget: TargetAnalysis;
@@ -63,17 +64,6 @@ interface GoalSelectorProps {
   adminConfig?: AdminCatalogConfig;
 }
 
-const CIRCLED_NUMS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳'];
-
-function formatGoalTitle(rawTitle: string | undefined | null, idx: number): string {
-  if (!rawTitle) return `${CIRCLED_NUMS[idx] || idx + 1}`;
-  const clean = rawTitle
-    .replace(/^[①-⑳]\s*(\d+\.\s*)?/, '')
-    .replace(/^\d+\.\s*/, '')
-    .trim();
-  const circle = CIRCLED_NUMS[idx] || `${idx + 1}`;
-  return `${circle} ${clean}`;
-}
 
 /** High-contrast pure-white J-man character SVG for dark navy banner legibility */
 const WhiteJmanIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
@@ -251,13 +241,13 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
         currentTarget.shortLabel || currentTarget.title,
         lang
       );
-      if (worksheetMode === 'cumulative') {
-        return formatGoalTitle(baseTitle, currentStepIdx);
+      if (worksheetMode === 'cumulative' || currentTarget.id === SPECIAL_TARGETS.unit_2_2_2_special.id) {
+        return formatCircledStepTitle(baseTitle, currentStepIdx);
       }
       return baseTitle;
     }
     const baseTitle = getLocalizedStepTitle(currentTarget.id, currentTarget.title, lang);
-    return formatGoalTitle(baseTitle, currentStepIdx);
+    return formatCircledStepTitle(baseTitle, currentStepIdx);
   }, [isGrade2_2, worksheetMode, currentTarget.id, currentTarget.shortLabel, currentTarget.title, currentStepIdx, lang]);
 
   const prevStepIdx = currentStepIdx > 0 ? currentStepIdx - 1 : -1;
@@ -1318,7 +1308,10 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                                 }`}
                               >
                                 <span className="leading-snug truncate">
-                                  {getLocalizedStepTitle(specialStep.id, specialStep.title, lang)}
+                                  {formatCircledStepTitle(
+                                    getLocalizedStepTitle(specialStep.id, specialStep.title, lang),
+                                    Math.max(0, orderedSteps.findIndex(s => s.id === specialStep.id))
+                                  )}
                                 </span>
                                 {isActive && <Check className="w-4 h-4 text-white shrink-0" />}
                               </button>
@@ -1342,7 +1335,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                               }`}
                             >
                               <span className="leading-snug">
-                                {formatGoalTitle(
+                                {formatCircledStepTitle(
                                   getLocalizedStepTitle(step.id, step.shortLabel || step.title, lang),
                                   idx
                                 )}
@@ -1371,7 +1364,7 @@ export const GoalSelector: React.FC<GoalSelectorProps> = ({
                         }`}
                       >
                         <span className="leading-snug truncate">
-                          {formatGoalTitle(getLocalizedStepTitle(step.id, step.title, lang), idx)}
+                          {formatCircledStepTitle(getLocalizedStepTitle(step.id, step.title, lang), idx)}
                         </span>
                         {isActive && <Check className="w-4 h-4 text-[#132B4F] shrink-0" />}
                       </button>

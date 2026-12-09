@@ -16,7 +16,7 @@ import { Problem, TargetAnalysis, ProblemStage } from '../types/math';
    - 특화 (10번 슬롯): unit_5_2_4_special (unitCatalog에서 종합 직전 자동 삽입)
    - 10~12차시 (종합 9문항, 3×3 그리드 — 3종 압축):
      * [종합] 소수×자연수 · 자연수×소수
-     * [종합] 소수×소수 · 소수점 위치
+     * [종합] 소수 × 소수
      * [종합] 4단원 소수의 곱셈
    ========================================================================== */
 
@@ -24,17 +24,17 @@ export const Unit_5_2_4_Data = {
   unitId: '5-2-4',
   unitTitle: '4. 소수의 곱셈',
   levels: [
-    { id: 1, title: '0.□ × 자연수', isComp: false },
-    { id: 2, title: '□.□ × 자연수', isComp: false },
+    { id: 1, title: '1보다 작은 소수 × 자연수', isComp: false },
+    { id: 2, title: '1보다 큰 소수 × 자연수', isComp: false },
     { id: 3, title: '소수 두 자리 × 자연수', isComp: false },
-    { id: 4, title: '자연수 × 0.□', isComp: false },
-    { id: 5, title: '자연수 × □.□', isComp: false },
-    { id: 6, title: '0.□ × 0.□', isComp: false },
-    { id: 7, title: '□.□ × □.□', isComp: false },
+    { id: 4, title: '자연수 × 1보다 작은 소수', isComp: false },
+    { id: 5, title: '자연수 × 1보다 큰 소수', isComp: false },
+    { id: 6, title: '1보다 작은 소수끼리의 곱셈', isComp: false },
+    { id: 7, title: '1보다 큰 소수끼리의 곱셈', isComp: false },
     { id: 8, title: '소수 두 자리 × 소수 한 자리', isComp: false },
-    { id: 9, title: '×0.1·0.01 · ×10·100', isComp: false },
-    { id: 10, title: '[종합] 소수×자연수 · 자연수×소수', isComp: true },
-    { id: 11, title: '[종합] 소수×소수 · 소수점 위치', isComp: true },
+    { id: 9, title: '곱의 소수점 위치 (×0.1·×10)', isComp: false },
+    { id: 10, title: '[종합] 소수 × 자연수 · 자연수 × 소수', isComp: true },
+    { id: 11, title: '[종합] 소수 × 소수', isComp: true },
     { id: 12, title: '[종합] 4단원 소수의 곱셈', isComp: true },
   ],
 };
@@ -370,39 +370,219 @@ function buildDecimalMulVertical(
   };
 }
 
+function buildHardestDecNatMul(): RawUnit524Question {
+  // 소수 두 자리 × 두 자리 자연수 (부분곱 2줄 + 연속 받아올림, 예: 2.47 × 36)
+  const h = randInt(1, 3);
+  const t = randInt(4, 8);
+  const o = randInt(4, 9);
+  const a = h * 100 + t * 10 + o;
+  const bT = randInt(2, 4);
+  const bO = randInt(4, 8);
+  const b = bT * 10 + bO;
+  return {
+    q: `${fixedDec(a, 2)} × ${b} =`,
+    ansStr: formatScaledDecimal(a * b, 2),
+    type: 'multiplication',
+  };
+}
+
+function buildHardestDecDecMul(): RawUnit524Question {
+  // 소수 두 자리 × 소수 한 자리 (부분곱 2줄 + 연속 받아올림, 예: 2.47 × 3.6)
+  const h = randInt(1, 3);
+  const t = randInt(4, 8);
+  const o = randInt(4, 9);
+  const a = h * 100 + t * 10 + o;
+  const bT = randInt(2, 4);
+  const bO = randInt(4, 8);
+  const b = bT * 10 + bO;
+  return {
+    q: `${fixedDec(a, 2)} × ${fixedDec(b, 1)} =`,
+    ansStr: formatScaledDecimal(a * b, 3),
+    type: 'multiplication',
+  };
+}
+
+function buildLeadingZeroDecimalMul(
+  kind: 'oneByOne' | 'twoByOne' | 'smallByOne' | 'nonZeroOneByOne'
+): RawUnit524Question {
+  if (kind === 'oneByOne') {
+    // 0.□ × 0.□ = 0.0□ (앞자리 0 채우기 가로셈, 예: 0.2 × 0.3 = 0.06)
+    const pairs: Array<[number, number]> = [
+      [2, 3],
+      [2, 4],
+      [3, 3],
+      [3, 2],
+      [4, 2],
+      [2, 2],
+      [1, 7],
+      [1, 8],
+      [1, 9],
+    ];
+    const [a, b] = pick(pairs);
+    return {
+      q: `${fixedDec(a, 1)} × ${fixedDec(b, 1)} =`,
+      ansStr: formatScaledDecimal(a * b, 2),
+      type: 'multiplication',
+    };
+  }
+  if (kind === 'nonZeroOneByOne') {
+    // 0.□ × 0.□ = 0.□□ (곱이 10 이상이어서 앞자리 0이 필요 없는 대조 문항, 예: 0.6 × 0.7 = 0.42)
+    const pairs: Array<[number, number]> = [
+      [3, 4],
+      [3, 6],
+      [4, 6],
+      [4, 7],
+      [6, 7],
+      [7, 8],
+      [8, 9],
+      [6, 8],
+      [7, 9],
+      [3, 7],
+      [4, 8],
+      [6, 9],
+    ];
+    const [a, b] = pick(pairs);
+    return {
+      q: `${fixedDec(a, 1)} × ${fixedDec(b, 1)} =`,
+      ansStr: formatScaledDecimal(a * b, 2),
+      type: 'multiplication',
+    };
+  }
+  if (kind === 'smallByOne') {
+    // 0.0□ × 0.□ = 0.00□ 또는 0.0□□ (예: 0.04 × 0.2 = 0.008, 0.06 × 0.7 = 0.042)
+    const pairs: Array<[number, number]> = [
+      [4, 2],
+      [3, 3],
+      [2, 3],
+      [2, 4],
+      [6, 7],
+      [7, 8],
+      [8, 4],
+      [9, 4],
+      [6, 8],
+      [7, 9],
+    ];
+    const [a, b] = pick(pairs);
+    return {
+      q: `${fixedDec(a, 2)} × ${fixedDec(b, 1)} =`,
+      ansStr: formatScaledDecimal(a * b, 3),
+      type: 'multiplication',
+    };
+  }
+  // 0.□□ × 0.□ = 0.0□□ (소수 세 자리 앞자리 0 채우기 세로셈, 예: 0.14 × 0.3 = 0.042, 0.23 × 0.4 = 0.092)
+  const pairs: Array<[number, number]> = [
+    [12, 4],
+    [14, 3],
+    [13, 3],
+    [16, 4],
+    [17, 3],
+    [18, 4],
+    [19, 3],
+    [23, 4],
+    [24, 3],
+    [21, 4],
+    [14, 6],
+    [13, 7],
+    [12, 7],
+    [16, 6],
+    [19, 4],
+    [27, 3],
+    [29, 3],
+    [31, 3],
+    [32, 3],
+  ];
+  const [a, b] = pick(pairs);
+  return {
+    q: `${fixedDec(a, 2)} × ${fixedDec(b, 1)} =`,
+    ansStr: formatScaledDecimal(a * b, 3),
+    type: 'multiplication',
+  };
+}
+
 function generateComprehensive9(levelId: number): Problem[] {
   const problems: Problem[] = [];
-  let subPool: number[] = [];
+
+  type SlotSpec =
+    | number
+    | 'hardDecNat'
+    | 'hardDecDec'
+    | 'leadZeroTwoByOne'
+    | 'leadZeroOneByOne'
+    | 'leadZeroSmall'
+    | 'nonZeroOneByOne';
+  let subPool: SlotSpec[] = [];
   let stageTitle = '';
 
   if (levelId === 10) {
-    stageTitle = '소수×자연수 · 자연수×소수';
-    subPool = [5, 1, 2, 3, 4, 2, 3, 4, 5];
+    stageTitle = '소수 × 자연수 · 자연수 × 소수';
+    // 1·2열(1,2,4,5,7,8번)=세로셈, 3열(3,6,9번)=가로셈 / 1·7번 최고난도 부분곱 2줄
+    subPool = ['hardDecNat', 3, 1, 4, 5, 2, 'hardDecNat', 5, 4];
   } else if (levelId === 11) {
-    stageTitle = '소수×소수 · 소수점 위치';
-    subPool = [8, 6, 7, 6, 7, 8, 9, 9, 8];
+    stageTitle = '소수 × 소수';
+    // 1열(1,4,7): 소수×소수 세로셈 / 2열(2,5,8): 세로셈(5·8번 앞자리 0 채우기) / 3열(3,6,9): 가로셈(3·9번 앞자리 0 채우기, 6번 대조)
+    subPool = [
+      'hardDecDec',
+      7,
+      'leadZeroOneByOne',
+      7,
+      'leadZeroTwoByOne',
+      'nonZeroOneByOne',
+      'hardDecDec',
+      'leadZeroTwoByOne',
+      'leadZeroSmall',
+    ];
   } else {
     stageTitle = '4단원 소수의 곱셈';
-    subPool = [8, 1, 2, 3, 4, 5, 6, 7, 9];
+    subPool = ['hardDecDec', 5, 1, 3, 7, 4, 'hardDecDec', 6, 9];
   }
 
   const seen = new Set<string>();
-  subPool.forEach((lvl, idx) => {
+  subPool.forEach((slot, idx) => {
     const no = idx + 1;
+    const isVerticalCol = no % 3 !== 0;
     const qIdx = ((no - 1) % 4) + 7;
-    let raw = generateTargetQuestion(lvl, qIdx);
-    for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
-      raw = generateTargetQuestion(lvl, qIdx);
+    const lvl =
+      slot === 'hardDecNat'
+        ? 3
+        : slot === 'hardDecDec' || slot === 'leadZeroTwoByOne' || slot === 'leadZeroSmall'
+        ? 8
+        : slot === 'leadZeroOneByOne' || slot === 'nonZeroOneByOne'
+        ? 6
+        : slot;
+
+    const makeRaw = (): RawUnit524Question => {
+      if (slot === 'hardDecNat') return buildHardestDecNatMul();
+      if (slot === 'hardDecDec') return buildHardestDecDecMul();
+      if (slot === 'leadZeroTwoByOne') return buildLeadingZeroDecimalMul('twoByOne');
+      if (slot === 'leadZeroOneByOne') return buildLeadingZeroDecimalMul('oneByOne');
+      if (slot === 'leadZeroSmall') return buildLeadingZeroDecimalMul('smallByOne');
+      if (slot === 'nonZeroOneByOne') return buildLeadingZeroDecimalMul('nonZeroOneByOne');
+      return generateTargetQuestion(slot, qIdx);
+    };
+
+    let raw = makeRaw();
+    for (let attempt = 0; attempt < 40 && seen.has(raw.q); attempt++) {
+      raw = makeRaw();
     }
     seen.add(raw.q);
 
-    // 9차시(×0.1·0.01·10·100 소수점 이동)는 암산형 가로셈 유지
-    const decimalMath = lvl <= 8 ? buildDecimalMulVertical(raw.q, raw.ansStr) : undefined;
+    // 1·2열은 세로셈(9차시 암산형 제외), 3열은 가로셈 통일
+    const decimalMath =
+      isVerticalCol && lvl <= 8 ? buildDecimalMulVertical(raw.q, raw.ansStr) : undefined;
     problems.push({
       id: no,
       stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
       stageName: `[${no}번] ${stageTitle}`,
-      stageSubtitle: Unit_5_2_4_Data.levels.find(l => l.id === lvl)?.title || '4단원 종합',
+      stageSubtitle:
+        slot === 'hardDecNat'
+          ? '소수 두 자리 × 두 자리 자연수'
+          : slot === 'hardDecDec'
+          ? '소수 두 자리 × 소수 한 자리'
+          : slot === 'leadZeroTwoByOne' || slot === 'leadZeroOneByOne' || slot === 'leadZeroSmall'
+          ? '앞자리 0 채우기 (소수 × 소수)'
+          : slot === 'nonZeroOneByOne'
+          ? '1보다 작은 소수끼리의 곱셈'
+          : Unit_5_2_4_Data.levels.find(l => l.id === lvl)?.title || '4단원 종합',
       stageColor: 'amber',
       type: raw.type,
       format: decimalMath ? 'vertical' : 'horizontal',

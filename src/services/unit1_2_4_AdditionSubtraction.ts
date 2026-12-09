@@ -267,50 +267,172 @@ export function generateUnit4TargetQuestion(levelId: number, qIndex: number): Un
   }
 }
 
-// 6~8단계: 종합 9문항 생성기 (3×3 그리드 전용)
+// 6~8단계: 종합 9문항 생성기 (3×3 그리드: 7·8단계는 1·2열 세로셈 + 3열 가로셈, 6단계는 세 수의 연산 통일 / 1번 최고 난이도 예시 + 하단 동일 난이도 연습)
 export function generateUnit4Comprehensive9(levelId: number): Problem[] {
   const problems: Problem[] = [];
-  let subPool: number[] = [];
-  let stageTitle = '';
+  const seen = new Set<string>();
+
+  const makeMake10AddVertical = (hard: boolean): Unit4RawQuestion => {
+    const a = hard ? getRandomInt(6, 8) : getRandomInt(2, 9);
+    const b = 10 - a;
+    return {
+      q: `${a} + ${b} =`,
+      ans: 10,
+      num1: a,
+      num2: b,
+      type: 'addition',
+      isVerticalCandidate: true,
+    };
+  };
+
+  const makeSubFrom10Vertical = (hard: boolean): Unit4RawQuestion => {
+    const a = hard ? getRandomInt(6, 9) : getRandomInt(1, 9);
+    return {
+      q: `10 − ${a} =`,
+      ans: 10 - a,
+      num1: 10,
+      num2: a,
+      type: 'subtraction',
+      isVerticalCandidate: true,
+    };
+  };
+
+  const makeHardMixed3 = (): Unit4RawQuestion => {
+    if (Math.random() < 0.5) {
+      const a = getRandomInt(4, 6);
+      const b = getRandomInt(3, 5);
+      const c = getRandomInt(3, a + b - 2);
+      return {
+        q: `${a} + ${b} − ${c} =`,
+        ans: a + b - c,
+        num1: a + b,
+        num2: c,
+        type: 'subtraction',
+        isVerticalCandidate: false,
+      };
+    }
+    const a = getRandomInt(7, 9);
+    const b = getRandomInt(3, a - 2);
+    const c = getRandomInt(3, 5);
+    return {
+      q: `${a} − ${b} + ${c} =`,
+      ans: a - b + c,
+      num1: a - b,
+      num2: c,
+      type: 'addition',
+      isVerticalCandidate: false,
+    };
+  };
+
+  const make10Sum3NonAdjacent = (): Unit4RawQuestion => {
+    const a = getRandomInt(2, 8);
+    const partner = 10 - a;
+    let extra = getRandomInt(2, 8);
+    while (extra === partner) extra = getRandomInt(2, 8);
+    return {
+      q: `${a} + ${extra} + ${partner} =`,
+      ans: 10 + extra,
+      num1: 10,
+      num2: extra,
+      type: 'addition',
+      isVerticalCandidate: false,
+    };
+  };
 
   if (levelId === 6) {
-    stageTitle = '세 수의 덧셈과 뺄셈 종합';
-    subPool = [1, 1, 1, 1, 2, 2, 2, 2, 2];
-  } else if (levelId === 7) {
-    stageTitle = '10 만들기·10에서 빼기 종합';
-    subPool = [3, 4, 5, 3, 4, 5, 3, 4, 5];
-  } else {
-    stageTitle = '4단원 총괄';
-    subPool = [1, 2, 3, 4, 5, 1, 2, 4, 5];
+    // ⑥ [종합] 세 수의 덧셈과 뺄셈: 1번·7번 최고 난이도(덧뺄셈 혼합 세 수), 나머지 세 수 덧셈·뺄셈 골고루
+    const subPool = [2, 1, 1, 2, 1, 2, 2, 1, 2];
+    subPool.forEach((lvl, idx) => {
+      const no = idx + 1;
+      const forceHard = no === 1 || no === 7;
+      const qIdx = ((no - 1) % 4) + 7;
+      const gen = () => (forceHard ? makeHardMixed3() : generateUnit4TargetQuestion(lvl, qIdx));
+      let raw = gen();
+      for (let attempt = 0; attempt < 50 && seen.has(raw.q); attempt++) {
+        raw = gen();
+      }
+      seen.add(raw.q);
+
+      problems.push({
+        id: no,
+        stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
+        stageName: `[${no}번] 세 수의 덧셈과 뺄셈 종합`,
+        stageSubtitle: Unit_1_2_4_Data.levels.find(l => l.id === lvl)?.title || '4단원 종합',
+        stageColor: 'amber',
+        type: raw.type,
+        format: 'horizontal',
+        horizontalExpr: raw.q,
+        num1: raw.num1,
+        num2: raw.num2,
+        answer: raw.ans,
+        displayStr: raw.q,
+        answerStr: String(raw.ans),
+      });
+    });
+    return problems;
   }
 
-  const seen = new Set<string>();
-  subPool.forEach((lvl, idx) => {
-    const no = idx + 1;
-    const qIdx = ((no - 1) % 4) + 7;
-    let raw = generateUnit4TargetQuestion(lvl, qIdx);
-    for (let attempt = 0; attempt < 30 && seen.has(raw.q); attempt++) {
-      raw = generateUnit4TargetQuestion(lvl, qIdx);
+  // ⑦ [종합] 10 만들기·10에서 빼기 / ⑧ [종합] 4단원 총괄
+  // 1·2열(1,2,4,5,7,8번) = 세로셈 (10에서 빼기 / 합이 10인 덧셈), 3열(3,6,9번) = 가로셈 (10 만들어 세 수 더하기 / 혼합 세 수)
+  const stageTitle = levelId === 7 ? '10 만들기·10에서 빼기 종합' : '4단원 총괄';
+  for (let no = 1; no <= 9; no++) {
+    const isCol3 = no % 3 === 0;
+    const forceHard = no === 1 || no === 7;
+    const gen = (): { raw: Unit4RawQuestion; lvl: number; useHorizExpr?: boolean } => {
+      if (!isCol3) {
+        // 1열(1,4,7) = 10에서 빼기(받아내림), 2열(2,5,8) = 합이 10이 되는 더하기(받아올림)
+        const isSub = no % 3 === 1;
+        return {
+          raw: isSub ? makeSubFrom10Vertical(forceHard) : makeMake10AddVertical(no === 2 || no === 8),
+          lvl: isSub ? 4 : 3,
+        };
+      }
+      // 3열(3,6,9) = 가로셈
+      if (levelId === 7) {
+        if (no === 3) {
+          const a = getRandomInt(2, 8);
+          return {
+            raw: {
+              q: `${a} + [      ] = 10`,
+              ans: 10 - a,
+              num1: a,
+              num2: 10 - a,
+              type: 'addition',
+              isVerticalCandidate: false,
+            },
+            lvl: 3,
+          };
+        }
+        return { raw: make10Sum3NonAdjacent(), lvl: 5, useHorizExpr: true };
+      }
+      // levelId === 8 총괄 3열: 3번 세 수 덧셈, 6번 10 만들어 세 수 더하기, 9번 세 수 혼합
+      if (no === 3) return { raw: generateUnit4TargetQuestion(1, 7), lvl: 1, useHorizExpr: true };
+      if (no === 6) return { raw: make10Sum3NonAdjacent(), lvl: 5, useHorizExpr: true };
+      return { raw: makeHardMixed3(), lvl: 2, useHorizExpr: true };
+    };
+
+    let built = gen();
+    for (let attempt = 0; attempt < 50 && seen.has(built.raw.q); attempt++) {
+      built = gen();
     }
-    seen.add(raw.q);
-    const isVertical = raw.isVerticalCandidate && no % 2 === 0;
+    seen.add(built.raw.q);
 
     problems.push({
       id: no,
       stage: Math.min(5, Math.ceil(no / 2)) as ProblemStage,
       stageName: `[${no}번] ${stageTitle}`,
-      stageSubtitle: Unit_1_2_4_Data.levels.find(l => l.id === lvl)?.title || '4단원 종합',
+      stageSubtitle: Unit_1_2_4_Data.levels.find(l => l.id === built.lvl)?.title || '4단원 종합',
       stageColor: 'amber',
-      type: raw.type,
-      format: isVertical ? 'vertical' : 'horizontal',
-      num1: raw.num1,
-      num2: raw.num2,
-      answer: raw.ans,
-      displayStr: raw.q,
-      answerStr: String(raw.ans),
-      mathVisual: isVertical ? undefined : raw.mathVisual,
+      type: built.raw.type,
+      format: isCol3 ? 'horizontal' : 'vertical',
+      horizontalExpr: isCol3 && built.useHorizExpr ? built.raw.q : undefined,
+      num1: built.raw.num1,
+      num2: built.raw.num2,
+      answer: built.raw.ans,
+      displayStr: built.raw.q,
+      answerStr: String(built.raw.ans),
     });
-  });
+  }
 
   return problems;
 }

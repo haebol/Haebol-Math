@@ -73,34 +73,34 @@ const LEVEL_METAS: Unit2_2_4_LevelMeta[] = [
   },
   {
     id: 8,
-    title: '[종합] 시각 읽기 (5분·1분·몇 분 전)',
-    shortLabel: '[종합] 시각 읽기',
-    description: '5분 단위·1분 단위 아날로그 시계 읽기와 몇 분 전 변환을 3×3 9문항으로 연습합니다.',
-    example: '6시 23분, 4시 52분 = 5시 8분 전',
-    prereqDesc: '시각 읽기 전 유형 종합 점검',
+    title: '[종합] 시계 읽기 (1분 단위)',
+    shortLabel: '[종합] 시계 1분 단위 읽기',
+    description: '1분 눈금 단위의 아날로그 시계를 보고 정확한 몇 시 몇 분을 읽습니다.',
+    example: '8시 52분, 4시 17분, 6시 29분',
+    prereqDesc: '1분 단위 아날로그 시계 읽기 종합',
   },
   {
     id: 9,
-    title: '[종합] 시간 변환과 걸린 시간',
-    shortLabel: '[종합] 변환·걸린 시간',
-    description: '시간↔분, 일↔시간, 주일↔일, 년↔개월 변환과 걸린 시간 구하기를 3×3으로 점검합니다.',
-    example: '1시간 35분 = 95분, 두 시계 걸린 시간',
-    prereqDesc: '시간 단위 변환 및 걸린 시간 종합',
+    title: '[종합] 시간 ↔ 분 단위 변환',
+    shortLabel: '[종합] 시간 ↔ 분 변환',
+    description: '1시간 = 60분을 활용해 몇 시간 몇 분과 몇 분을 양방향으로 바꾸어 나타냅니다.',
+    example: '1시간 55분 = 115분, 95분 = 1시간 35분',
+    prereqDesc: '1시간 = 60분 양방향 단위 변환',
   },
   {
     id: 11,
-    title: '[종합] 하루 24시간 · 달력(주·개월·년) 계산',
-    shortLabel: '[종합] 하루·달력 계산',
-    description: '1일=24시간(오전·오후 시각 변환)과 1주일=7일, 1년=12개월 달력 단위 계산을 3×3 9문항으로 집중 연습합니다.',
-    example: '1일 6시간 = 30시간, 25일 = 3주일 4일, 1년 5개월 = 17개월',
-    prereqDesc: '24시간제와 달력 단위(주일·개월·년) 종합',
+    title: '[종합] 하루·달력 단위 변환 (1일·1주일·1년)',
+    shortLabel: '[종합] 하루·달력 직관 변환',
+    description: '1일=24시간, 1주일=7일, 1년=12개월의 1배수 이내에서 더하기·빼기로 직관적으로 단위를 바꿉니다.',
+    example: '1일 10시간 = 34시간, 30시간 = 1일 6시간, 3주일 2일 = 23일, 18개월 = 1년 6개월',
+    prereqDesc: '1일·1주일·1년 직관 단위 변환',
   },
   {
     id: 10,
     title: '[종합] 2-2 시각과 시간 총괄',
     shortLabel: '[종합] 시각과 시간 총괄',
-    description: '2학년 2학기 4단원 시각과 시간 전 유형을 3×3 9문항으로 총정리합니다.',
-    example: '시계 읽기·~분 전·60진법·걸린 시간·달력 총괄',
+    description: '1분 단위 시계 읽기, 시간↔분 변환, 하루·달력 직관 변환을 3×3 9문항으로 총정리합니다.',
+    example: '1분 시계 읽기 · 1시간=60분 · 1일·1주일·1년 변환',
     prereqDesc: '4단원 시각과 시간 전 과정 총괄 평가',
   },
 ];
@@ -325,142 +325,268 @@ const CALENDAR_POOL: { q: string; a: string }[] = [
   { q: '오늘이 수요일이라면 1주일 뒤는 무슨 요일인가요?', a: '수요일' },
 ];
 
+const CLOCK_1MIN_HARD_POOL = [
+  { h: 8, m: 52 },
+  { h: 4, m: 48 },
+  { h: 11, m: 54 },
+  { h: 2, m: 57 },
+  { h: 6, m: 49 },
+  { h: 9, m: 53 },
+];
+
+const CLOCK_1MIN_EXTENDED_POOL = [
+  { h: 1, m: 17 },
+  { h: 2, m: 23 },
+  { h: 3, m: 38 },
+  { h: 4, m: 12 },
+  { h: 5, m: 46 },
+  { h: 6, m: 29 },
+  { h: 7, m: 14 },
+  { h: 9, m: 34 },
+  { h: 10, m: 41 },
+  { h: 11, m: 27 },
+  { h: 12, m: 18 },
+  { h: 1, m: 43 },
+  { h: 3, m: 7 },
+  { h: 5, m: 19 },
+  { h: 7, m: 36 },
+  { h: 10, m: 8 },
+  { h: 12, m: 44 },
+];
+
+const COMP_HM_TO_MIN_POOL = [
+  { h: 1, m: 55 },
+  { h: 1, m: 45 },
+  { h: 1, m: 35 },
+  { h: 1, m: 25 },
+  { h: 1, m: 15 },
+  { h: 1, m: 10 },
+  { h: 1, m: 20 },
+  { h: 1, m: 40 },
+  { h: 1, m: 50 },
+  { h: 2, m: 10 },
+  { h: 2, m: 20 },
+  { h: 2, m: 30 },
+];
+
+const COMP_MIN_TO_HM_POOL = [
+  { total: 95, h: 1, m: 35 },
+  { total: 85, h: 1, m: 25 },
+  { total: 75, h: 1, m: 15 },
+  { total: 70, h: 1, m: 10 },
+  { total: 80, h: 1, m: 20 },
+  { total: 90, h: 1, m: 30 },
+  { total: 100, h: 1, m: 40 },
+  { total: 105, h: 1, m: 45 },
+  { total: 110, h: 1, m: 50 },
+  { total: 115, h: 1, m: 55 },
+];
+
+interface IntuitiveUnitItem {
+  q: string;
+  a: string;
+  stageSubtitle: string;
+  slots: { prefix?: string; unit: string; answer: string }[];
+}
+
+// 1배수 이내 더하기·빼기 직관 변환 풀 (나눗셈 필요한 큰 수 40시간·29개월 등 완전 배제)
+const INTUITIVE_DAY_TO_HOUR: IntuitiveUnitItem[] = [
+  { q: '1일 10시간 = [   ]시간', a: '34시간', stageSubtitle: '1일 = 24시간', slots: [{ unit: '시간', answer: '34' }] },
+  { q: '1일 4시간 = [   ]시간', a: '28시간', stageSubtitle: '1일 = 24시간', slots: [{ unit: '시간', answer: '28' }] },
+  { q: '1일 6시간 = [   ]시간', a: '30시간', stageSubtitle: '1일 = 24시간', slots: [{ unit: '시간', answer: '30' }] },
+  { q: '1일 8시간 = [   ]시간', a: '32시간', stageSubtitle: '1일 = 24시간', slots: [{ unit: '시간', answer: '32' }] },
+  { q: '1일 5시간 = [   ]시간', a: '29시간', stageSubtitle: '1일 = 24시간', slots: [{ unit: '시간', answer: '29' }] },
+  { q: '1일 7시간 = [   ]시간', a: '31시간', stageSubtitle: '1일 = 24시간', slots: [{ unit: '시간', answer: '31' }] },
+];
+
+const INTUITIVE_HOUR_TO_DAY: IntuitiveUnitItem[] = [
+  { q: '30시간 = 1일 [   ]시간', a: '1일 6시간', stageSubtitle: '1일 = 24시간', slots: [{ prefix: '1일', unit: '시간', answer: '6' }] },
+  { q: '28시간 = 1일 [   ]시간', a: '1일 4시간', stageSubtitle: '1일 = 24시간', slots: [{ prefix: '1일', unit: '시간', answer: '4' }] },
+  { q: '32시간 = 1일 [   ]시간', a: '1일 8시간', stageSubtitle: '1일 = 24시간', slots: [{ prefix: '1일', unit: '시간', answer: '8' }] },
+  { q: '34시간 = 1일 [   ]시간', a: '1일 10시간', stageSubtitle: '1일 = 24시간', slots: [{ prefix: '1일', unit: '시간', answer: '10' }] },
+  { q: '29시간 = 1일 [   ]시간', a: '1일 5시간', stageSubtitle: '1일 = 24시간', slots: [{ prefix: '1일', unit: '시간', answer: '5' }] },
+  { q: '35시간 = 1일 [   ]시간', a: '1일 11시간', stageSubtitle: '1일 = 24시간', slots: [{ prefix: '1일', unit: '시간', answer: '11' }] },
+];
+
+const INTUITIVE_WEEK_TO_DAY: IntuitiveUnitItem[] = [
+  { q: '3주일 2일 = [   ]일', a: '23일', stageSubtitle: '1주일 = 7일', slots: [{ unit: '일', answer: '23' }] },
+  { q: '2주일 5일 = [   ]일', a: '19일', stageSubtitle: '1주일 = 7일', slots: [{ unit: '일', answer: '19' }] },
+  { q: '2주일 3일 = [   ]일', a: '17일', stageSubtitle: '1주일 = 7일', slots: [{ unit: '일', answer: '17' }] },
+  { q: '3주일 4일 = [   ]일', a: '25일', stageSubtitle: '1주일 = 7일', slots: [{ unit: '일', answer: '25' }] },
+  { q: '1주일 5일 = [   ]일', a: '12일', stageSubtitle: '1주일 = 7일', slots: [{ unit: '일', answer: '12' }] },
+  { q: '1주일 4일 = [   ]일', a: '11일', stageSubtitle: '1주일 = 7일', slots: [{ unit: '일', answer: '11' }] },
+];
+
+const INTUITIVE_DAY_TO_WEEK: IntuitiveUnitItem[] = [
+  { q: '10일 = 1주일 [   ]일', a: '1주일 3일', stageSubtitle: '1주일 = 7일', slots: [{ prefix: '1주일', unit: '일', answer: '3' }] },
+  { q: '11일 = 1주일 [   ]일', a: '1주일 4일', stageSubtitle: '1주일 = 7일', slots: [{ prefix: '1주일', unit: '일', answer: '4' }] },
+  { q: '12일 = 1주일 [   ]일', a: '1주일 5일', stageSubtitle: '1주일 = 7일', slots: [{ prefix: '1주일', unit: '일', answer: '5' }] },
+  { q: '13일 = 1주일 [   ]일', a: '1주일 6일', stageSubtitle: '1주일 = 7일', slots: [{ prefix: '1주일', unit: '일', answer: '6' }] },
+  { q: '9일 = 1주일 [   ]일', a: '1주일 2일', stageSubtitle: '1주일 = 7일', slots: [{ prefix: '1주일', unit: '일', answer: '2' }] },
+];
+
+const INTUITIVE_YEAR_TO_MONTH: IntuitiveUnitItem[] = [
+  { q: '1년 5개월 = [   ]개월', a: '17개월', stageSubtitle: '1년 = 12개월', slots: [{ unit: '개월', answer: '17' }] },
+  { q: '1년 3개월 = [   ]개월', a: '15개월', stageSubtitle: '1년 = 12개월', slots: [{ unit: '개월', answer: '15' }] },
+  { q: '1년 4개월 = [   ]개월', a: '16개월', stageSubtitle: '1년 = 12개월', slots: [{ unit: '개월', answer: '16' }] },
+  { q: '1년 6개월 = [   ]개월', a: '18개월', stageSubtitle: '1년 = 12개월', slots: [{ unit: '개월', answer: '18' }] },
+  { q: '1년 8개월 = [   ]개월', a: '20개월', stageSubtitle: '1년 = 12개월', slots: [{ unit: '개월', answer: '20' }] },
+  { q: '1년 9개월 = [   ]개월', a: '21개월', stageSubtitle: '1년 = 12개월', slots: [{ unit: '개월', answer: '21' }] },
+];
+
+const INTUITIVE_MONTH_TO_YEAR: IntuitiveUnitItem[] = [
+  { q: '18개월 = 1년 [   ]개월', a: '1년 6개월', stageSubtitle: '1년 = 12개월', slots: [{ prefix: '1년', unit: '개월', answer: '6' }] },
+  { q: '15개월 = 1년 [   ]개월', a: '1년 3개월', stageSubtitle: '1년 = 12개월', slots: [{ prefix: '1년', unit: '개월', answer: '3' }] },
+  { q: '16개월 = 1년 [   ]개월', a: '1년 4개월', stageSubtitle: '1년 = 12개월', slots: [{ prefix: '1년', unit: '개월', answer: '4' }] },
+  { q: '19개월 = 1년 [   ]개월', a: '1년 7개월', stageSubtitle: '1년 = 12개월', slots: [{ prefix: '1년', unit: '개월', answer: '7' }] },
+  { q: '20개월 = 1년 [   ]개월', a: '1년 8개월', stageSubtitle: '1년 = 12개월', slots: [{ prefix: '1년', unit: '개월', answer: '8' }] },
+  { q: '21개월 = 1년 [   ]개월', a: '1년 9개월', stageSubtitle: '1년 = 12개월', slots: [{ prefix: '1년', unit: '개월', answer: '9' }] },
+];
+
+function buildEnlarged1MinClockRead(id: number, hour: number, minute: number): Problem {
+  const ans = `${hour}시 ${minute}분`;
+  return makeProblem(id, 5, '1분 단위 읽기', {
+    questionText: '시계가 가리키는 시각을 쓰세요.',
+    displayStr: `${ans} 시계 읽기`,
+    answerStr: ans,
+    mathVisual: { kind: 'clock', hour, minute, enlargedInCell: true },
+    answerTemplate: {
+      prefix: '답',
+      slots: [
+        { unit: '시', answer: String(hour) },
+        { unit: '분', answer: String(minute) },
+      ],
+    },
+  });
+}
+
+function buildHmToMinProblem(id: number, h: number, m: number): Problem {
+  const total = h * 60 + m;
+  return makeProblem(id, 5, '시간 → 분 변환', {
+    questionText: `${h}시간 ${m}분 = [   ]분`,
+    displayStr: `${h}시간 ${m}분 = [   ]분`,
+    answerStr: `${total}분`,
+    answerTemplate: {
+      slots: [{ unit: '분', answer: String(total) }],
+    },
+  });
+}
+
+function buildMinToHmProblem(id: number, total: number, h: number, m: number): Problem {
+  return makeProblem(id, 5, '분 → 시간·분 변환', {
+    questionText: `${total}분 = [   ]시간 [   ]분`,
+    displayStr: `${total}분 = [   ]시간 [   ]분`,
+    answerStr: `${h}시간 ${m}분`,
+    answerTemplate: {
+      slots: [
+        { unit: '시간', answer: String(h) },
+        { unit: '분', answer: String(m) },
+      ],
+    },
+  });
+}
+
+function buildIntuitiveUnitProblem(id: number, item: IntuitiveUnitItem): Problem {
+  return makeProblem(id, 5, item.stageSubtitle, {
+    questionText: item.q,
+    displayStr: item.q,
+    answerStr: item.a,
+    answerTemplate: {
+      slots: item.slots,
+    },
+  });
+}
+
 export function generateUnit_2_2_4_Problems(targetId: string): Problem[] {
   const stepNum = parseInt(targetId.replace('unit_2_2_4_step', ''), 10) || 1;
 
-  // 3×3 종합 (step08, step09, step10)
+  // 1페이지(step08): 시계 1분 단위 읽기 단일 유형 통일 (확대 시계 SVG, 시침 빨강/분침 파랑)
   if (stepNum === 8) {
-    const p5 = pickUnique(CLOCK_5MIN_POOL, 3);
-    const p1 = pickUnique(CLOCK_1MIN_POOL, 3);
-    const pb = pickUnique(BEFORE_HOUR_POOL, 3);
-    return [
-      ...p5.map((c, i) => buildClockRead(1 + i, 5, '5분 단위 읽기', c.h, c.m)),
-      ...p1.map((c, i) => buildClockRead(4 + i, 5, '1분 단위 읽기', c.h, c.m)),
-      buildBeforeHourProblem(7, 5, '몇 분 전 읽기', pb[0].h, pb[0].m, true),
-      buildBeforeHourProblem(8, 5, '몇 분 전 읽기', pb[1].h, pb[1].m, true),
-      buildBeforeHourProblem(9, 5, '몇 분 전 변환', pb[2].h, pb[2].m, false),
+    const hardTwo = pickUnique(CLOCK_1MIN_HARD_POOL, 2);
+    const usedKeys = new Set(hardTwo.map(c => `${c.h}_${c.m}`));
+    const normalSeven = shuffle(CLOCK_1MIN_EXTENDED_POOL)
+      .filter(c => !usedKeys.has(`${c.h}_${c.m}`))
+      .slice(0, 7);
+    // 1번 예시=48~57분 최고 오답 구간, 7번=학생 재풀이
+    const ordered = [
+      hardTwo[0],
+      normalSeven[0],
+      normalSeven[1],
+      normalSeven[2],
+      normalSeven[3],
+      normalSeven[4],
+      hardTwo[1],
+      normalSeven[5],
+      normalSeven[6],
     ];
+    return ordered.map((c, idx) => buildEnlarged1MinClockRead(idx + 1, c.h, c.m));
   }
 
+  // 2페이지(step09): 1시간 = 60분 양방향 변환 단일 유형 통일 (걸린 시간 삭제)
   if (stepNum === 9) {
-    const toMin = pickUnique(HM_CONV_TO_MIN, 2);
-    const toHm = pickUnique(MIN_CONV_TO_HM, 2);
-    const pairs = pickUnique(ELAPSED_PAIR_POOL, 3);
-    const days = pickUnique(DAY_TIME_POOL, 1)[0];
-    const cal = pickUnique(CALENDAR_POOL, 1)[0];
-    return [
-      ...toMin.map((it, i) =>
-        makeProblem(1 + i, 5, '시간 → 분 변환', {
-          questionText: `${it.h}시간 ${it.m}분 = [   ]분`,
-          displayStr: `${it.h}시간 ${it.m}분 = [   ]분`,
-          answerStr: `${it.h * 60 + it.m}분`,
-        })
-      ),
-      ...toHm.map((it, i) =>
-        makeProblem(3 + i, 5, '분 → 시간·분 변환', {
-          questionText: `${it.total}분 = [   ]시간 [   ]분`,
-          displayStr: `${it.total}분 = [   ]시간 [   ]분`,
-          answerStr: `${it.h}시간 ${it.m}분`,
-        })
-      ),
-      ...pairs.map((p, i) =>
-        makeProblem(5 + i, 5, '걸린 시간 구하기', {
-          questionText: '시작 시각에서 끝 시각까지 걸린 시간은 얼마인가요?',
-          displayStr: `${p.sh}시 ${p.sm}분 → ${p.eh}시 ${p.em}분`,
-          answerStr: formatDuration(p.diff),
-          mathVisual: {
-            kind: 'clock-pair',
-            startHour: p.sh,
-            startMinute: p.sm,
-            endHour: p.eh,
-            endMinute: p.em,
-            startLabel: '시작',
-            endLabel: '끝',
-          },
-        })
-      ),
-      makeProblem(8, 5, '하루의 시간', {
-        questionText: days.q,
-        displayStr: days.q,
-        answerStr: days.a,
-      }),
-      makeProblem(9, 5, '달력 단위 변환', {
-        questionText: cal.q,
-        displayStr: cal.q,
-        answerStr: cal.a,
-      }),
+    const restToMin = pickUnique(
+      COMP_HM_TO_MIN_POOL.filter(it => !(it.h === 1 && it.m === 55)),
+      4
+    );
+    const toMin = [{ h: 1, m: 55 }, ...restToMin];
+    const toHm = pickUnique(COMP_MIN_TO_HM_POOL, 4);
+    // 1번 예시=1시간 55분 → 115분, 이후 양방향 번갈아 배치 (중복 없음)
+    const items: Problem[] = [
+      buildHmToMinProblem(1, toMin[0].h, toMin[0].m),
+      buildMinToHmProblem(2, toHm[0].total, toHm[0].h, toHm[0].m),
+      buildHmToMinProblem(3, toMin[1].h, toMin[1].m),
+      buildMinToHmProblem(4, toHm[1].total, toHm[1].h, toHm[1].m),
+      buildHmToMinProblem(5, toMin[2].h, toMin[2].m),
+      buildMinToHmProblem(6, toHm[2].total, toHm[2].h, toHm[2].m),
+      buildHmToMinProblem(7, toMin[3].h, toMin[3].m),
+      buildMinToHmProblem(8, toHm[3].total, toHm[3].h, toHm[3].m),
+      buildHmToMinProblem(9, toMin[4].h, toMin[4].m),
     ];
+    return items;
   }
 
+  // 3페이지(step11): 달력·하루 단위 1배수 직관 변환 통일 (1일=24시간, 1주일=7일, 1년=12개월)
   if (stepNum === 11) {
-    const days = pickUnique(DAY_TIME_POOL, 5);
-    const cals = pickUnique(CALENDAR_POOL, 4);
-    return [
-      ...days.map((dy, i) =>
-        makeProblem(1 + i, 5, '하루 24시간 계산', {
-          questionText: dy.q,
-          displayStr: dy.q,
-          answerStr: dy.a,
-        })
-      ),
-      ...cals.map((cl, i) =>
-        makeProblem(6 + i, 5, '달력(주·개월·년) 계산', {
-          questionText: cl.q,
-          displayStr: cl.q,
-          answerStr: cl.a,
-        })
-      ),
+    const d2h = pickUnique(INTUITIVE_DAY_TO_HOUR, 2);
+    const h2d = pickUnique(INTUITIVE_HOUR_TO_DAY, 1);
+    const w2d = pickUnique(INTUITIVE_WEEK_TO_DAY, 2);
+    const d2w = pickUnique(INTUITIVE_DAY_TO_WEEK, 1);
+    const y2m = pickUnique(INTUITIVE_YEAR_TO_MONTH, 1);
+    const m2y = pickUnique(INTUITIVE_MONTH_TO_YEAR, 2);
+
+    const ordered: IntuitiveUnitItem[] = [
+      d2h[0], // #1 1일 □시간 → □시간
+      h2d[0], // #2 □시간 → 1일 □시간
+      w2d[0], // #3 □주일 □일 → □일
+      d2w[0], // #4 □일 → 1주일 □일
+      y2m[0], // #5 1년 □개월 → □개월
+      m2y[0], // #6 □개월 → 1년 □개월
+      d2h[1], // #7 1일 □시간 → □시간
+      w2d[1], // #8 □주일 □일 → □일
+      m2y[1], // #9 □개월 → 1년 □개월
     ];
+    return ordered.map((item, idx) => buildIntuitiveUnitProblem(idx + 1, item));
   }
 
+  // 총괄(step10): 개편된 3가지 핵심 유형(1분 시계 3 + 시간↔분 3 + 하루·달력 1배수 직관 변환 3)
   if (stepNum === 10) {
-    const c5 = pickUnique(CLOCK_5MIN_POOL, 1)[0];
-    const c1 = pickUnique(CLOCK_1MIN_POOL, 2);
-    const cb = pickUnique(BEFORE_HOUR_POOL, 1)[0];
-    const tm = pickUnique(HM_CONV_TO_MIN, 1)[0];
-    const th = pickUnique(MIN_CONV_TO_HM, 1)[0];
-    const el = pickUnique(ELAPSED_PAIR_POOL, 1)[0];
-    const dy = pickUnique(DAY_TIME_POOL, 1)[0];
-    const cl = pickUnique(CALENDAR_POOL, 1)[0];
+    const hardC = pickUnique(CLOCK_1MIN_HARD_POOL, 1)[0];
+    const normC = pickUnique(CLOCK_1MIN_EXTENDED_POOL, 2);
+    const toMin = pickUnique(COMP_HM_TO_MIN_POOL, 2);
+    const toHm = pickUnique(COMP_MIN_TO_HM_POOL, 1)[0];
+    const dItem = pickUnique([...INTUITIVE_DAY_TO_HOUR, ...INTUITIVE_HOUR_TO_DAY], 1)[0];
+    const wItem = pickUnique([...INTUITIVE_WEEK_TO_DAY, ...INTUITIVE_DAY_TO_WEEK], 1)[0];
+    const yItem = pickUnique([...INTUITIVE_YEAR_TO_MONTH, ...INTUITIVE_MONTH_TO_YEAR], 1)[0];
     return [
-      buildClockRead(1, 5, '5분 단위 읽기', c5.h, c5.m),
-      buildClockRead(2, 5, '1분 단위 읽기', c1[0].h, c1[0].m),
-      buildClockRead(3, 5, '1분 단위 읽기', c1[1].h, c1[1].m),
-      buildBeforeHourProblem(4, 5, '몇 분 전 읽기', cb.h, cb.m, true),
-      makeProblem(5, 5, '시간 → 분 변환', {
-        questionText: `${tm.h}시간 ${tm.m}분 = [   ]분`,
-        displayStr: `${tm.h}시간 ${tm.m}분 = [   ]분`,
-        answerStr: `${tm.h * 60 + tm.m}분`,
-      }),
-      makeProblem(6, 5, '분 → 시간·분 변환', {
-        questionText: `${th.total}분 = [   ]시간 [   ]분`,
-        displayStr: `${th.total}분 = [   ]시간 [   ]분`,
-        answerStr: `${th.h}시간 ${th.m}분`,
-      }),
-      makeProblem(7, 5, '걸린 시간 구하기', {
-        questionText: '시작 시각에서 끝 시각까지 걸린 시간은 얼마인가요?',
-        displayStr: `${el.sh}시 ${el.sm}분 → ${el.eh}시 ${el.em}분`,
-        answerStr: formatDuration(el.diff),
-        mathVisual: {
-          kind: 'clock-pair',
-          startHour: el.sh,
-          startMinute: el.sm,
-          endHour: el.eh,
-          endMinute: el.em,
-          startLabel: '시작',
-          endLabel: '끝',
-        },
-      }),
-      makeProblem(8, 5, '하루의 시간', {
-        questionText: dy.q,
-        displayStr: dy.q,
-        answerStr: dy.a,
-      }),
-      makeProblem(9, 5, '달력 보기', {
-        questionText: cl.q,
-        displayStr: cl.q,
-        answerStr: cl.a,
-      }),
+      buildEnlarged1MinClockRead(1, hardC.h, hardC.m),
+      buildEnlarged1MinClockRead(2, normC[0].h, normC[0].m),
+      buildEnlarged1MinClockRead(3, normC[1].h, normC[1].m),
+      buildHmToMinProblem(4, toMin[0].h, toMin[0].m),
+      buildMinToHmProblem(5, toHm.total, toHm.h, toHm.m),
+      buildHmToMinProblem(6, toMin[1].h, toMin[1].m),
+      buildIntuitiveUnitProblem(7, dItem),
+      buildIntuitiveUnitProblem(8, wItem),
+      buildIntuitiveUnitProblem(9, yItem),
     ];
   }
 
