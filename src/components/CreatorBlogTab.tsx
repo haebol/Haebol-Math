@@ -58,6 +58,7 @@ import {
   exportBlogThumbnailToPng,
   getDefaultThemeForVariant,
 } from './BlogThumbnailCard';
+import { VacationBlogPreviewExporter } from './VacationBlogPreviewExporter';
 
 const INTRO_POST_URL_KEY = 'hb_blog_intro_url_v1';
 const BLOG_WORKSPACE_STATE_KEY = 'hb_blog_workspace_v1';
@@ -1115,6 +1116,10 @@ export const CreatorBlogTab: React.FC<CreatorBlogTabProps> = ({
               </div>
             </div>
           </section>
+
+          {subMode === 'vacation' && (
+            <VacationBlogPreviewExporter gradeTerm={selectedGradeTerm} />
+          )}
         </div>
 
         {/* RIGHT WORKSPACE: Editable Auto-Saving Blog Post Editor */}

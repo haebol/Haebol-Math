@@ -1519,3 +1519,136 @@ export async function exportMultipleElementsToPdf(
     return false;
   }
 }
+
+export interface PngExportItem {
+  element: HTMLElement;
+  fileName: string;
+  /** 'fullbleed' draws edge-to-edge (e.g. watercolor cover / pre-padded sheet); 'a4_margin' adds proportional 7mm print margins */
+  framing?: 'fullbleed' | 'a4_margin';
+  /** Whether to strip outer screen card border/shadow/padding during DOM capture */
+  stripOuterShadow?: boolean;
+}
+
+function triggerCanvasPngDownload(canvas: HTMLCanvasElement, fileName: string): Promise<void> {
+  return new Promise(resolve => {
+    canvas.toBlob(blob => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        resolve();
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      resolve();
+    }, 'image/png');
+  });
+}
+
+/**
+ * Exports one or more staged A4 sheet DOM elements as crisp PNG images
+ * resized to an exact target width (e.g., 600px) while strictly preserving
+ * the original A4 aspect ratio (600×849px).
+ */
+export async function exportElementsToPngWithWidth(
+  items: PngExportItem[],
+  targetWidthPx: number = 600,
+  options: {
+    borderColor?: string;
+    onProgress?: (current: number, total: number) => void;
+  } = {}
+): Promise<boolean> {
+  if (!items.length) return false;
+  const targetWidth = Math.max(100, Math.round(targetWidthPx));
+  const a4TargetHeight = Math.round((targetWidth * A4_HEIGHT_MM) / A4_WIDTH_MM);
+  const borderColor = options.borderColor ?? '#D0DCEB';
+
+  try {
+    const elements = items.map(it => it.element);
+    await waitForRenderReadiness(elements);
+    const [embeddedFontCss, appCss] = await Promise.all([
+      buildEmbeddedFontCss(elements),
+      collectDocumentAppCss(),
+    ]);
+
+    for (let i = 0; i < items.length; i++) {
+      options.onProgress?.(i + 1, items.length);
+      const item = items[i];
+      const framing = item.framing ?? 'a4_margin';
+      const stripOuterShadow = item.stripOuterShadow ?? (framing === 'a4_margin');
+
+      const rawCanvas = await renderElementToCanvas(item.element, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        embeddedFontCss,
+        appCss,
+        stripOuterShadow,
+      });
+
+      const outHeight =
+        framing === 'a4_margin'
+          ? a4TargetHeight
+          : Math.round((rawCanvas.height / Math.max(1, rawCanvas.width)) * targetWidth);
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = targetWidth;
+      outCanvas.height = outHeight;
+      const ctx = outCanvas.getContext('2d');
+      if (!ctx) throw new Error('Failed to create 2D canvas context for PNG export.');
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetWidth, outHeight);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      if (framing === 'a4_margin') {
+        const marginPx = Math.round((A4_MARGIN_MM / A4_WIDTH_MM) * targetWidth);
+        const availW = targetWidth - marginPx * 2;
+        const availH = outHeight - marginPx * 2;
+        const srcRatio = rawCanvas.width / Math.max(1, rawCanvas.height);
+        const boxRatio = availW / Math.max(1, availH);
+        let drawW = availW;
+        let drawH = availH;
+        if (srcRatio > boxRatio) {
+          drawW = availW;
+          drawH = availW / srcRatio;
+        } else {
+          drawH = availH;
+          drawW = availH * srcRatio;
+        }
+        const drawX = marginPx + (availW - drawW) / 2;
+        const drawY = marginPx;
+        ctx.drawImage(rawCanvas, 0, 0, rawCanvas.width, rawCanvas.height, drawX, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(rawCanvas, 0, 0, rawCanvas.width, rawCanvas.height, 0, 0, targetWidth, outHeight);
+      }
+
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0.5, 0.5, targetWidth - 1, outHeight - 1);
+      }
+
+      await triggerCanvasPngDownload(outCanvas, item.fileName);
+      if (i < items.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 260));
+      }
+    }
+
+    return true;
+  } catch (err) {
+    console.error('PNG width export failed:', err);
+    return false;
+  }
+}
+
