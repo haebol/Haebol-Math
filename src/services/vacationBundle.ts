@@ -28,6 +28,8 @@ export interface VacationBundleItemMeta {
 export type VacationCoverStyleId =
   | 'winter_upper'
   | 'summer_upper'
+  | 'winter_middle'
+  | 'summer_middle'
   | 'winter_lower'
   | 'summer_lower';
 
@@ -64,6 +66,8 @@ export function isValidVacationCoverStyle(
   return (
     value === 'winter_upper' ||
     value === 'summer_upper' ||
+    value === 'winter_middle' ||
+    value === 'summer_middle' ||
     value === 'winter_lower' ||
     value === 'summer_lower'
   );
@@ -75,12 +79,14 @@ export function getDefaultCoverStyleForGradeTerm(
   const [gStr, tStr] = gradeTerm.split('-');
   const grade = parseInt(gStr || '3', 10);
   const term = parseInt(tStr || '2', 10);
-  const isUpper = grade >= 4;
   const isSummer = term === 1;
-  if (isUpper && isSummer) return 'summer_upper';
-  if (isUpper && !isSummer) return 'winter_upper';
-  if (!isUpper && isSummer) return 'summer_lower';
-  return 'winter_lower';
+  if (grade >= 5) {
+    return isSummer ? 'summer_upper' : 'winter_upper';
+  }
+  if (grade >= 3) {
+    return isSummer ? 'summer_middle' : 'winter_middle';
+  }
+  return isSummer ? 'summer_lower' : 'winter_lower';
 }
 
 /**
@@ -105,10 +111,29 @@ export const EXCLUDED_NON_ARITHMETIC_UNITS: Record<string, number[]> = {
 };
 
 /**
+ * 2학기 6개 및 1-1 방학연산 규격 개편 완료 학기 레지스트리
+ */
+export const VACATION_POLISHED_GRADES: ReadonlySet<string> = new Set([
+  '1-1',
+  '1-2',
+  '2-2',
+  '3-2',
+  '4-2',
+  '5-2',
+  '6-2',
+]);
+
+export function isVacationGradePolished(gradeTerm: string): boolean {
+  return VACATION_POLISHED_GRADES.has(gradeTerm);
+}
+
+/**
  * Specific arithmetic-heavy `[종합]` steps extracted from otherwise excluded units
- * (e.g., 5-2 Unit 6 '평균과 가능성' excludes 가능성 but includes '[종합] 평균 구하기와 활용').
+ * (e.g., 5-2 Unit 6 '평균과 가능성' excludes 가능성 but includes '[종합] 평균 구하기와 활용')
+ * or additional final comprehensive steps included to complete a balanced 10-page workbook.
  */
 export const EXTRA_INCLUDED_VACATION_STEP_IDS: Record<string, string[]> = {
+  '1-1': ['unit_1_1_3_step09'],
   '2-1': ['unit_2_1_5_step06'],
   '4-1': ['unit_4_1_5_step06', 'unit_4_1_6_step07'],
   '4-2': ['unit_4_2_2_step07', 'unit_4_2_4_step08', 'unit_4_2_6_step07'],
@@ -182,6 +207,13 @@ export function getDefaultVacationStepIds(gradeTerm: string): string[] {
     for (const step of midComprehensive) {
       ids.push(step.id);
     }
+    // Include explicitly opted-in final comprehensive step (e.g., 1-1 Unit 3 step09 -> 10-page workbook)
+    if (compSteps.length > 1 && isLastUnitWide) {
+      const lastStep = compSteps[compSteps.length - 1];
+      if (lastStep && extraSet.has(lastStep.id) && !ids.includes(lastStep.id)) {
+        ids.push(lastStep.id);
+      }
+    }
   }
 
   return ids;
@@ -241,6 +273,16 @@ export function loadVacationBundleConfig(gradeTerm: string): VacationBundleConfi
       filteredIds = parsed.selectedStepIds.filter(
         (id): id is string => typeof id === 'string' && validIds.has(id)
       );
+      // 1-1 방학연산 10쪽 규격 마이그레이션: 3단원 '덧셈과 뺄셈 혼합'(unit_1_1_3_step09) 자동 포함
+      if (
+        gradeTerm === '1-1' &&
+        filteredIds.includes('unit_1_1_3_step11') &&
+        !filteredIds.includes('unit_1_1_3_step09') &&
+        filteredIds.length === 9
+      ) {
+        const idx11 = filteredIds.indexOf('unit_1_1_3_step11');
+        filteredIds.splice(idx11 + 1, 0, 'unit_1_1_3_step09');
+      }
       // 1-2 5단원 시계 보기 [종합] 2장 통일 마이그레이션 (step06 시각 읽기 + step07 시계 바늘 그리기)
       if (gradeTerm === '1-2') {
         const hadOldStep08 = parsed.selectedStepIds.includes('unit_1_2_5_step08');
@@ -418,10 +460,22 @@ export function saveVacationBundleConfig(
 }
 
 /**
- * 2학기(1-2 ~ 6-2) 방학연산 60쪽 공식 정제 차시명 단일 소스 (Single Source of Truth)
+ * 방학연산 공식 정제 차시명 단일 소스 (Single Source of Truth)
  * - 단원명 중복 제거, 수학 기호(−, ×, ÷, ↔, ·) 통일, A4 인쇄 헤더 한 줄 최적화 반영
  */
 export const VACATION_ATOMIC_LESSON_TITLES: Record<string, string> = {
+  // 1학년 1학기 (10장)
+  unit_1_1_1_step07: '1~9 세기·크기 비교',
+  unit_1_1_1_step08: '순서·1 큰 수·1 작은 수',
+  unit_1_1_3_step10: '모으기와 가르기',
+  unit_1_1_3_step07: '9 이하의 덧셈',
+  unit_1_1_3_step08: '9 이하의 뺄셈',
+  unit_1_1_3_step11: '0이 있는 계산·덧뺄셈 관계',
+  unit_1_1_3_step09: '덧셈과 뺄셈 혼합',
+  unit_1_1_4_step05: '길이·무게·넓이·들이 비교',
+  unit_1_1_5_step06: '10~19·몇십 읽고 쓰기',
+  unit_1_1_5_step07: '수의 순서·크기 비교',
+
   // 1학년 2학기 (10장)
   unit_1_2_1_step06: '100까지의 수 읽고 쓰기',
   unit_1_2_1_step07: '수의 순서·뛰어 세기',

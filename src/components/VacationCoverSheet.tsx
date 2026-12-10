@@ -13,6 +13,8 @@ import { useI18n } from '../services/i18n';
 
 import coverWinterUpperImg from '../assets/images/winter_upper_hat_1796631554680.jpg';
 import coverSummerUpperImg from '../assets/images/summer_upper_hat_1796631556104.jpg';
+import coverWinterMiddleImg from '../assets/images/winter_middle_cover_1796858773601.jpg';
+import coverSummerMiddleImg from '../assets/images/summer_middle_cover_1796858775235.jpg';
 import coverWinterLowerImg from '../assets/images/winter_lower_hat_1796631556632.jpg';
 import coverSummerLowerImg from '../assets/images/cover_summer_lower_white.jpg';
 
@@ -20,7 +22,7 @@ export interface VacationCoverStyleMeta {
   id: VacationCoverStyleId;
   name: string;
   seasonLabel: '겨울방학' | '여름방학';
-  gradeBandLabel: '고학년용' | '저학년용';
+  gradeBandLabel: '고학년용' | '중학년용' | '저학년용';
   shortDesc: string;
   imageUrl: string;
   fallbackGradient: string;
@@ -73,6 +75,44 @@ export const VACATION_COVER_STYLES: readonly VacationCoverStyleMeta[] = [
     titleFontFamily: "'Nanum Brush Script', 'Gaegu', cursive",
     isCalligraphic: true,
     titleTopPct: '43%',
+  },
+  {
+    id: 'winter_middle',
+    name: '겨울방학 · 중학년',
+    seasonLabel: '겨울방학',
+    gradeBandLabel: '중학년용',
+    shortDesc: '초저녁 달별 · 작은 등불',
+    imageUrl: coverWinterMiddleImg,
+    fallbackGradient:
+      'linear-gradient(180deg, #4B74A6 0%, #7BA4CE 28%, #DFEAF5 44%, #FFFFFF 58%, #FFFFFF 100%)',
+    eyebrowColor: 'rgba(248, 250, 252, 0.95)',
+    titleColor: '#193257',
+    gradeColor: '#254570',
+    nameTextColor: '#243750',
+    nameLineColor: '#94A3B8',
+    footerColor: '#64748B',
+    titleFontFamily: "'Gaegu', 'Gowun Dodum', cursive",
+    isCalligraphic: false,
+    titleTopPct: '43%',
+  },
+  {
+    id: 'summer_middle',
+    name: '여름방학 · 중학년',
+    seasonLabel: '여름방학',
+    gradeBandLabel: '중학년용',
+    shortDesc: '청량한 구름 · 소라껍데기',
+    imageUrl: coverSummerMiddleImg,
+    fallbackGradient:
+      'linear-gradient(180deg, #3FA7C6 0%, #7ACCE0 28%, #DFF4F7 45%, #FFFFFF 59%, #FFFFFF 100%)',
+    eyebrowColor: '#0E4257',
+    titleColor: '#114154',
+    gradeColor: '#1B566C',
+    nameTextColor: '#203C48',
+    nameLineColor: '#94A3B8',
+    footerColor: '#64748B',
+    titleFontFamily: "'Gaegu', 'Gowun Dodum', cursive",
+    isCalligraphic: false,
+    titleTopPct: '44%',
   },
   {
     id: 'winter_lower',

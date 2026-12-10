@@ -524,10 +524,10 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     vacationTabTitle: '방학 연산 총복습 묶음 (표지 선택 · 새 문제 생성 · 인쇄/PDF)',
 
     coverBtn: '표지',
-    coverPickerBtnTitle: '방학연산 표지 4종 선택',
-    coverPickerAria: '표지 디자인 4종',
+    coverPickerBtnTitle: '방학연산 표지 6종 선택',
+    coverPickerAria: '표지 디자인 6종',
     coverPickerTitle: '표지 선택',
-    coverPickerSub: '겨울 · 여름 / 저·고학년',
+    coverPickerSub: '겨울 · 여름 / 저·중·고학년',
     schoolPlaceholder: '학교',
     schoolAria: '표지 학교 이름',
     studentPlaceholder: '이름',
@@ -685,8 +685,8 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     vacationTabTitle: 'Vacation Review Workbook (Choose cover · Regenerate · Print/PDF)',
 
     coverBtn: 'Cover',
-    coverPickerBtnTitle: 'Choose from 4 vacation workbook covers',
-    coverPickerAria: '4 Cover Designs',
+    coverPickerBtnTitle: 'Choose from 6 vacation workbook covers',
+    coverPickerAria: '6 Cover Designs',
     coverPickerTitle: 'Cover Design',
     coverPickerSub: 'Winter · Summer / Grades',
     schoolPlaceholder: 'School',
@@ -846,8 +846,8 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     vacationTabTitle: 'Bộ bài ôn tập kỳ nghỉ (Chọn bìa · Đổi đề · In/PDF)',
 
     coverBtn: 'Bìa',
-    coverPickerBtnTitle: 'Chọn 1 trong 4 mẫu bìa ôn tập',
-    coverPickerAria: '4 mẫu bìa màu nước',
+    coverPickerBtnTitle: 'Chọn 1 trong 6 mẫu bìa ôn tập',
+    coverPickerAria: '6 mẫu bìa màu nước',
     coverPickerTitle: 'Chọn mẫu bìa',
     coverPickerSub: 'Mùa đông · Mùa hè / Lớp',
     schoolPlaceholder: 'Trường',
@@ -1007,8 +1007,8 @@ export const UI_MESSAGES: Record<LangCode, UiMessages> = {
     vacationTabTitle: 'ছুটির পুনরাবৃত্তি বই (কভার নির্বাচন · নতুন প্রশ্ন · প্রিন্ট/PDF)',
 
     coverBtn: 'কভার',
-    coverPickerBtnTitle: '৪টি ছুটির বইয়ের কভার নির্বাচন',
-    coverPickerAria: '৪টি কভার ডিজাইন',
+    coverPickerBtnTitle: '৬টি ছুটির বইয়ের কভার নির্বাচন',
+    coverPickerAria: '৬টি কভার ডিজাইন',
     coverPickerTitle: 'কভার নির্বাচন',
     coverPickerSub: 'শীত · গ্রীষ্ম / শ্রেণি',
     schoolPlaceholder: 'স্কুল',
@@ -1284,6 +1284,16 @@ const COVER_STYLE_I18N: Record<
     en: { name: 'Summer · Upper', shortDesc: 'Teal ocean · Paper boat' },
     vi: { name: 'Mùa hè · Lớp lớn', shortDesc: 'Biển xanh · Thuyền giấy' },
     bn: { name: 'গ্রীষ্মকালীন · উচ্চ শ্রেণি', shortDesc: 'নীল সমুদ্র · কাগজের নৌকা' },
+  },
+  winter_middle: {
+    en: { name: 'Winter · Middle', shortDesc: 'Twilight moon · Lantern' },
+    vi: { name: 'Mùa đông · Lớp giữa', shortDesc: 'Trăng sao · Đèn lồng' },
+    bn: { name: 'শীতকালীন · মধ্যম শ্রেণি', shortDesc: 'চাঁদ-তারা · লণ্ঠন' },
+  },
+  summer_middle: {
+    en: { name: 'Summer · Middle', shortDesc: 'Breezy clouds · Seashell' },
+    vi: { name: 'Mùa hè · Lớp giữa', shortDesc: 'Mây xanh · Vỏ ốc' },
+    bn: { name: 'গ্রীষ্মকালীন · মধ্যম শ্রেণি', shortDesc: 'নীল মেঘ · শঙ্খ' },
   },
   winter_lower: {
     en: { name: 'Winter · Lower', shortDesc: 'Snowy sky · Snowman' },

@@ -45,6 +45,7 @@ interface MasterQuestionCardProps {
   exampleGuideText?: string;
   pinsetArithmetic?: boolean;
   largeBoldArithmetic?: boolean;
+  lowerGradeLargeWord?: boolean;
   roleLabel?: string;
   minHeightPx?: number;
   studentAnswer?: string;
@@ -69,6 +70,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
   exampleGuideText,
   pinsetArithmetic = false,
   largeBoldArithmetic = false,
+  lowerGradeLargeWord = false,
   roleLabel,
   minHeightPx,
   studentAnswer,
@@ -279,6 +281,7 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
         inlineWithNumber={inlineNumberWithText}
         inlinePrefix={inlineBadges}
         largeBoldArithmetic={largeBoldArithmetic}
+        lowerGradeLargeWord={lowerGradeLargeWord}
       />
     );
   };
@@ -351,7 +354,13 @@ export const MasterQuestionCard: React.FC<MasterQuestionCardProps> = ({
           className={`group problem-card ${isRedExampleCard ? 'example-red-card' : ''} border-2 border-dashed border-[#B6C7DE] rounded-[4px] ${WORKSHEET_STYLE.vertical.card} h-full relative bg-white min-h-[250px] print:min-h-0 min-w-0 overflow-hidden`}
         >
           <div className="flex-1 flex items-stretch gap-1.5 w-full min-w-0 min-h-0 pr-0.5">
-            <span className="self-start shrink-0 tabular-nums font-semibold text-[#132B4F] text-[12.5px] sm:text-[13px] print:text-[11px] leading-[1.45] pt-[2px] print:pt-[1.5px] select-none">
+            <span
+              className={`self-start shrink-0 tabular-nums font-semibold text-[#132B4F] leading-[1.42] select-none ${
+                lowerGradeLargeWord
+                  ? 'text-[14px] sm:text-[14.5px] print:text-[12px] pt-[3px] print:pt-[2px]'
+                  : 'text-[12.5px] sm:text-[13px] print:text-[11px] pt-[2px] print:pt-[1.5px]'
+              }`}
+            >
               {problem.id}.
             </span>
             <div className="flex-1 flex flex-col justify-start min-w-0 min-h-0">

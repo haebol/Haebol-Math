@@ -401,103 +401,239 @@ export function generateUnit3Comprehensive9(levelId: number): Problem[] {
       });
     }
   }
-  // ⑩ [종합] 모으기와 가르기 (5~9 수 분해)
+  // ⑩ [종합] 모으기와 가르기 (5~9 수 분해 · 3열 규격: 1열 오른쪽 가르기, 2열 왼쪽 가르기, 3열 모으기)
   else if (levelId === 10) {
-    const subTypes = [1, 1, 1, 2, 2, 2, 2, 2, 2];
-    subTypes.forEach((lvl, idx) => {
+    const colSpecs: Array<{ wholeRange: [number, number]; missing: 'right' | 'left' | 'whole' }> = [
+      { wholeRange: [6, 9], missing: 'right' },
+      { wholeRange: [4, 5], missing: 'left' },
+      { wholeRange: [4, 5], missing: 'whole' },
+      { wholeRange: [6, 8], missing: 'right' },
+      { wholeRange: [6, 9], missing: 'left' },
+      { wholeRange: [6, 8], missing: 'whole' },
+      { wholeRange: [7, 9], missing: 'right' },
+      { wholeRange: [7, 9], missing: 'left' },
+      { wholeRange: [7, 9], missing: 'whole' },
+    ];
+    colSpecs.forEach((spec, idx) => {
       const i = idx + 1;
-      const qIdx = 7 + (idx % 4);
-      let raw = generateUnit3TargetQuestion(lvl, qIdx);
-      for (let att = 0; att < 30; att++) {
-        const key = raw.dedupKey || raw.q;
-        if (!seen.has(key)) {
-          seen.add(key);
-          break;
-        }
-        raw = generateUnit3TargetQuestion(lvl, qIdx);
+      let total = getRandomInt(spec.wholeRange[0], spec.wholeRange[1]);
+      let part1 = getRandomInt(1, total - 1);
+      let part2 = total - part1;
+      let key = `bond_${total}_${part1}_${part2}_${spec.missing}`;
+      for (let att = 0; att < 40 && seen.has(key); att++) {
+        total = getRandomInt(spec.wholeRange[0], spec.wholeRange[1]);
+        part1 = getRandomInt(1, total - 1);
+        part2 = total - part1;
+        key = `bond_${total}_${part1}_${part2}_${spec.missing}`;
       }
+      seen.add(key);
 
+      const isCombine = spec.missing === 'whole';
+      const ans = spec.missing === 'whole' ? total : spec.missing === 'left' ? part1 : part2;
       problems.push({
         id: i,
         stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
-        stageName: `[${i}번] 모으기·가르기`,
-        stageSubtitle: lvl === 1 ? '5 이하 수 분해' : '6~9 수 분해',
+        stageName: `[${i}번] ${isCombine ? '모으기' : '가르기'}`,
+        stageSubtitle: total <= 5 ? '5 이하 수 분해' : '6~9 수 분해',
         stageColor: 'amber',
-        type: raw.type || 'wordProblem',
+        type: 'wordProblem',
         format: 'horizontal',
-        num1: raw.num1 ?? i,
-        num2: raw.num2 ?? lvl,
-        answer: typeof raw.ans === 'number' ? raw.ans : 0,
-        displayStr: raw.q,
-        answerStr: String(raw.ans),
-        mathVisual: raw.mathVisual,
+        num1: isCombine ? part1 : total,
+        num2: isCombine ? part2 : spec.missing === 'left' ? part2 : part1,
+        answer: ans,
+        displayStr: isCombine ? '모으기를 해 보세요.' : '가르기를 해 보세요.',
+        answerStr: String(ans),
+        mathVisual: {
+          kind: 'number-bond',
+          whole: total,
+          left: part1,
+          right: part2,
+          missing: spec.missing,
+        },
       });
     });
   }
-  // ⑪ [종합] 0이 있는 계산 · 덧뺄셈 관계
+  // ⑪ [종합] 0이 있는 계산 · 덧뺄셈 관계 (행별 대칭: 1행 0의 계산 3문항, 2행 덧→뺄 3문항, 3행 뺄→덧 3문항)
   else if (levelId === 11) {
-    const subTypes = [5, 5, 5, 5, 6, 6, 6, 6, 6];
-    subTypes.forEach((lvl, idx) => {
+    // 1행(1~3번): 0이 있는 덧셈·뺄셈 (순수 숫자 가로식)
+    const zeroTemplates: Array<(n: number) => Unit3RawQuestion> = [
+      (n) => ({ q: `${n} + 0 =`, ans: n, num1: n, num2: 0, type: 'addition', dedupKey: `z0_${n}` }),
+      (n) => ({ q: `0 + ${n} =`, ans: n, num1: 0, num2: n, type: 'addition', dedupKey: `z1_${n}` }),
+      (n) => ({ q: `${n} − ${n} =`, ans: 0, num1: n, num2: n, type: 'subtraction', dedupKey: `z3_${n}` }),
+    ];
+    zeroTemplates.forEach((builder, idx) => {
       const i = idx + 1;
-      const qIdx = 7 + idx;
-      let raw = generateUnit3TargetQuestion(lvl, qIdx);
-      for (let att = 0; att < 30; att++) {
-        const key = raw.dedupKey || raw.q;
-        if (!seen.has(key)) {
-          seen.add(key);
-          break;
-        }
-        raw = generateUnit3TargetQuestion(lvl, qIdx);
+      let n = getRandomInt(2, 9);
+      let raw = builder(n);
+      for (let att = 0; att < 25 && seen.has(raw.dedupKey || raw.q); att++) {
+        n = getRandomInt(2, 9);
+        raw = builder(n);
       }
-
+      seen.add(raw.dedupKey || raw.q);
       problems.push({
         id: i,
-        stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
-        stageName: `[${i}번] ${lvl === 5 ? '0이 있는 계산' : '덧뺄셈 관계'}`,
-        stageSubtitle: Unit_1_1_3_Data.levels.find(l => l.id === lvl)?.title || '종합',
+        stage: 1 as ProblemStage,
+        stageName: `[${i}번] 0이 있는 계산`,
+        stageSubtitle: '0이 있는 덧셈과 뺄셈',
         stageColor: 'amber',
-        type: raw.type || 'wordProblem',
+        type: raw.type || 'addition',
         format: 'horizontal',
-        num1: raw.num1 ?? i,
-        num2: raw.num2 ?? lvl,
+        num1: raw.num1 ?? n,
+        num2: raw.num2 ?? 0,
         answer: typeof raw.ans === 'number' ? raw.ans : 0,
         displayStr: raw.q,
         answerStr: String(raw.ans),
-        mathVisual: raw.mathVisual,
       });
     });
+
+    // 2행(4~6번): 덧셈식 → 뺄셈식 완성, 3행(7~9번): 뺄셈식 → 덧셈식 완성
+    for (let i = 4; i <= 9; i++) {
+      const direction: 'add-to-sub' | 'sub-to-add' = i <= 6 ? 'add-to-sub' : 'sub-to-add';
+      let a = getRandomInt(2, 6);
+      let b = getRandomInt(1, 9 - a);
+      let key = `rel_${direction}_${a}_${b}`;
+      for (let att = 0; att < 40; att++) {
+        if (a !== b && !seen.has(key)) break;
+        a = getRandomInt(2, 6);
+        b = getRandomInt(1, 9 - a);
+        key = `rel_${direction}_${a}_${b}`;
+      }
+      seen.add(key);
+      const sum = a + b;
+      problems.push({
+        id: i,
+        stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
+        stageName: `[${i}번] 덧뺄셈 관계`,
+        stageSubtitle: direction === 'add-to-sub' ? '덧셈식 → 뺄셈식' : '뺄셈식 → 덧셈식',
+        stageColor: 'amber',
+        type: 'wordProblem',
+        format: 'horizontal',
+        num1: direction === 'add-to-sub' ? sum : a,
+        num2: direction === 'add-to-sub' ? a : b,
+        answer: b,
+        displayStr:
+          direction === 'add-to-sub'
+            ? '덧셈식을 보고 뺄셈식을 완성하세요.'
+            : '뺄셈식을 보고 덧셈식을 완성하세요.',
+        answerStr: String(b),
+        mathVisual: {
+          kind: 'add-sub-relation',
+          whole: sum,
+          partA: a,
+          partB: b,
+          direction,
+        },
+      });
+    }
   }
-  // ⑨ [종합] 3단원 덧셈과 뺄셈 총괄 종합
+  // ⑨ [종합] 덧셈과 뺄셈 혼합 (3열 순수 연산 마무리: 1열 덧셈 세로셈, 2열 뺄셈 세로셈, 3열 가로셈·빈칸 □)
   else {
-    const subTypes = [3, 4, 5, 3, 4, 6, 3, 4, 6];
-    subTypes.forEach((lvl, idx) => {
-      const i = idx + 1;
-      let raw = generateUnit3TargetQuestion(lvl, idx + 7);
-      for (let att = 0; att < 25; att++) {
-        const key = raw.dedupKey || raw.q;
-        if (!seen.has(key)) {
-          seen.add(key);
-          break;
+    for (let i = 1; i <= 9; i++) {
+      const col = (i - 1) % 3; // 0: 덧셈 세로셈, 1: 뺄셈 세로셈, 2: 가로셈 빈칸(□)
+      if (col === 0) {
+        let a = i === 1 ? getRandomInt(3, 5) : getRandomInt(1, 6);
+        let b = i === 1 ? 9 - a : getRandomInt(1, 9 - a);
+        let key = `m_a_${a}_${b}`;
+        for (let att = 0; att < 40 && seen.has(key); att++) {
+          a = getRandomInt(1, 6);
+          b = getRandomInt(1, 9 - a);
+          key = `m_a_${a}_${b}`;
         }
-        raw = generateUnit3TargetQuestion(lvl, idx + 7);
+        seen.add(key);
+        problems.push({
+          id: i,
+          stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
+          stageName: `[${i}번] 9 이하 덧셈`,
+          stageSubtitle: '한 자리 수 덧셈',
+          stageColor: 'amber',
+          type: 'addition',
+          format: 'vertical',
+          num1: a,
+          num2: b,
+          answer: a + b,
+          displayStr: `${a} + ${b} =`,
+          answerStr: String(a + b),
+        });
+      } else if (col === 1) {
+        let a = getRandomInt(4, 9);
+        let b = getRandomInt(1, a - 1);
+        let key = `m_s_${a}_${b}`;
+        for (let att = 0; att < 40 && seen.has(key); att++) {
+          a = getRandomInt(4, 9);
+          b = getRandomInt(1, a - 1);
+          key = `m_s_${a}_${b}`;
+        }
+        seen.add(key);
+        problems.push({
+          id: i,
+          stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
+          stageName: `[${i}번] 9 이하 뺄셈`,
+          stageSubtitle: '한 자리 수 뺄셈',
+          stageColor: 'amber',
+          type: 'subtraction',
+          format: 'vertical',
+          num1: a,
+          num2: b,
+          answer: a - b,
+          displayStr: `${a} − ${b} =`,
+          answerStr: String(a - b),
+        });
+      } else {
+        // 3열(3·6·9번): 빈칸(□) 가로셈 덧셈·뺄셈
+        const isAddBlank = i !== 6;
+        if (isAddBlank) {
+          let a = getRandomInt(2, 6);
+          let b = getRandomInt(1, 9 - a);
+          let key = `m_ab_${a}_${b}`;
+          for (let att = 0; att < 40 && seen.has(key); att++) {
+            a = getRandomInt(2, 6);
+            b = getRandomInt(1, 9 - a);
+            key = `m_ab_${a}_${b}`;
+          }
+          seen.add(key);
+          problems.push({
+            id: i,
+            stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
+            stageName: `[${i}번] 빈칸 덧셈`,
+            stageSubtitle: '빈칸(□) 채우기',
+            stageColor: 'amber',
+            type: 'addition',
+            format: 'horizontal',
+            num1: a,
+            num2: b,
+            answer: b,
+            displayStr: `${a} + [      ] = ${a + b}`,
+            answerStr: String(b),
+            largeInlineBlank: true,
+          });
+        } else {
+          let a = getRandomInt(5, 9);
+          let b = getRandomInt(1, a - 1);
+          let key = `m_sb_${a}_${b}`;
+          for (let att = 0; att < 40 && seen.has(key); att++) {
+            a = getRandomInt(5, 9);
+            b = getRandomInt(1, a - 1);
+            key = `m_sb_${a}_${b}`;
+          }
+          seen.add(key);
+          problems.push({
+            id: i,
+            stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
+            stageName: `[${i}번] 빈칸 뺄셈`,
+            stageSubtitle: '빈칸(□) 채우기',
+            stageColor: 'amber',
+            type: 'subtraction',
+            format: 'horizontal',
+            num1: a,
+            num2: b,
+            answer: b,
+            displayStr: `${a} − [      ] = ${a - b}`,
+            answerStr: String(b),
+            largeInlineBlank: true,
+          });
+        }
       }
-
-      problems.push({
-        id: i,
-        stage: Math.min(5, Math.ceil(i / 2)) as ProblemStage,
-        stageName: `[${i}번] 덧셈·뺄셈 총괄`,
-        stageSubtitle: Unit_1_1_3_Data.levels.find(l => l.id === lvl)?.title || '총괄 종합',
-        stageColor: 'amber',
-        type: raw.type || 'wordProblem',
-        format: 'horizontal',
-        num1: raw.num1 ?? i,
-        num2: raw.num2 ?? lvl,
-        answer: typeof raw.ans === 'number' ? raw.ans : 0,
-        displayStr: raw.q,
-        answerStr: String(raw.ans),
-        mathVisual: raw.mathVisual,
-      });
-    });
+    }
   }
 
   return problems;

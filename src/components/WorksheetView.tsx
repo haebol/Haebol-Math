@@ -263,14 +263,22 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   const isPinsetArithmeticUnit =
     matchedMeta?.gradeTerm === '3-2' &&
     (matchedUnit?.id === 1 || matchedUnit?.id === 2);
-  // 1-2 순수 연산 단원(덧셈과 뺄셈 1·2·3): 초등 1학년 가독성을 위해 숫자 크기·굵기 강화
-  const isGrade1_2PureArithmetic =
-    matchedMeta?.gradeTerm === '1-2' &&
-    (matchedUnit?.id === 2 || matchedUnit?.id === 4 || matchedUnit?.id === 6);
+  // 1학년(1-1·1-2) 순수 연산 단원: 초등 1학년 가독성을 위해 숫자 크기·굵기 강화
+  const isGrade1PureArithmetic =
+    (matchedMeta?.gradeTerm === '1-1' && matchedUnit?.id === 3) ||
+    (matchedMeta?.gradeTerm === '1-2' &&
+      (matchedUnit?.id === 2 || matchedUnit?.id === 4 || matchedUnit?.id === 6));
+  // 저학년(1-1 ~ 2-2) 종합·방학연산 문장제 텍스트 가독성 확대 플래그
+  const isLowerGradeTerm =
+    matchedMeta?.gradeTerm === '1-1' ||
+    matchedMeta?.gradeTerm === '1-2' ||
+    matchedMeta?.gradeTerm === '2-1' ||
+    matchedMeta?.gradeTerm === '2-2';
   // 자연수 및 소수의 덧셈·뺄셈·곱셈 순수 연산 [종합]/[방학연산] 차시 (세로셈 자릿값 보조 점선 일괄 적용)
   const PURE_ADD_SUB_MUL_COMP_IDS = new Set([
     'unit_1_1_3_step07',
     'unit_1_1_3_step08',
+    'unit_1_1_3_step09',
     'unit_1_2_2_step09',
     'unit_1_2_2_step10',
     'unit_1_2_2_step11',
@@ -305,20 +313,22 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
   const isEnlargedClock2x3 =
     target.id === 'unit_1_2_5_step06' || target.id === 'unit_1_2_5_step07';
   // 자연수 순수 사칙연산 단원(소수·분수 제외): 풀이팁 박스 없이 세로셈 전체 풀이 + 받아올림/받아내림으로 직관 안내
-  const isPureNaturalArithmeticUnit = [
-    '1-1::3',
-    '1-2::2',
-    '1-2::4',
-    '1-2::6',
-    '2-1::3',
-    '2-2::2',
-    '3-1::1',
-    '3-1::3',
-    '3-1::4',
-    '3-2::1',
-    '3-2::2',
-    '4-1::3',
-  ].includes(matchedUnitKey);
+  const isPureNaturalArithmeticUnit =
+    target.id !== 'unit_1_1_3_step10' &&
+    [
+      '1-1::3',
+      '1-2::2',
+      '1-2::4',
+      '1-2::6',
+      '2-1::3',
+      '2-2::2',
+      '3-1::1',
+      '3-1::3',
+      '3-1::4',
+      '3-2::1',
+      '3-2::2',
+      '4-1::3',
+    ].includes(matchedUnitKey);
   const unitShortLabel =
     matchedUnit && matchedMeta
       ? getLocalizedUnitShortName(matchedMeta.gradeTerm, matchedUnit.id, matchedUnit.shortName, lang)
@@ -563,6 +573,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                 isExampleCard={isExampleCard}
                 exampleGuideText={exampleGuideText}
                 pinsetArithmetic={false}
+                lowerGradeLargeWord={isLowerGradeTerm}
                 studentAnswer={studentAnswers[prob.id]}
                 onAnswerChange={val => handleAnswerChange(prob.id, val)}
               />
@@ -590,7 +601,8 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                 isExampleCard={isExampleCard}
                 exampleGuideText={exampleGuideText}
                 pinsetArithmetic={isPinsetArithmeticUnit || isPureAddSubMulCompSheet}
-                largeBoldArithmetic={isGrade1_2PureArithmetic}
+                largeBoldArithmetic={isGrade1PureArithmetic}
+                lowerGradeLargeWord={isLowerGradeTerm}
                 studentAnswer={studentAnswers[prob.id]}
                 onAnswerChange={val => handleAnswerChange(prob.id, val)}
               />
@@ -711,7 +723,7 @@ export const WorksheetView: React.FC<WorksheetViewProps> = ({
                       isExampleCard={isExampleCard}
                       exampleGuideText={exampleGuideText}
                       pinsetArithmetic={isPinsetArithmeticUnit}
-                      largeBoldArithmetic={isGrade1_2PureArithmetic}
+                      largeBoldArithmetic={isGrade1PureArithmetic}
                       minHeightPx={effectiveMinHeightPx}
                       studentAnswer={studentAnswers[prob.id]}
                       onAnswerChange={val => handleAnswerChange(prob.id, val)}

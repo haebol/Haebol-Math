@@ -133,28 +133,167 @@ function make111Target(stepNo: number, count: number, stage: ProblemStage, stage
   });
 }
 
+/**
+ * 1-1 1단원 [종합] 첫째 장(step07): 1~9 세기 · 읽고 쓰기 · 크기 비교 (3열 규격, 중복 0)
+ * - 1열(1·4·7): 1~5 그림 세기(1번 대표 예시) + 6~9 10칸 틀 세기
+ * - 2열(2·5·8): 1~9 우리말 ↔ 숫자 읽고 쓰기 (largeInlineBlank)
+ * - 3열(3·6·9): 두 수 크기 비교(○) + 4개 중 가장 큰/작은 수 찾기
+ */
+function build111CompPage1(stage: ProblemStage, stageName: string): Problem[] {
+  const shapes: Array<'apple' | 'star' | 'candy' | 'circle'> = ['apple', 'star', 'candy', 'circle'];
+  const shapeNames: Record<string, string> = { apple: '사과', star: '별', candy: '사탕', circle: '동그라미' };
+
+  // Col 1: 1~5 그림 세기(1번) + 6~9 10칸 틀(4·7번)
+  const sh = pick(shapes);
+  const c1Count = randInt(3, 5);
+  const tfNums = shuffle([6, 7, 8, 9]).slice(0, 2);
+  const col1: Problem[] = [
+    makeQuiz(1, stage, stageName, '1~5 개수 세기', `${shapeNames[sh]}${iGa(shapeNames[sh])} 모두 몇 개일까요?`, `${c1Count}`, {
+      acceptedAnswers: [`${c1Count}`, `${c1Count}개`],
+      mathVisual: { kind: 'grouped-items', groups: 1, perGroup: c1Count, shape: sh },
+    }),
+    makeQuiz(4, stage, stageName, '6~9 세기 (10칸 틀)', '점의 개수를 세어 숫자로 쓰세요.', `${tfNums[0]}`, {
+      mathVisual: { kind: 'ten-frame', total: tfNums[0] },
+    }),
+    makeQuiz(7, stage, stageName, '6~9 세기 (10칸 틀)', '점의 개수를 세어 숫자로 쓰세요.', `${tfNums[1]}`, {
+      mathVisual: { kind: 'ten-frame', total: tfNums[1] },
+    }),
+  ];
+
+  // Col 2: 우리말 ↔ 숫자 읽고 쓰기 (중복 0, largeInlineBlank)
+  const rwNums = shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+  const col2: Problem[] = rwNums.map((n, i) => {
+    const word = NATIVE_KOREAN_1_TO_9[n];
+    if (i % 2 === 0) {
+      return makeQuiz(
+        2 + i * 3,
+        stage,
+        stageName,
+        '우리말 → 숫자',
+        `'${word}'${eulReul(word)} 숫자로 쓰면 [  ]입니다.`,
+        `${n}`,
+        { largeInlineBlank: true }
+      );
+    }
+    return makeQuiz(
+      2 + i * 3,
+      stage,
+      stageName,
+      '숫자 → 우리말',
+      `${n}${eulReul(n)} 우리말로 읽으면 [  ]입니다.`,
+      word,
+      { largeInlineBlank: true }
+    );
+  });
+
+  // Col 3: 크기 비교 (3·6번 부등호, 9번 4개 중 가장 큰/작은 수)
+  const pair1 = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 2);
+  const pair2 = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 2);
+  const choices = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
+  const askMax = Math.random() < 0.5;
+  const bestChoice = askMax ? Math.max(...choices) : Math.min(...choices);
+  const col3: Problem[] = [
+    makeQuiz(3, stage, stageName, '두 수 크기 비교', `${pair1[0]}  ○  ${pair1[1]}`, pair1[0] > pair1[1] ? '>' : '<'),
+    makeQuiz(6, stage, stageName, '두 수 크기 비교', `${pair2[0]}  ○  ${pair2[1]}`, pair2[0] > pair2[1] ? '>' : '<'),
+    makeQuiz(
+      9,
+      stage,
+      stageName,
+      askMax ? '가장 큰 수 찾기' : '가장 작은 수 찾기',
+      `다음 중 가장 ${askMax ? '큰' : '작은'} 수에 O 하세요.`,
+      `${bestChoice}`,
+      { choiceItems: choices.map(String) }
+    ),
+  ];
+
+  // Row-major order (1,2,3 / 4,5,6 / 7,8,9)
+  return reindexProblems([col1[0], col2[0], col3[0], col1[1], col2[1], col3[1], col1[2], col2[2], col3[2]]);
+}
+
+/**
+ * 1-1 1단원 [종합] 둘째 장(step08): 순서(몇째) · 1 큰 수 · 1 작은 수 · 0 (3열 규격, largeInlineBlank)
+ * - 1열(1·4·7): 순서(몇째) 알기
+ * - 2열(2·5·8): 1 큰 수 · 1 작은 수
+ * - 3열(3·6·9): 중간 빈 수의 순서(→) + 0의 이해
+ */
+function build111CompPage2(stage: ProblemStage, stageName: string): Problem[] {
+  const ordinals = ['', '첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째', '여덟째', '아홉째'];
+
+  // Col 1: 순서(몇째)
+  const nextK = randInt(2, 6);
+  const totals = shuffle([6, 7, 8, 9]).slice(0, 2);
+  const f1 = randInt(2, totals[0] - 1);
+  const f2 = randInt(2, totals[1] - 1);
+  const col1: Problem[] = [
+    makeQuiz(
+      1,
+      stage,
+      stageName,
+      '순서 알기',
+      `앞에서 '${ordinals[nextK]}' 바로 다음은 앞에서 [  ]입니다.`,
+      ordinals[nextK + 1],
+      { largeInlineBlank: true }
+    ),
+    makeQuiz(
+      4,
+      stage,
+      stageName,
+      '앞·뒤 순서',
+      `친구 ${totals[0]}명이 줄을 섰습니다. 앞에서 ${ordinals[f1]}는 뒤에서 몇째일까요?`,
+      ordinals[totals[0] - f1 + 1],
+      { acceptedAnswers: [ordinals[totals[0] - f1 + 1], `${totals[0] - f1 + 1}`, `${totals[0] - f1 + 1}째`] }
+    ),
+    makeQuiz(
+      7,
+      stage,
+      stageName,
+      '앞·뒤 순서',
+      `친구 ${totals[1]}명이 줄을 섰습니다. 앞에서 ${ordinals[f2]}는 뒤에서 몇째일까요?`,
+      ordinals[totals[1] - f2 + 1],
+      { acceptedAnswers: [ordinals[totals[1] - f2 + 1], `${totals[1] - f2 + 1}`, `${totals[1] - f2 + 1}째`] }
+    ),
+  ];
+
+  // Col 2: 1 큰 수 · 1 작은 수 (중복 0, largeInlineBlank)
+  const upN = randInt(2, 8);
+  const downN1 = randInt(2, 9);
+  let downN2 = randInt(1, 8);
+  while (downN2 === upN) downN2 = randInt(1, 8);
+  const col2: Problem[] = [
+    makeQuiz(2, stage, stageName, '1 큰 수', `${upN}보다 1 큰 수는 [  ]입니다.`, `${upN + 1}`, { largeInlineBlank: true }),
+    makeQuiz(5, stage, stageName, '1 작은 수', `${downN1}보다 1 작은 수는 [  ]입니다.`, `${downN1 - 1}`, { largeInlineBlank: true }),
+    makeQuiz(8, stage, stageName, '1 큰 수', `${downN2}보다 1 큰 수는 [  ]입니다.`, `${downN2 + 1}`, { largeInlineBlank: true }),
+  ];
+
+  // Col 3: 수의 순서(중간 빈칸) × 2 + 0의 이해 × 1 (largeInlineBlank)
+  const midUp = randInt(2, 7);
+  const midDown = randInt(3, 8);
+  const zeroPrompt = pick([
+    '접시에 귤이 2개 있었는데 2개를 다 먹었습니다. 남은 귤은 [  ]개입니다.',
+    '상자에 사탕이 3개 있었는데 3개를 모두 꺼냈습니다. 남은 사탕은 [  ]개입니다.',
+    '바구니에 사과가 4개 있었는데 4개를 다 나누어 주었습니다. 남은 사과는 [  ]개입니다.',
+  ]);
+  const col3: Problem[] = [
+    makeQuiz(3, stage, stageName, '수의 순서', `빈칸에 알맞은 수를 쓰세요.\n${midUp - 1} → [  ] → ${midUp + 1}`, `${midUp}`, { largeInlineBlank: true }),
+    makeQuiz(6, stage, stageName, '수의 순서', `빈칸에 알맞은 수를 쓰세요.\n${midDown + 1} → [  ] → ${midDown - 1}`, `${midDown}`, { largeInlineBlank: true }),
+    makeQuiz(9, stage, stageName, '0의 이해', zeroPrompt, '0', { largeInlineBlank: true }),
+  ];
+
+  return reindexProblems([col1[0], col2[0], col3[0], col1[1], col2[1], col3[1], col1[2], col2[2], col3[2]]);
+}
+
 export function generateUnit_1_1_1_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make111Target(1, 2, 5, '단원종합'),
-      ...make111Target(2, 3, 5, '단원종합'),
-      ...make111Target(5, 4, 5, '단원종합'),
-    ]);
+    return build111CompPage1(5, '단원종합');
   }
   if (stepNo === 8) {
-    return reindexProblems([
-      ...make111Target(3, 4, 5, '단원종합'),
-      ...make111Target(4, 5, 5, '단원종합'),
-    ]);
+    return build111CompPage2(5, '단원종합');
   }
   if (stepNo >= 6) {
     return reindexProblems([
-      ...make111Target(1, 1, 5, '단원종합'),
-      ...make111Target(2, 2, 5, '단원종합'),
-      ...make111Target(3, 2, 5, '단원종합'),
-      ...make111Target(4, 2, 5, '단원종합'),
-      ...make111Target(5, 2, 5, '단원종합'),
+      ...build111CompPage1(5, '단원종합').slice(0, 5),
+      ...build111CompPage2(5, '단원종합').slice(0, 4),
     ]);
   }
   const prereq = generateUniqueItems(4, idx => {
@@ -291,11 +430,15 @@ function make114Target(stepNo: number, count: number, stage: ProblemStage, stage
 export function generateUnit_1_1_4_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
   if (stepNo >= 5) {
+    // 행별 규격 정렬: 1행(길이·길이·들이) / 2행(무게·무게·들이) / 3행(넓이·넓이·들이)
+    const lengths = make114Target(1, 2, 5, '단원종합');
+    const weights = make114Target(2, 2, 5, '단원종합');
+    const areas = make114Target(3, 2, 5, '단원종합');
+    const cups = make114Target(4, 3, 5, '단원종합');
     return reindexProblems([
-      ...make114Target(1, 2, 5, '단원종합'),
-      ...make114Target(2, 2, 5, '단원종합'),
-      ...make114Target(3, 3, 5, '단원종합'),
-      ...make114Target(4, 2, 5, '단원종합'),
+      lengths[0], lengths[1], cups[0],
+      weights[0], weights[1], cups[1],
+      areas[0], areas[1], cups[2],
     ]);
   }
   const prereq = generateUniqueItems(4, idx => {
@@ -392,28 +535,127 @@ function make115Target(stepNo: number, count: number, stage: ProblemStage, stage
   });
 }
 
+/**
+ * 1-1 5단원 [종합] 첫째 장(step06): 10~19 · 몇십 읽고 쓰기 (행별 대칭 3+3+3, largeInlineBlank)
+ * - 1행(1·2·3): 10~19 수 모형·묶음과 낱개
+ * - 2행(4·5·6): 10과 낱개 모으기·가르기 (number-bond)
+ * - 3행(7·8·9): 몇십(20~50) 수 모형 & 우리말 읽기
+ */
+function build115CompPage1(stage: ProblemStage, stageName: string): Problem[] {
+  const onesRow1 = shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+  const row1: Problem[] = [
+    makeQuiz(1, stage, stageName, '수 모형 읽기', '수 모형이 나타내는 수는 얼마일까요?', `${10 + onesRow1[0]}`, {
+      mathVisual: { kind: 'base-ten-blocks', tens: 1, ones: onesRow1[0] },
+    }),
+    makeQuiz(2, stage, stageName, '십몇 쓰기', `10개씩 묶음 1개와 낱개 ${onesRow1[1]}개이면 [  ]입니다.`, `${10 + onesRow1[1]}`, {
+      largeInlineBlank: true,
+    }),
+    makeQuiz(3, stage, stageName, '수 모형 읽기', '수 모형이 나타내는 수는 얼마일까요?', `${10 + onesRow1[2]}`, {
+      mathVisual: { kind: 'base-ten-blocks', tens: 1, ones: onesRow1[2] },
+    }),
+  ];
+
+  const onesRow2 = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+  const row2: Problem[] = [
+    makeQuiz(4, stage, stageName, '10과 낱개 모으기', '빈칸에 알맞은 수를 쓰세요.', `${10 + onesRow2[0]}`, {
+      mathVisual: { kind: 'number-bond', whole: 10 + onesRow2[0], left: 10, right: onesRow2[0], missing: 'whole' },
+    }),
+    makeQuiz(5, stage, stageName, '10과 낱개 가르기', '빈칸에 알맞은 수를 쓰세요.', `${onesRow2[1]}`, {
+      mathVisual: { kind: 'number-bond', whole: 10 + onesRow2[1], left: 10, right: onesRow2[1], missing: 'right' },
+    }),
+    makeQuiz(6, stage, stageName, '10과 낱개 가르기', '빈칸에 알맞은 수를 쓰세요.', `${onesRow2[2]}`, {
+      mathVisual: { kind: 'number-bond', whole: 10 + onesRow2[2], left: 10, right: onesRow2[2], missing: 'right' },
+    }),
+  ];
+
+  const tensPick = shuffle([2, 3, 4, 5]).slice(0, 3);
+  const v7 = tensPick[0] * 10;
+  const v8 = tensPick[1] * 10;
+  const v9 = tensPick[2] * 10;
+  const row3: Problem[] = [
+    makeQuiz(7, stage, stageName, '몇십 세기', '10개씩 묶음을 세어 수를 쓰세요.', `${v7}`, {
+      mathVisual: { kind: 'base-ten-blocks', tens: tensPick[0], ones: 0 },
+    }),
+    makeQuiz(8, stage, stageName, '몇십 읽기', `${v8}${eulReul(v8)} 우리말로 읽으면 [  ]입니다.`, toNativeKorean2Digit(v8), {
+      largeInlineBlank: true,
+    }),
+    makeQuiz(9, stage, stageName, '몇십 쓰기', `'${toNativeKorean2Digit(v9)}'${eulReul(toNativeKorean2Digit(v9))} 숫자로 쓰면 [  ]입니다.`, `${v9}`, {
+      largeInlineBlank: true,
+    }),
+  ];
+
+  return reindexProblems([...row1, ...row2, ...row3]);
+}
+
+/**
+ * 1-1 5단원 [종합] 둘째 장(step07): 50까지의 수 순서와 크기 비교 (행별 대칭 3+3+3, largeInlineBlank)
+ * - 1행(1·2·3): 50까지의 수 묶음과 낱개 (수 모형 + 빈칸)
+ * - 2행(4·5·6): 1 큰 수 · 1 작은 수(십의 자리 경계 포함) · 중간 빈 수의 순서
+ * - 3행(7·8·9): 크기 비교(○) × 2 + 4개 중 가장 큰/작은 수 찾기
+ */
+function build115CompPage2(stage: ProblemStage, stageName: string): Problem[] {
+  const tList = shuffle([2, 3, 4]);
+  const oList = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+  const row1: Problem[] = [
+    makeQuiz(1, stage, stageName, '묶음과 낱개', '수 모형이 나타내는 수를 쓰세요.', `${tList[0] * 10 + oList[0]}`, {
+      mathVisual: { kind: 'base-ten-blocks', tens: tList[0], ones: oList[0] },
+    }),
+    makeQuiz(2, stage, stageName, '몇십몇 쓰기', `10개씩 ${tList[1]}묶음과 낱개 ${oList[1]}개이면 [  ]입니다.`, `${tList[1] * 10 + oList[1]}`, {
+      largeInlineBlank: true,
+    }),
+    makeQuiz(3, stage, stageName, '묶음과 낱개', '수 모형이 나타내는 수를 쓰세요.', `${tList[2] * 10 + oList[2]}`, {
+      mathVisual: { kind: 'base-ten-blocks', tens: tList[2], ones: oList[2] },
+    }),
+  ];
+
+  // 십의 자리 경계값 포함 (19/29/39 + 1, 20/30/40/50 - 1, 중간 빈 뛰어 세기)
+  const bUp = pick([19, 29, 39, 49]);
+  const bDown = pick([20, 30, 40, 50]);
+  const seqSpec = pick([
+    { q: '빈칸에 알맞은 수를 쓰세요.\n18 → [  ] → 20', ans: '19' },
+    { q: '빈칸에 알맞은 수를 쓰세요.\n29 → [  ] → 31', ans: '30' },
+    { q: '빈칸에 알맞은 수를 쓰세요.\n39 → [  ] → 41', ans: '40' },
+    { q: '빈칸에 알맞은 수를 쓰세요.\n41 → [  ] → 39', ans: '40' },
+  ]);
+  const row2: Problem[] = [
+    makeQuiz(4, stage, stageName, '1 큰 수', `${bUp}보다 1 큰 수는 [  ]입니다.`, `${bUp + 1}`, { largeInlineBlank: true }),
+    makeQuiz(5, stage, stageName, '1 작은 수', `${bDown}보다 1 작은 수는 [  ]입니다.`, `${bDown - 1}`, { largeInlineBlank: true }),
+    makeQuiz(6, stage, stageName, '수의 순서', seqSpec.q, seqSpec.ans, { largeInlineBlank: true }),
+  ];
+
+  const a1 = randInt(14, 48);
+  let b1 = randInt(14, 48);
+  while (b1 === a1) b1 = randInt(14, 48);
+  const tensSame = randInt(2, 4);
+  const onesPair = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 2);
+  const a2 = tensSame * 10 + onesPair[0];
+  const b2 = tensSame * 10 + onesPair[1];
+  const pool4 = shuffle([16, 23, 29, 34, 38, 42, 47, 50]).slice(0, 4);
+  const askMax = Math.random() < 0.5;
+  const best4 = askMax ? Math.max(...pool4) : Math.min(...pool4);
+  const row3: Problem[] = [
+    makeQuiz(7, stage, stageName, '50까지의 수 비교', `${a1}  ○  ${b1}`, a1 > b1 ? '>' : '<'),
+    makeQuiz(8, stage, stageName, '50까지의 수 비교', `${a2}  ○  ${b2}`, a2 > b2 ? '>' : '<'),
+    makeQuiz(9, stage, stageName, askMax ? '가장 큰 수 찾기' : '가장 작은 수 찾기', `가장 ${askMax ? '큰' : '작은'} 수에 O 하세요.`, `${best4}`, {
+      choiceItems: pool4.map(String),
+    }),
+  ];
+
+  return reindexProblems([...row1, ...row2, ...row3]);
+}
+
 export function generateUnit_1_1_5_Problems(stepId: string): Problem[] {
   const stepNo = parseStepNo(stepId);
   if (stepNo === 6) {
-    return reindexProblems([
-      ...make115Target(1, 3, 5, '종합평가'),
-      ...make115Target(2, 3, 5, '종합평가'),
-      ...make115Target(3, 3, 5, '종합평가'),
-    ]);
+    return build115CompPage1(5, '종합평가');
   }
   if (stepNo === 7) {
-    return reindexProblems([
-      ...make115Target(4, 4, 5, '종합평가'),
-      ...make115Target(5, 5, 5, '종합평가'),
-    ]);
+    return build115CompPage2(5, '종합평가');
   }
   if (stepNo >= 8) {
     return reindexProblems([
-      ...make115Target(1, 2, 5, '단원종합'),
-      ...make115Target(2, 1, 5, '단원종합'),
-      ...make115Target(3, 2, 5, '단원종합'),
-      ...make115Target(4, 2, 5, '단원종합'),
-      ...make115Target(5, 2, 5, '단원종합'),
+      ...build115CompPage1(5, '단원종합').slice(0, 5),
+      ...build115CompPage2(5, '단원종합').slice(0, 4),
     ]);
   }
   const prereq = generateUniqueItems(4, idx => {

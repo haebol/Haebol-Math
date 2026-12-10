@@ -23,6 +23,7 @@ interface TextQuizRendererProps {
   inlineWithNumber?: boolean;
   inlinePrefix?: React.ReactNode;
   largeBoldArithmetic?: boolean;
+  lowerGradeLargeWord?: boolean;
 }
 
 interface AnswerBoxSpec {
@@ -251,6 +252,7 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
   inlineWithNumber = false,
   inlinePrefix,
   largeBoldArithmetic = false,
+  lowerGradeLargeWord = false,
 }) => {
   const { t } = useI18n();
   const rawText = (problem.questionText || problem.displayStr || '')
@@ -293,8 +295,26 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
   const unifiedPureNumSize = isCompact3x3
     ? WORKSHEET_STYLE.pureNumSize3x3
     : WORKSHEET_STYLE.pureNumSize2x5;
+  const plainWordLen = rawText
+    .replace(/\[[^\]]*\]|□/g, '  ')
+    .replace(/\s+/g, ' ')
+    .trim().length;
+  const hasVisualOrChoiceInCard = Boolean(
+    problem.fractionVisual ||
+      problem.mathVisual ||
+      problem.customSvg ||
+      (problem.choiceItems && problem.choiceItems.length > 0)
+  );
+  const isDenseLowerWord =
+    plainWordLen > 42 || (hasVisualOrChoiceInCard && plainWordLen > 34);
   const unifiedWordSize = isCompact3x3
-    ? inlineWithNumber
+    ? lowerGradeLargeWord
+      ? inlineWithNumber
+        ? isDenseLowerWord
+          ? 'text-[16.5px] sm:text-[17px] print:text-[14px]'
+          : 'text-[17.5px] sm:text-[18px] print:text-[15px]'
+        : 'text-[18.5px] sm:text-[19px] print:text-[15.5px]'
+      : inlineWithNumber
       ? WORKSHEET_STYLE.inlineWordSize3x3
       : WORKSHEET_STYLE.wordSize3x3
     : WORKSHEET_STYLE.wordSize2x5;
@@ -703,6 +723,8 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
               ? WORKSHEET_STYLE.answerBoxSize.inlineFractionBlank
               : isLargeBlank
               ? 'h-[50px] sm:h-[54px] print:h-[42px] my-1'
+              : lowerGradeLargeWord && isCompact3x3
+              ? 'h-[39px] sm:h-[41px] print:h-[33px] my-0.5'
               : 'h-[36px] sm:h-[38px] print:h-[30px] my-0.5'
           }`}
         >
@@ -789,7 +811,13 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
             return (
               <div
                 key={lIdx}
-                className={`font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] leading-[1.7] break-keep min-w-0 w-full`}
+                className={`font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] ${
+                  problem.largeInlineBlank
+                    ? 'leading-[2.0]'
+                    : lowerGradeLargeWord && isCompact3x3
+                    ? 'leading-[1.78]'
+                    : 'leading-[1.7]'
+                } break-keep min-w-0 w-full`}
               >
                 {lIdx === 0 && inlinePrefix}
                 {lineParts.map((segment, sIdx) => renderInlineSegment(lineParts, segment, sIdx))}
@@ -825,12 +853,18 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
           className={`font-sans tabular-nums ${
             largeBoldArithmetic && !isWordText
               ? 'font-extrabold text-[#050C18]'
+              : lowerGradeLargeWord && isCompact3x3 && !inlineWithNumber
+              ? 'font-bold text-[#050C18]'
               : 'font-semibold text-[#0B172A]'
           } tracking-normal ${unifiedTextSize} ${
             problem.largeInlineBlank
-              ? 'leading-[2.15]'
+              ? lowerGradeLargeWord && isCompact3x3
+                ? 'leading-[2.0]'
+                : 'leading-[2.15]'
               : inlineWithNumber
-              ? 'leading-[1.55]'
+              ? lowerGradeLargeWord && isCompact3x3
+                ? 'leading-[1.52]'
+                : 'leading-[1.55]'
               : 'leading-[1.7]'
           } break-keep min-w-0 w-full`}
         >
@@ -942,10 +976,20 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
         className={
           isComparisonQuestion
             ? `shrink-0 font-sans tabular-nums font-bold ${
-                isPureNumComparison ? unifiedPureNumSize : unifiedEqSize
+                isPureNumComparison
+                  ? lowerGradeLargeWord && isCompact3x3
+                    ? 'text-[21.5px] sm:text-[22.5px] print:text-[18.5px]'
+                    : unifiedPureNumSize
+                  : unifiedEqSize
               } tracking-normal text-[#0B172A] leading-relaxed py-1 break-keep flex flex-wrap items-center justify-start gap-x-1 gap-y-0.5 w-full min-w-0`
             : `shrink-0 font-sans tabular-nums font-semibold tracking-normal ${unifiedTextSize} text-[#0B172A] ${
-                inlineWithNumber || hasVisual || hasChoices ? 'leading-[1.45]' : 'leading-[1.55]'
+                lowerGradeLargeWord && isCompact3x3
+                  ? isDenseLowerWord
+                    ? 'leading-[1.38]'
+                    : 'leading-[1.42]'
+                  : inlineWithNumber || hasVisual || hasChoices
+                  ? 'leading-[1.45]'
+                  : 'leading-[1.55]'
               } break-keep whitespace-pre-line w-full min-w-0`
         }
       >
@@ -1002,7 +1046,11 @@ export const TextQuizRenderer: React.FC<TextQuizRendererProps> = ({
               : isPureNumericChoices
               ? 'flex-wrap gap-x-3 gap-y-1.5 py-2 font-bold'
               : 'flex-wrap gap-x-3 gap-y-1.5 py-2 font-semibold'
-          } text-[#0B172A] ${unifiedTextSize}`}
+          } text-[#0B172A] ${
+            lowerGradeLargeWord && isCompact3x3 && !isPureNumericChoices
+              ? 'text-[15.5px] sm:text-[16px] print:text-[13px]'
+              : unifiedTextSize
+          }`}
         >
           {(() => {
             const trimmedAnswer = answerStr.trim();

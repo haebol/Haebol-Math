@@ -33,6 +33,11 @@ import {
 import { exportElementToPdf } from '../services/pdfService';
 import { ScaledA4Sheet } from './ScaledA4Sheet';
 import { formatCircledStepTitle } from '../utils/stepLabel';
+import {
+  getDefaultVacationStepIds,
+  isVacationGradePolished,
+  resolveVacationBundleItems,
+} from '../services/vacationBundle';
 
 interface CurriculumMasterPaperProps {
   onJumpToUnit?: (gradeTerm: string, unitId: number) => void;
@@ -127,9 +132,70 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
     'none' | 'summary' | 'full' | 'blog' | 'textbook'
   >('none');
   const [showStepDetails, setShowStepDetails] = useState(false);
+  const [showVacationDetails, setShowVacationDetails] = useState(false);
+  const [vacationTermFilter, setVacationTermFilter] = useState<'all' | '2' | '1'>('all');
 
   const semesters = useMemo(() => getMasterCurriculumBySemester(), []);
   const stats = useMemo(() => computeMasterCurriculumStats(semesters), [semesters]);
+
+  const vacationSemesters = useMemo(() => {
+    return semesters.map(sem => {
+      const stepIds = getDefaultVacationStepIds(sem.gradeTerm);
+      const items = resolveVacationBundleItems(sem.gradeTerm, stepIds);
+      const unitStrandMap = new Map(sem.units.map(u => [u.unitId, u.strand]));
+
+      const groupedUnits: Array<{
+        unitId: number;
+        unitName: string;
+        strand: CurriculumStrand;
+        pages: Array<{
+          dayNo: number;
+          stepId: string;
+          circleOrColon: string;
+          lessonTitle: string;
+        }>;
+      }> = [];
+
+      items.forEach((item, idx) => {
+        const last = groupedUnits[groupedUnits.length - 1];
+        const pageEntry = {
+          dayNo: idx + 1,
+          stepId: item.step.id,
+          circleOrColon: item.atomicTitle.circleNumber || ':',
+          lessonTitle: item.atomicTitle.lessonTitle,
+        };
+        if (last && last.unitId === item.unitId) {
+          last.pages.push(pageEntry);
+        } else {
+          groupedUnits.push({
+            unitId: item.unitId,
+            unitName: item.atomicTitle.unitName,
+            strand: unitStrandMap.get(item.unitId) || '연산',
+            pages: [pageEntry],
+          });
+        }
+      });
+
+      return {
+        gradeTerm: sem.gradeTerm,
+        term: sem.gradeTerm.endsWith('-2') ? ('2' as const) : ('1' as const),
+        label: sem.label,
+        isPolished: isVacationGradePolished(sem.gradeTerm),
+        totalPages: items.length,
+        groupedUnits,
+      };
+    });
+  }, [semesters]);
+
+  const totalVacationPagesAll = useMemo(
+    () => vacationSemesters.reduce((acc, s) => acc + s.totalPages, 0),
+    [vacationSemesters]
+  );
+
+  const filteredVacationSemesters = useMemo(() => {
+    if (vacationTermFilter === 'all') return vacationSemesters;
+    return vacationSemesters.filter(s => s.term === vacationTermFilter);
+  }, [vacationSemesters, vacationTermFilter]);
 
   const activeTextbookSemesters = useMemo<TextbookSemesterPlan[]>(() => {
     if (selectedTextbookTerm === 'all') return TEXTBOOK_CURRICULUM_3_TO_6;
@@ -1105,6 +1171,122 @@ export const CurriculumMasterPaper: React.FC<CurriculumMasterPaperProps> = ({
                 </div>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      {/* Expandable Vacation Bundle 12-Semester Detailed Lesson List (Screen-Only Below A4 Sheet) */}
+      <section className="max-w-[844px] mx-auto bg-white border border-[#D0DCEB] rounded-[6px] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowVacationDetails(prev => !prev)}
+          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-[#F8FAFD] transition-colors cursor-pointer"
+        >
+          <div>
+            <span className="text-xs sm:text-[13px] font-extrabold text-[#132B4F]">
+              방학연산 {vacationSemesters.length}학기 단원 상세 차시 목록 ({totalVacationPagesAll}장 전체 보기)
+            </span>
+            <span className="ml-2 text-[11px] text-[#64748B]">
+              2학기 6개 · 1학기 6개 방학연산 수록 차시 확인용
+            </span>
+          </div>
+          {showVacationDetails ? (
+            <ChevronUp className="w-4 h-4 text-[#64748B] shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#64748B] shrink-0" />
+          )}
+        </button>
+
+        {showVacationDetails && (
+          <div className="border-t border-[#E2EAF4] p-4 space-y-4">
+            {/* Compact Term Filter (All 12 / 2nd Semester / 1st Semester) */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center p-0.5 rounded-[5px] bg-[#EEF4FB] border border-[#D0DCEB] gap-0.5">
+                {(
+                  [
+                    { id: 'all', label: '전체 12학기' },
+                    { id: '2', label: '2학기 (6개)' },
+                    { id: '1', label: '1학기 (6개)' },
+                  ] as const
+                ).map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setVacationTermFilter(opt.id)}
+                    className={`px-2.5 py-1 rounded-[4px] text-[11px] font-bold cursor-pointer transition-colors ${
+                      vacationTermFilter === opt.id
+                        ? 'bg-[#132B4F] text-white'
+                        : 'text-[#3E5573] hover:bg-white/80'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11px] text-[#64748B]">
+                규격 개편 완료 {vacationSemesters.filter(s => s.isPolished).length}/{vacationSemesters.length}학기
+              </span>
+            </div>
+
+            {filteredVacationSemesters.map(sem => (
+              <div key={`vac-${sem.gradeTerm}`} className="space-y-2">
+                <div className="flex items-center justify-between gap-2 border-b border-[#E2EAF4] pb-1">
+                  <h3 className="text-xs font-black text-[#132B4F]">
+                    {sem.label} ({sem.gradeTerm}) · {sem.groupedUnits.length}단원 {sem.totalPages}장
+                  </h3>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-[3px] border text-[10px] font-bold ${
+                      sem.isPolished
+                        ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
+                        : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#64748B]'
+                    }`}
+                  >
+                    {sem.isPolished ? '개편 완료' : '개편 전'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {sem.groupedUnits.map(u => {
+                    const st = STRAND_STYLES[u.strand];
+                    return (
+                      <div
+                        key={`vac-${sem.gradeTerm}-${u.unitId}`}
+                        className="border border-[#DCE6F4] rounded-[5px] p-2.5 bg-[#FAFBFD] space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onJumpToUnit?.(sem.gradeTerm, u.unitId)}
+                            className="text-xs font-extrabold text-[#132B4F] hover:text-[#1D4ED8] hover:underline text-left cursor-pointer"
+                          >
+                            ✓ {u.unitId}. {u.unitName}
+                          </button>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-[3px] border text-[10px] font-bold shrink-0 ${st.bg} ${st.border} ${st.text}`}
+                          >
+                            {u.strand} · {u.pages.length}장
+                          </span>
+                        </div>
+                        <ol className="space-y-0.5 text-[11px] text-[#3E5573] pl-1">
+                          {u.pages.map(p => (
+                            <li
+                              key={p.stepId}
+                              className="flex items-center gap-1.5 truncate"
+                            >
+                              <span className="text-[10px] font-bold text-[#64748B] tabular-nums shrink-0">
+                                DAY {String(p.dayNo).padStart(2, '0')}
+                              </span>
+                              <span className="truncate">
+                                {p.circleOrColon === ':' ? `: ${p.lessonTitle}` : `${p.circleOrColon} ${p.lessonTitle}`}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </section>

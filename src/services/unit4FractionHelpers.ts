@@ -559,9 +559,24 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
     const n1 = problem.num1;
     const n2 = problem.num2;
     if (problem.type === 'addition') {
+      if (n2 === 0 || n1 === 0) {
+        return `어떤 수에 0을 더하면 원래 수와 같아요!`;
+      }
+      if (n1 < 10 && n2 < 10 && n1 + n2 <= 9) {
+        return `두 수를 모아서 합을 구해요.`;
+      }
       return `일의 자리부터 차례로 더해요. (10이 넘으면 받아올림!)`;
     }
     if (problem.type === 'subtraction') {
+      if (n2 === 0) {
+        return `어떤 수에서 0을 빼면 원래 수와 같아요!`;
+      }
+      if (n1 === n2) {
+        return `같은 수끼리 빼면 0이 돼요!`;
+      }
+      if (n1 <= 9 && n2 <= 9) {
+        return `앞의 수에서 뒤의 수만큼 덜어내어 차를 구해요.`;
+      }
       return `일의 자리부터 차례로 빼요. (모자라면 받아내림!)`;
     }
     if (problem.type === 'multiplication') {
@@ -690,7 +705,16 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
   }
 
   // 18. 수 세기·자릿값·큰 수·뛰어 세기·비교하기 (1~4학년 수와 측정)
+  if (problem.mathVisual?.kind === 'number-bond') {
+    return `위의 큰 수를 두 수로 나누면 가르기, 아래 두 수를 합하면 모으기예요!`;
+  }
+  if (problem.mathVisual?.kind === 'add-sub-relation') {
+    return `같은 세 수로 덧셈식과 뺄셈식을 서로 바꾸어 만들 수 있어요!`;
+  }
   if (problem.mathVisual?.kind === 'base-ten-blocks' || rawQ.includes('10000이') || rawQ.includes('1000이') || rawQ.includes('100이') || rawQ.includes('10이')) {
+    if (targetId.startsWith('unit_1_1_5')) {
+      return `10개씩 묶음의 수를 십의 자리에, 낱개의 수를 일의 자리에 써요!`;
+    }
     return `큰 묶음(천·백·십)부터 차례대로 세어 각 자리에 알맞은 숫자를 써요.`;
   }
   if (rawQ.includes('뛰어 세') || rawQ.includes('→')) {
@@ -701,6 +725,17 @@ export function buildRedSolvingGuide(problem: Problem, target?: TargetAnalysis):
   }
   if (rawQ.includes('가장 긴') || rawQ.includes('가장 짧은') || rawQ.includes('무거운') || rawQ.includes('가벼운') || rawQ.includes('넓은') || rawQ.includes('좁은') || rawQ.includes('많이')) {
     return `그림의 끝선·시소 기울기·칸 수를 직접 비교해 알맞은 것을 찾아요.`;
+  }
+  if (
+    targetId === 'unit_1_1_1_step08' ||
+    rawQ.includes('첫째') ||
+    rawQ.includes('둘째') ||
+    rawQ.includes('셋째') ||
+    rawQ.includes('넷째') ||
+    rawQ.includes('다섯째') ||
+    rawQ.includes('여섯째')
+  ) {
+    return `첫째·둘째·셋째… 순서대로 세어 보고, 1 큰 수는 바로 다음 수예요!`;
   }
   if (rawQ.includes('몇 개일까요') || rawQ.includes('몇째') || rawQ.includes('1 큰 수') || rawQ.includes('1 작은 수')) {
     return `하나씩 빠짐없이 세거나 수의 순서를 떠올려 구해요.`;

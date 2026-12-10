@@ -862,14 +862,14 @@ export const VacationBundleTab: React.FC<VacationBundleTabProps> = ({
 
             {coverEditOpen && (
               <div className="p-4 border-t border-[#E2EAF4] space-y-4">
-                {/* 4 Cover Style Picker (Winter/Summer x Upper/Lower) */}
+                {/* 6 Cover Style Picker (Winter/Summer x Upper/Middle/Lower) */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[11.5px] font-extrabold text-[#132B4F]">
-                      표지 스타일 선택 (4종)
+                      표지 스타일 선택 (6종)
                     </span>
                     <span className="text-[10.5px] font-medium text-[#64748B]">
-                      겨울·여름 / 저·고학년
+                      겨울·여름 / 저·중·고학년
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
